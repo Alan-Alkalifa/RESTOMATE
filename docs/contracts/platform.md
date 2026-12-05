@@ -126,6 +126,7 @@ type TenantDetail = {
     entityType: string | null;
     entityId: string | null;
     actorId: string | null;
+    reason: string | null;
     createdAt: string;
   }[]; // newest 20
 };
@@ -138,13 +139,15 @@ type TenantDetail = {
 
 - **Usage:** no current subscription means `limit: 0`, so `used` can be above `limit`: show it as
   over the limit, not as an error. A meter must also cope with `limit: null` and `limit: 0`.
-- **`usage.staff.used` counts active members only.** The plan limit itself also counts open
-  invitations, so a restaurant can be refused an invitation while this meter shows room. Label it
-  "active staff".
+- **`usage.staff.used` is what the staff limit counts:** active members plus open (not accepted, revoked
+  or expired) invitations. Label it "staff and open invitations", not "active staff".
 - **`tables.used` is always 0** until M2.
 - **Audit** entries are ids and an action name (such as `location.created`,
-  `platform.org_suspended`, `platform.owner_password_reset_requested`). No names, no details: the
-  suspension reason is **not** returned. Show an unknown action name as it is.
+  `platform.org_suspended`, `platform.owner_password_reset_requested`). Show an unknown action name
+  as it is.
+- **`reason`** is the text an admin gave, on `platform.org_suspended` and `platform.org_reactivated`
+  entries; `null` on every other entry. Show it as plain text. Only the newest 20 entries are
+  returned, so an older reason may not be among them.
 - Empty states: no owners, no subscriptions, no audit entries.
 
 ### `setTenantStatus({ orgId, status, reason })`
@@ -167,8 +170,8 @@ Suspend and reactivate.
 
 - **Effect, from the next request:** the restaurant's admin pages answer `org_suspended` (the
   suspended notice) and its customer site says "temporarily unavailable". Reactivating restores both.
-- **The reason is for the platform admin's records.** Say on the form that it is never shown to the
-  restaurant.
+- **The reason is for platform admins:** it shows in the tenant detail's audit entries. Say on the
+  form that it is never shown to the restaurant.
 - **Audit:** `platform.org_suspended` or `platform.org_reactivated`, with the admin and the reason.
   Restaurants can't read `platform.*` entries.
 - **Cache tags refreshed:** `org:<orgId>:package`, and `user:<userId>:memberships` and

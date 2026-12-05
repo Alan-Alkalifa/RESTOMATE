@@ -70,6 +70,16 @@ export async function listTenants(input: unknown = {}): Promise<ActionResult<Ten
   });
 }
 
+/** The only audit entries whose `metadata.reason` is handed out (`admin_set_org_status`). */
+const STATUS_ACTIONS = ["platform.org_suspended", "platform.org_reactivated"];
+
+/** Nothing else in `metadata` leaves the server. */
+function reasonOf(entry: { action: string; metadata: unknown }): string | null {
+  if (!STATUS_ACTIONS.includes(entry.action)) return null;
+  const reason = (entry.metadata as { reason?: unknown } | null)?.reason;
+  return typeof reason === "string" ? reason : null;
+}
+
 /** The user ids of an organization's active Owners. */
 async function activeOwnerIds(
   db: ReturnType<typeof createAdminClient>,
@@ -114,11 +124,8 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
 
   const [locations, staff, subscriptions, audit, ownerIds] = await Promise.all([
     db.from("locations").select("id", { count: "exact", head: true }).eq("org_id", orgId),
-    db
-      .from("organization_members")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId)
-      .eq("status", "active"),
+    // The count the staff limit enforces: active members plus open invitations.
+    db.rpc("platform_tenant_staff_usage", { p_org_id: orgId }),
     db
       .from("subscriptions")
       .select(
@@ -128,7 +135,7 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
       .order("created_at", { ascending: false }),
     db
       .from("audit_logs")
-      .select("id, action, entity_type, entity_id, actor_id, created_at")
+      .select("id, action, entity_type, entity_id, actor_id, metadata, created_at")
       .eq("org_id", orgId)
       .order("created_at", { ascending: false })
       .limit(TENANT_AUDIT_LIMIT),
@@ -137,7 +144,7 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
   if (locations.error || staff.error || subscriptions.error || audit.error || !ownerIds) {
     return fail("unavailable");
   }
-  if (locations.count === null || staff.count === null) return fail("unavailable");
+  if (locations.count === null || typeof staff.data !== "number") return fail("unavailable");
 
   const profiles = ownerIds.length
     ? await db.from("profiles").select("id, full_name, email").in("id", ownerIds)
@@ -165,7 +172,7 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
     },
     usage: {
       locations: usage(locations.count, "max_locations"),
-      staff: usage(staff.count, "max_staff"),
+      staff: usage(staff.data, "max_staff"),
       tables: usage(0, "max_tables"), // no tables table until M2
     },
     subscriptions: subscriptions.data.map((s) => ({
@@ -186,6 +193,7 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
       entityType: a.entity_type,
       entityId: a.entity_id,
       actorId: a.actor_id,
+      reason: reasonOf(a),
       createdAt: a.created_at,
     })),
   });
