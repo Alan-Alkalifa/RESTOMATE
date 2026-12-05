@@ -421,6 +421,21 @@ isOneToOne: false
 "my_permissions":
 { Args: { "p_org_id": string }; Returns: string[]
                            },
+"onboarding_complete":
+{ Args: { "p_org_id": string,"p_package_key"?: string }; Returns: {
+              "chosen_package_key": string,"completed_at": string,"trial_end": string
+            }[]
+                           },
+"onboarding_save_branding":
+{ Args: { "p_brand_accent"?: string,"p_brand_primary"?: string,"p_logo_path"?: string,"p_org_id": string,"p_skip"?: boolean }; Returns: {
+              "current_step": string,"previous_logo_path": string
+            }[]
+                           },
+"onboarding_save_location":
+{ Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: {
+              "current_step": string,"saved_location_id": string
+            }[]
+                           },
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
                            },

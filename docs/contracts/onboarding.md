@@ -1,0 +1,142 @@
+# Onboarding contract
+
+The signup flow after the account exists (PROJECT 5.2 steps 2 to 7, M1-BE-02): restaurant, first
+location, branding, plan. Result and code conventions are in [README.md](./README.md).
+
+> Status: steps, schemas, results and resume rules are final for M1-BE-02. M1-BE-11 finishes this
+> file.
+
+Import actions from `@/lib/actions/onboarding/actions`; schemas, limits and types from
+`@/lib/actions/onboarding/schemas` (safe in a client component).
+
+## Steps
+
+| Screen                       | Stored step when done | Action                                                      | Permission          | Can skip |
+| ---------------------------- | --------------------- | ----------------------------------------------------------- | ------------------- | -------- |
+| Restaurant name and address  | `location`            | `createOrganization` ([organization.md](./organization.md)) | signed in           | no       |
+| First location               | `branding`            | `saveOnboardingLocation`                                    | `locations.manage`  | no       |
+| Logo and colors              | `plan`                | `saveOnboardingBranding`                                    | `settings.branding` | yes      |
+| Plan, or keep the free trial | `done`                | `completeOnboarding`                                        | `billing.manage`    | no       |
+
+The Owner, who creates the restaurant, holds all three permissions.
+
+**Quick start (PROJECT 5.2 step 5, sample menu and tables) is not part of onboarding yet.** It needs
+menu and tables, so it comes with M2. Show no step for it.
+
+## Resume rules
+
+- `step` is the step **still to do**: `location`, `branding`, `plan` or `done`. It only moves
+  forward.
+- A user with no organization (`listMyOrganizations` is empty) is at the first screen. Right after
+  `createOrganization` the step is `location`.
+- Read `getOnboardingState` on load: open the screen for `step`, and prefill from the other fields.
+- Going back and saving an earlier screen changes its data and leaves `step` where it is. Branding
+  can't be saved while the step is `location`; the plan can't be chosen before `plan`.
+- Every action is safe to submit twice. A failed step changes nothing.
+- `done`: go to the restaurant admin. Organizations from before M1 are `done`.
+
+## `getOnboardingState(input)`
+
+`input`: exactly one of `orgId` (uuid) or `orgSlug`. Any active member. Read it inside `<Suspense>`.
+
+```ts
+type OnboardingState = {
+  orgId: string;
+  slug: string;
+  name: string;
+  step: "location" | "branding" | "plan" | "done";
+  completedAt: string | null;
+  location: {
+    name: string;
+    address: string | null;
+    timezone: string;
+    currency: string;
+    taxBps: number;
+    serviceChargeBps: number;
+    taxOnService: boolean;
+    taxInclusive: boolean;
+  } | null; // null only when the member reaches no location
+  branding: { brandPrimary: string | null; brandAccent: string | null; logoUrl: string | null };
+  plan: { packageKey: string; status: string; trialEndsAt: string | null } | null;
+};
+```
+
+`plan.packageKey` is the starting trial package until another is chosen; it is usually **not** in
+`getPublicPackages()`. `plan` is null only without a running subscription.
+
+**Errors:** `validation` (`orgId: ["onboarding.org.invalid"]`), the access errors, `unavailable`.
+
+## `saveOnboardingLocation(input)`
+
+Input: the fields, rules and `location.*` message keys of [locations.md](./locations.md)
+(`locationSchema`). It edits the location `createOrganization` made and moves the step to
+`branding`, in one transaction. It **replaces** every field with what is sent, so send the whole
+form. `taxInclusive` is stored only (see locations.md): don't offer it yet.
+
+**Output:** `ok({ locationId, step })`. **Errors:** as `saveFirstLocation` in locations.md.
+
+## `saveOnboardingBranding(input)`
+
+A `FormData` (a file needs one).
+
+| Field                | Type             | Rules and message keys                                                             |
+| -------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `orgId` or `orgSlug` | string           | Exactly one. `onboarding.org.invalid`.                                             |
+| `skip`               | boolean          | `"true"` moves on and ignores everything below. `onboarding.field.invalid`.        |
+| `brandPrimary`       | string, optional | `#RRGGBB`. Blank clears it (default theme). `onboarding.color.invalid`.            |
+| `brandAccent`        | string, optional | As `brandPrimary`.                                                                 |
+| `logo`               | file, optional   | PNG, JPEG or WebP, at most `LOGO_MAX_BYTES` (1 MB). No file keeps the stored logo. |
+
+Logo keys: `onboarding.logo.too_large`, `onboarding.logo.type` (another type, or the file's content
+isn't what its type says), `onboarding.logo.invalid` (empty, or not a file).
+
+Check size and type in the form with `brandingSchema` before sending: a request over **2 MB** is
+refused by Next before the action runs, so it gets no `ActionResult`.
+
+Colors are replaced by what is sent: prefill them from the state. There is no "remove logo" here.
+
+**Output:** `ok({ step })`
+
+| Code          | `fieldErrors`                         | When                                          |
+| ------------- | ------------------------------------- | --------------------------------------------- |
+| `conflict`    | `form: ["onboarding.step.not_ready"]` | The location step isn't done.                 |
+| `validation`  | the keys above                        | An input rule.                                |
+| `unavailable` | none                                  | The upload or the database failed. Try again. |
+
+Plus `forbidden`, the access errors and `unknown`.
+
+## `completeOnboarding(input)`
+
+| Field                | Type             | Rules                                                                                          |
+| -------------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `orgId` or `orgSlug` | string           | Exactly one. `onboarding.org.invalid`.                                                         |
+| `packageKey`         | string, optional | `PublicPackage.key` ([public.md](./public.md)). Blank: keep the free trial the restaurant has. |
+
+- Moves the trial to the chosen package. The trial **ends the package's `trialDays` after the
+  restaurant was created**, not after this click, so choosing again can't lengthen it. A package
+  with `trialDays` 0 therefore has a trial that has already ended. No payment is taken.
+- Marks onboarding complete and refreshes the org's package, so features and limits apply at once.
+- After completion, the same choice (or blank) answers the same result. Another package is refused:
+  changing plan later is billing (M6).
+
+**Output:** `ok({ packageKey, trialEndsAt, completedAt })`
+
+| Code                  | `fieldErrors`                                                     | When                                                                                     |
+| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `validation`          | `packageKey: ["onboarding.package.unavailable"]`                  | Not an active, public package (reload the list).                                         |
+| `feature_unavailable` | `form: ["org.plan_limit.staff"]` / `["org.plan_limit.locations"]` | The package is too small for what the org already has (open invitations count as staff). |
+| `conflict`            | `form: ["onboarding.step.not_ready"]`                             | An earlier step isn't done.                                                              |
+| `conflict`            | `form: ["onboarding.completed"]`                                  | Already complete, with another plan.                                                     |
+| `conflict`            | `form: ["onboarding.plan.not_trial"]`                             | The subscription is no longer a trial.                                                   |
+
+Plus `forbidden`, the access errors, `unavailable` and `unknown`.
+
+## Database
+
+Migration `*_onboarding_rpcs.sql`: `onboarding_save_location`, `onboarding_save_branding` and
+`onboarding_complete`, one per step. Security definer, execute for `authenticated` only, each checks
+its permission. Columns and the `org-logos` bucket: [organization.md](./organization.md). A logo's
+object name is `<org id>/<hash of the content>.<ext>`; a replaced or unsaved file is deleted.
+
+**Audit:** `location.updated`, `organization.branding_updated`, `subscription.plan_chosen`,
+`organization.onboarding_completed`. Ids only. **Rate limit:** none (members with the permission).
