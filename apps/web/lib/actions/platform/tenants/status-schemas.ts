@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { UUID } from "../../../auth/keys";
 
-/** The one schema for suspend and reactivate (M1-BE-05). Safe to import in a client component. */
+/**
+ * The one schema for suspend and reactivate (M1-BE-05). Safe to import in a client component.
+ * The reason is visible to platform admins only: the restaurant sees the suspended notice.
+ */
 
 export const STATUS_REASON_MIN = 3;
 export const STATUS_REASON_MAX = 500;

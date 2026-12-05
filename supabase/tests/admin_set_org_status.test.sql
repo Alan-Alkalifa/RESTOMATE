@@ -1,7 +1,8 @@
 -- M1-BE-05: admin_set_org_status. Server only; suspend and reactivate with a reason, one audit row
--- per change, and the effect on the tenant's access and storefront. Runs on the seed (demo).
+-- per change, the effect on the tenant's access and storefront, and that the platform's audit rows
+-- are hidden from the tenant but not from the server. Runs on the seed (demo).
 begin;
-select plan(30);
+select plan(36);
 
 create temp table ctx on commit drop as
 select
@@ -92,6 +93,48 @@ set local role anon;
 select is(public.get_storefront('demo') ->> 'suspended', 'false', 'the storefront is back');
 select is(public.get_storefront('demo') ->> 'name', 'Demo Restaurant', 'with the restaurant');
 reset role;
+
+-- ---------------------------------------------------------------------------------------------
+-- The platform's audit rows (and their reasons) are internal. The Owner is active again here.
+-- ---------------------------------------------------------------------------------------------
+insert into public.audit_logs (org_id, action) select org, 'platform.owner_password_reset_requested' from ctx;
+insert into public.audit_logs (org_id, action) select org, 'location.updated' from ctx;
+
+set local role authenticated;
+select pg_temp.as_owner();
+select is_empty(
+  $$select 1 from public.audit_logs where org_id = (select org from ctx) and starts_with(action, 'platform.')$$,
+  'the Owner reads no platform.* row of their own org'
+);
+select is_empty(
+  $$select 1 from public.audit_logs where metadata ? 'reason'$$,
+  'so never a suspension reason'
+);
+select isnt_empty(
+  $$select 1 from public.audit_logs where org_id = (select org from ctx) and action = 'location.updated'$$,
+  'and still reads the restaurant''s own entries'
+);
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- The platform admin pages read with the service role, after requirePlatformAdmin.
+set local role service_role;
+select results_eq(
+  $$select action from public.audit_logs
+    where org_id = (select org from ctx) and starts_with(action, 'platform.') order by action$$,
+  array['platform.org_reactivated', 'platform.org_suspended', 'platform.owner_password_reset_requested'],
+  'the server reads every platform row'
+);
+select is(
+  (select metadata ->> 'reason' from public.audit_logs where org_id = (select org from ctx) and action = 'platform.org_suspended'),
+  'Unpaid invoice',
+  'with the reason'
+);
+reset role;
+select ok(
+  not has_table_privilege('anon', 'public.audit_logs', 'select'),
+  'anon has no read at all'
+);
 
 select * from finish();
 rollback;
