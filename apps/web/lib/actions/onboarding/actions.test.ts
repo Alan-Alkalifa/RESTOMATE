@@ -394,6 +394,7 @@ describe("completeOnboarding", () => {
     [dbError("ONBOARDING_STEP"), "conflict", "onboarding.step.not_ready"],
     [dbError("ONBOARDING_COMPLETE"), "conflict", "onboarding.completed"],
     [dbError("PACKAGE_UNAVAILABLE"), "validation", "onboarding.package.unavailable"],
+    [dbError("PACKAGE_NO_TRIAL"), "validation", "onboarding.package.no_trial"],
     [dbError("SUBSCRIPTION_NOT_TRIAL"), "conflict", "onboarding.plan.not_trial"],
     [dbError("PLAN_LIMIT:staff"), "feature_unavailable", "org.plan_limit.staff"],
     [dbError("PLAN_LIMIT:locations"), "feature_unavailable", "org.plan_limit.locations"],
