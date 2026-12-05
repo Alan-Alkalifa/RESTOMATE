@@ -3,7 +3,7 @@
     "id": "restomate",
     "name": "RESTOMATE",
     "repo": "Alan-Alkalifa/RESTOMATE",
-    "hqPort": 7420,
+    "hqPort": 7421,
     "officeName": "Alan HQ",
     "path": ""
   },
@@ -14,7 +14,7 @@
       "role": "Lead",
       "isLead": true,
       "cli": "claude",
-      "model": "",
+      "model": "opus",
       "mode": "sandbox",
       "color": "#ff77a8",
       "skills": [],
@@ -22,7 +22,7 @@
       "sandbox": {
         "resources": {
           "cpus": 4,
-          "memoryGb": 2
+          "memoryGb": 1
         },
         "allow": [
           "supabase.com",
@@ -37,7 +37,14 @@
           "nextjs.org",
           "http-intake.logs.us5.datadoghq.com:443",
           "mcp.supabase.com",
-          "browser-intake-us5-datadoghq.com:443"
+          "browser-intake-us5-datadoghq.com:443",
+          "restomate-nine.vercel.app:443",
+          "restomate-nine.vercel.app",
+          "resend.com",
+          "telemetry.vercel.com:443",
+          "gsap.com:443",
+          "motion.dev:443",
+          "openapi.vercel.sh"
         ],
         "deny": []
       },
@@ -50,7 +57,7 @@
       "role": "Developer",
       "isLead": false,
       "cli": "claude",
-      "model": "",
+      "model": "sonnet",
       "mode": "sandbox",
       "color": "#29adff",
       "skills": [
@@ -60,7 +67,7 @@
       "sandbox": {
         "resources": {
           "cpus": 4,
-          "memoryGb": 2
+          "memoryGb": 6
         },
         "allow": [
           "supabase.com",
@@ -78,7 +85,31 @@
           "mcp.supabase.com:443",
           "api.supabase.com:443",
           "api.supabase.com",
-          "telemetry.vercel.com:443"
+          "telemetry.vercel.com:443",
+          "resend.com",
+          "clients2.google.com:80",
+          "accounts.google.com:443",
+          "d5l0dvt14r5h8.cloudfront.net:443",
+          "supabase_db_restomate.hq-restomate-davin.docker.internal:443",
+          "edgedl.me.gvt1.com:80",
+          "supabase_db_restomate:443",
+          "supabase_auth_restomate:443",
+          "supabase_auth_restomate.hq-restomate-davin.docker.internal:443",
+          "api.arcjet.com:443",
+          "browser-intake-us5-datadoghq.com:443",
+          "kong-hf.konghq.com:443",
+          "kong-hf.konghq.com.hq-restomate-davin.docker.internal:443",
+          "supabase_rest_restomate:443",
+          "supabase_rest_restomate.hq-restomate-davin.docker.internal:443",
+          "34.203.59.233:61833",
+          "34.203.59.233",
+          "restomate.test:3155",
+          "openapi.vercel.sh",
+          "openapi.vercel.sh:443",
+          "playwright.download.prss.microsoft.com:443",
+          "44.221.159.161:61833",
+          "44.221.159.161",
+          "restomate-6l6e50rpz-alan-alkalifas-projects.vercel.app:443"
         ],
         "deny": []
       },
@@ -94,7 +125,7 @@
       "role": "Developer",
       "isLead": false,
       "cli": "claude",
-      "model": "",
+      "model": "sonnet",
       "mode": "sandbox",
       "color": "#ffd23a",
       "skills": [
@@ -104,7 +135,7 @@
       "sandbox": {
         "resources": {
           "cpus": 4,
-          "memoryGb": 2
+          "memoryGb": 1
         },
         "allow": [
           "supabase.com",
@@ -121,7 +152,11 @@
           "mcp.supabase.com",
           "mcp.supabase.com:443",
           "api.supabase.com:443",
-          "api.supabase.com"
+          "api.supabase.com",
+          "resend.com",
+          "telemetry.vercel.com:443",
+          "openapi.vercel.sh",
+          "browser-intake-us5-datadoghq.com:443"
         ],
         "deny": []
       },
@@ -137,7 +172,7 @@
       "role": "Developer",
       "isLead": false,
       "cli": "claude",
-      "model": "",
+      "model": "sonnet",
       "mode": "sandbox",
       "color": "#00e436",
       "skills": [
@@ -179,7 +214,16 @@
           "playwright.download.prss.microsoft.com:443",
           "playwright.download.prss.microsoft.com.hq-restomate-adit.docker.internal:443",
           "supabase_db_restomate.hq-restomate-adit.docker.internal:443",
-          "supabase_db_restomate:443"
+          "supabase_db_restomate:443",
+          "resend.com",
+          "browser-intake-us5-datadoghq.com:443",
+          "kong-hf.konghq.com:443",
+          "kong-hf.konghq.com.hq-restomate-adit.docker.internal:443",
+          "34.203.59.233:61833",
+          "34.203.59.233",
+          "openapi.vercel.sh",
+          "44.221.159.161:61833",
+          "44.221.159.161"
         ],
         "deny": []
       },
@@ -195,7 +239,7 @@
       "role": "Developer",
       "isLead": false,
       "cli": "claude",
-      "model": "",
+      "model": "sonnet",
       "mode": "sandbox",
       "color": "#ff8a3d",
       "skills": [
@@ -205,7 +249,7 @@
       "sandbox": {
         "resources": {
           "cpus": 4,
-          "memoryGb": 4
+          "memoryGb": 2
         },
         "allow": [
           "supabase.com",
@@ -219,7 +263,19 @@
           "docs.doku.com",
           "nextjs.org",
           "http-intake.logs.us5.datadoghq.com:443",
-          "mcp.supabase.com"
+          "mcp.supabase.com",
+          "telemetry.vercel.com:443",
+          "clients2.google.com:443",
+          "accounts.google.com:443",
+          "edgedl.me.gvt1.com:80",
+          "accounts.google.com.hq-restomate-carlo.docker.internal:443",
+          "clients2.google.com.hq-restomate-carlo.docker.internal:443",
+          "resend.com",
+          "resend.com:443",
+          "browser-intake-us5-datadoghq.com:443",
+          "d5l0dvt14r5h8.cloudfront.net:443",
+          "supabase_db_restomate.hq-restomate-carlo.docker.internal:443",
+          "openapi.vercel.sh"
         ],
         "deny": []
       },

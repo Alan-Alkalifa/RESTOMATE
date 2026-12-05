@@ -55,167 +55,206 @@
       "boardId": "MF",
       "title": "M0-BE-03 Supabase",
       "ownerId": "adit",
-      "status": "in-progress",
+      "status": "done",
       "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Local config, auth settings, Mailpit, Resend SMTP block.",
+      "prNumber": 9,
+      "description": "Owner ADIT. PR #9. Local config, auth settings, Mailpit, Resend SMTP block. ALAN's decisions, 22 Nov 2026: (1) pin the Supabase CLI to exactly 3.2.0 here; package.json and pnpm-lock.yaml change only through `pnpm add`; gen-types.mjs only drops --local. (2) Health, final rule after run 4 (which stays recorded as red), from the CLI 3.2.0 source: start gates Postgres on a real connection, not Docker's health label, and reset doesn't wait for the services it restarts. So for every start and reset (ci:db's too): exit 0 within the timeout; AT return a real `select 1` on the host port answers within 5 s; within 60 s of return every service of that stack is Docker-healthy, time recorded per service, and the next step starts only then. Transients during those boots are listed, not red. Outside them any unhealthy event is red. A crash, OOM, a restart the command didn't make, non-zero exit or timeout is red. An exit 137 passes only if Docker's events show the command's own stop, kill or forced removal just before it, with no OOM and recovery as above. Record load average and available memory at least every 10 s. If this rule goes red it is not loosened again: ALAN treats it as a defect or an environment limit and takes it to the owner. (3) Disk: run with at least 1.5 GB free on Docker and 4 GiB on the host, record df after each step, under 0.5 GB or no-space is an environment stop. No prune, no Docker reset. (4) Gate d: GoTrue accepts any port when the redirect is loopback on the Site URL's host, and any loopback IP. The test expects exactly that and must still reject app.localhost:3001, another scheme on localhost, and foreign hosts. (5) Both config.toml comments corrected (done in b53de7a). All of a-g run on the head from zero, no retries. DAVIN repeats it independently in QA. MF-T44 does not block this task.",
       "files": [
-        "supabase/config.toml"
+        "supabase/config.toml",
+        "supabase/.gitignore",
+        "package.json",
+        "pnpm-lock.yaml",
+        "packages/db/scripts/gen-types.mjs"
       ],
-      "doneWhen": "supabase start and db reset work from zero.",
-      "note": null
+      "doneWhen": "supabase start and db reset work from zero on CLI 3.2.0: 3 starts from zero (no volumes), 10 consecutive resets with no retries, then signup reaches Mailpit and confirm plus password login work. config validate, db:status keys used by CI, db:types, pnpm run ci and ci:db all pass. GitHub CI is green.",
+      "note": "MF-T03 gate run 5 GREEN, all of a-g, on b53de7ac135bcd9ea38dbb00025f482cb0b9f030 (19:56:39-20:18:02 UTC). Ready for DAVIN's QA. Evidence on PR #9."
     },
     {
       "id": "MF-T04",
       "boardId": "MF",
       "title": "M0-BE-04 Environment",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "carlo",
+      "status": "done",
       "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. lib/env.ts with Zod, .env.example, publishable key with anon-key fallback, EMAIL_DELIVERY=resend required in production, build and boot checks (see docs/STAGING.md).",
+      "prNumber": 7,
+      "description": "Owner CARLO. lib/env.ts with Zod, .env.example, publishable key with anon-key fallback, EMAIL_DELIVERY=resend required in production, build and boot checks (see docs/STAGING.md). package.json and lockfile change only through `pnpm add` (PLAN §1.1).",
       "files": [
         "apps/web/lib/env.ts",
+        "apps/web/lib/env.test.ts",
         "apps/web/next.config.ts",
         "apps/web/instrumentation.ts",
-        ".env.example"
+        ".env.example",
+        "apps/web/package.json",
+        "pnpm-lock.yaml"
       ],
       "doneWhen": "A bad variable fails with its name and never its value.",
-      "note": null
+      "note": "Head ec246b7: S3 fixed, Vercel check runs on next build only. CI Check green, 37 real-command cases as expected. Evidence in PR #7."
     },
     {
       "id": "MF-T05",
       "boardId": "MF",
       "title": "M0-BE-05 Identity tables",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. profiles (synced from auth.users), platform_admins (service role only), platform_settings (deny by default), audit_logs. Follow PLAN §2 database rules.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T03",
+        "MF-T44"
       ],
-      "doneWhen": "A client can't write admin, settings or audit rows.",
+      "prNumber": 27,
+      "description": "Owner ADIT. profiles (synced from auth.users), platform_admins (service role only), platform_settings (deny by default), audit_logs. Follow PLAN §2 database rules. The M0-BE-29 baseline is on main (f765f12): new objects in public start with no privileges, so this migration grants explicitly, next to each table's RLS policies, exactly what each role needs (service_role included) and nothing more. platform_admins gets no anon/authenticated grant at all. Security-definer helpers go in `private` with search_path = '' and an explicit execute grant. Add the pgTAP tests for these tables in supabase/tests/.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "A client can't write admin, settings or audit rows (pgTAP proves it for anon and authenticated), each grant is explicit and minimal, db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T06",
       "boardId": "MF",
       "title": "M0-BE-06 Tenancy tables",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. organizations (unique slug 3-40 chars, status, currency, timezone), reserved_slugs, locations (address, timezone, currency, tax and service-charge bps, tax-on-service flag), org_branding (https-only logo URL).",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T05"
       ],
-      "doneWhen": "Constraints and RLS are in place.",
+      "prNumber": 28,
+      "description": "Owner ADIT. organizations (unique slug 3-40 chars, status, currency, timezone), reserved_slugs, locations (address, timezone, currency, tax and service-charge bps, tax-on-service flag), org_branding (https-only logo URL). Also from M0-BE-05: add the audit_logs.org_id foreign key to organizations. The org-scoped read policy for audit_logs waits for membership (M0-BE-08/10); don't add it here. Same rules as M0-BE-05: explicit, minimal grants per role next to each table's RLS (M0-BE-29 baseline), text + check instead of enums, money rates as integer basis points, created_at/updated_at with private.set_updated_at, and pgTAP tests in supabase/tests/. Until membership exists, clients get no access to these tables; only the server does. M0-BE-08/10 open member reads.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "Constraints and RLS are in place, pgTAP proves them: slug length/format/uniqueness and the reserved-slug block, basis-point ranges, https-only logo URL, and no anon/authenticated access yet. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T07",
       "boardId": "MF",
       "title": "M0-BE-07 Packages",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. packages (prices, trial days, limits, features, active, public, default) and subscriptions.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T06"
       ],
-      "doneWhen": "One default package gives a new restaurant a trial.",
+      "prNumber": 29,
+      "description": "Owner ADIT. packages (prices, trial days, limits, features, active, public, default) and subscriptions. Prices are integer IDR (exponent 0); limits and features are typed columns or a checked jsonb shape, not free-form. Exactly one default package (partial unique index). Pricing is the project owner's decision (M1-LD-01): seed only one default trial package with price 0 and a placeholder name, plus a comment that M1 sets real prices. Do not invent plan prices. subscriptions: one current subscription per organization, status as text + check (e.g. trialing, active, past_due, canceled), trial_ends_at, period dates. Clients get no access yet (as in M0-BE-06); service_role gets only what it needs; pgTAP in supabase/tests/.\nAlso, in this task's migration as a separate commented section (S3 from M0-BE-06 QA): replace private.assert_valid_timezone so names under the 'posix/' and 'right/' tz folders (and any other non-canonical alias folder such as 'SystemV/') are refused; 'Asia/Jakarta', 'Asia/Makassar' and 'UTC' stay valid. Use create or replace (forward-only), and add pgTAP cases.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "One default package gives a new restaurant a trial (pgTAP: creating a subscription for a new org from the default package sets trialing and trial_ends_at = now + trial days). Only one default package can exist. No client access. posix/ and right/ timezones are refused. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T08",
       "boardId": "MF",
       "title": "M0-BE-08 Roles",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. permissions, default_role_permissions, roles, role_permissions, organization_members, location_staff, seeded from PLAN §4.2.1 catalog.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T06"
       ],
-      "doneWhen": "The five system roles match the §4.2.1 table.",
+      "prNumber": 30,
+      "description": "Owner ADIT. permissions, default_role_permissions, roles, role_permissions, organization_members, location_staff, seeded from the PLAN §4.2.1 catalog. Migration timestamp must sort after 20261123110000_packages.sql (PR #29, in QA). Same rules as M0-BE-05/06/07: text + check, created_at/updated_at with private.set_updated_at, RLS on every table, explicit minimal grants per role (M0-BE-29 baseline). Roles are per organization: five system roles (not editable or deletable) plus custom roles; a role_permission can't point at another org's role. organization_members: one row per (org, user), status active/deactivated. location_staff can't link a member to another tenant's location (use the locations (org_id, id) key). Member read policies need the private helpers from M0-BE-10, so for now clients get no access, as in M0-BE-06. pgTAP in supabase/tests/.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "The five system roles match the §4.2.1 table exactly (pgTAP compares every role-permission pair to the catalog). Cross-tenant links (role_permission, member role, location_staff) are refused. System roles can't be changed or deleted. No client access yet. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T09",
       "boardId": "MF",
       "title": "M0-BE-09 Invitations",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. staff_invitations with SHA-256 token hash, capped expiry, accepted and revoked times, explicit all-locations flag.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T08"
       ],
-      "doneWhen": "No raw token is stored.",
+      "prNumber": 32,
+      "description": "Owner ADIT. staff_invitations with SHA-256 token hash, capped expiry, accepted and revoked times, explicit all-locations flag. Stacked: branch from PR #30's head (M0-BE-08 Roles, in QA) and open the draft PR with base = #30's branch; I retarget it to main after #30 merges. If #30 changes in QA, rebase onto it. Migration timestamp sorts after 20261123120000_roles.sql. Rules as before: text + check, created_at/updated_at, RLS on, explicit minimal grants (M0-BE-29 baseline), no client access yet (M0-BE-10/12 open it via helpers and accept_invitation). The invitation's role must belong to the same org (composite FK to roles (org_id, id)). Store only the token hash (bytea or hex text with a length check); never the raw token or a reversible form. Email is stored normalized (lower, trimmed). Expiry is capped (e.g. at most 7 days after created_at, by check). One open invitation per (org, email). If all_locations is false, the location list lives in a join table whose locations must belong to the same org (locations (org_id, id)). pgTAP in supabase/tests/.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "No raw token is stored (only a 32-byte SHA-256 hash fits the column). Expiry over the cap, a role or location from another org, and a second open invitation for the same email are refused. Accepted and revoked are mutually exclusive and timestamped. No client access. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T10",
       "boardId": "MF",
       "title": "M0-BE-10 Helpers",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. is_platform_admin, is_org_member, has_permission (fails closed), has_location_access, my_permissions, get_org_package, my_org_membership, private.org_limit, private.write_audit.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T07",
+        "MF-T08"
       ],
-      "doneWhen": "A suspended org or deactivated member gets no access.",
+      "prNumber": 34,
+      "description": "Owner ADIT. is_platform_admin, is_org_member, has_permission (fails closed), has_location_access, my_permissions, get_org_package, my_org_membership, private.org_limit, private.write_audit. Branch from main (b3b3c04, Roles merged). Migration timestamp sorts after 20261123130000_staff_invitations.sql (#32, in QA); if #32 changes, keep yours after it.\nRules:\n- Helpers that RLS policies call live in `private`, security definer, search_path = '', stable, with (select auth.uid()) inside. Grant usage on schema private plus execute on exactly the helpers policies need to authenticated (and anon only where a public read needs it: none yet). Client-callable RPCs (my_permissions, get_org_package, my_org_membership) go in public as security definer with explicit execute grants, derive the user from auth.uid() (never a user_id argument), and return only the caller's own data.\n- has_permission(org, perm) fails closed: false for null or unknown inputs, a non-member, a deactivated member, a suspended org, or an unknown permission key. Owner is implicit: all catalog permissions. Others: role_permissions of their role.\n- has_location_access(org, location): Owner and Manager see every location in the org; others only their location_staff rows. Fails closed like above.\n- is_platform_admin reads platform_admins for auth.uid() and is not callable by anon.\n- private.org_limit(org, key) returns the current package's limit (null = unlimited) from the org's current subscription; private.write_audit(org, action, entity_type, entity_id, metadata) inserts into audit_logs with actor = auth.uid(), and no personal data in metadata (comment it). Neither is granted to any API role.\n- With the helpers in place, add the first member read policies: organizations, locations, org_branding, roles, role_permissions, organization_members, location_staff readable (select only) by active members of an active org, using the helpers; audit_logs readable by members with staff.manage (or settings.manage, pick one and comment it). Grant select to authenticated only on the tables these policies cover. Writes stay server-only.\npgTAP in supabase/tests/.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "A suspended org or a deactivated member gets no access: pgTAP shows has_permission, has_location_access and every new read policy return false/no rows for them, for a non-member, and for another tenant's member. Owner has all permissions. Each system role's has_permission matches §4.2.1. RPCs return only the caller's data. anon gets nothing. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T11",
       "boardId": "MF",
       "title": "M0-BE-11 Guards",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Triggers for plan limits (PLAN_LIMIT:<key>), last owner, system-role protection, no self-escalation, no member delete, updated_at, audit.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T09",
+        "MF-T10"
       ],
-      "doneWhen": "Each forbidden write fails in the database.",
+      "prNumber": 36,
+      "description": "Owner ADIT. Triggers for plan limits (PLAN_LIMIT:<key>), last owner, system-role protection, no self-escalation, no member delete, updated_at, audit. Stacked: branch from PR #34's head (M0-BE-10 Helpers, in QA) with the draft PR's base = #34's branch; I retarget it after #34 merges, and you rebase if #34 changes. Migration sorts after 20261123140000_access_helpers.sql.\n- Plan limits: inserting a location, an active member (or reactivating one) or a table (tables arrive in M2; leave a reusable function) beyond private.org_limit raises errcode P0001 with message exactly 'PLAN_LIMIT:locations' / 'PLAN_LIMIT:staff'. null = unlimited, no subscription = 0. Count open invitations toward staff (decide and comment it). Lock the org row (select ... for update) so two concurrent inserts can't both pass.\n- Last owner: no update or deactivation may leave an active org without an active Owner member.\n- System-role protection: already in M0-BE-08; only extend it if something's missing, and say so.\n- No self-escalation: a member can't change their own role, and nobody can give a role with a permission they lack, or make someone Owner, unless they're Owner. It must work for writes coming through definer RPCs (M0-BE-12) that set auth.uid(); service_role writes with no auth.uid() are trusted server code.\n- No member delete: organization_members rows are deactivated (status + deactivated_at), never deleted, except by the org cascade.\n- updated_at: confirm every table with updated_at has the trigger, and add any that are missing.\n- Audit: role, member, location-staff and invitation changes write an audit row through private.write_audit, with ids and changed field names only.\npgTAP in supabase/tests/.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "Each forbidden write fails in the database (pgTAP, one case per guard): limits raise PLAN_LIMIT:<key>, including under concurrency; the last Owner can't be removed or deactivated; no self-escalation; no member delete; audit rows are written with no personal data. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T12",
       "boardId": "MF",
       "title": "M0-BE-12 RPCs",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. is_slug_available, create_organization (one transaction, per-user cap), accept_invitation (email must match), set_member_locations (atomic), get_storefront.",
-      "files": [
-        "supabase/migrations/**"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T11"
       ],
-      "doneWhen": "A failure leaves no partial rows.",
+      "prNumber": 37,
+      "description": "Owner ADIT. is_slug_available, create_organization (one transaction, per-user cap), accept_invitation (email must match), set_member_locations (atomic), get_storefront.\nStacked: first push the #36 conflict fix, then branch from that #36 head; the draft PR's base = mf-t11-guards. Rebase if #36 changes in QA. Migration sorts after 20261123150000_guards.sql.\nRPC rules: public schema, security definer, search_path = '', the user from auth.uid() (never an argument), explicit execute grants (authenticated; anon only for is_slug_available? No: is_slug_available is for signed-in users creating an org, so authenticated only; get_storefront is anon + authenticated), errors as stable codes the server maps (e.g. SLUG_TAKEN, SLUG_RESERVED, ORG_CAP, INVITATION_INVALID, INVITATION_EMAIL_MISMATCH, PLAN_LIMIT:<key>), never data from another tenant.\n- is_slug_available(slug): the same format rules as the table, reserved, taken. Return a boolean or a reason code, with no other org data.\n- create_organization(name, slug, timezone?, ...): per-user cap (e.g. at most 3 orgs where the user is Owner; put the number in one place and comment it), then in one transaction: insert the org (the trigger seeds the roles) → private.start_default_trial → the Owner member (M0-BE-11 bootstrap) → the first location. Any failure rolls back everything; returns the org id and slug.\n- accept_invitation(token): hash it in SQL (sha256), find the open, unexpired invitation, and require the caller's auth email (lower, trimmed) = invitation email. Insert or reactivate the member with the role, copy the locations (or all_locations), set accepted_at/accepted_by, audit. One transaction; a used, revoked, expired or wrong-email token gives one generic INVITATION_INVALID code (don't reveal which), except the email mismatch, which may say INVITATION_EMAIL_MISMATCH.\n- set_member_locations(member_id, location_ids[]): caller needs staff.manage (has_permission), all locations in the same org, atomic replace.\n- get_storefront(slug): anon-callable public read: org name, slug, status (suspended → only a suspended flag), branding logo, and active locations' public fields. No ids beyond what M4 needs, no member, role or subscription data.\nAlso fix in this task's migration (S4s from QA), each with a pgTAP case:\n- private.org_limit(org, NULL) returns the tables limit instead of raising: use `if p_key is null or p_key not in (...)`.\n- roles_org_name_idx on lower(btrim(name)), plus a check that name = btrim(name).\n- service_role update on public.roles limited to (name, description); check other tables for updatable org_id.\n- Closed invitations: block DELETE of their staff_invitation_locations rows (except the cascade); token_hash immutable once set.\n- If DAVIN's #36 QA confirms a deactivated member can reactivate their own row: forbid it when auth.uid() = the member's user_id.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**"
+      ],
+      "doneWhen": "A failure leaves no partial rows: pgTAP forces a failure at each step of create_organization and accept_invitation and finds nothing left behind. Per-user cap, slug rules, the email match, the expired/revoked/used token, staff.manage for set_member_locations and cross-tenant locations are all enforced. get_storefront returns only public fields and works for anon. The S4 fixes have tests. db reset and CI's Database job are green.",
       "note": null
     },
     {
       "id": "MF-T13",
       "boardId": "MF",
       "title": "M0-BE-13 Seeds and types",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Local seed (three packages, Demo Restaurant with two locations, a second tenant, one user per role, platform admin), staging seed without users (supabase/seed-staging.sql), packages/db generated types.",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T12"
+      ],
+      "prNumber": 38,
+      "description": "Owner ADIT. Local seed (three packages, Demo Restaurant with two locations, a second tenant, one user per role, platform admin), staging seed without users, packages/db generated types.\nAlso, in a small migration with pgTAP (S4s from DAVIN's M0-BE-11 QA):\n- Staff limit race: member insert and reactivation count active members only, so an invite and a direct member add at the same moment can both pass (5 active + 1 open invite at limit 5), and the invitee later hits PLAN_LIMIT:staff on accept. Count open, unexpired invitations on member insert and reactivation too. accept_invitation closes the invitation before inserting the member, so it isn't double-counted; prove it with a test.\n- Add the audit trigger to staff_invitation_locations (ids only), like the other staff tables.\nSeeds: local users only in seed.sql (passwords documented as local-only, no real emails, example.test domain); seed-staging.sql has packages and reserved data and no users. The three local packages are placeholders (pricing is M1's). The platform admin exists locally only; never insert one on staging or production (that needs the project owner's approval).",
       "files": [
         "supabase/seed.sql",
         "supabase/seed-staging.sql",
-        "packages/db/**"
+        "supabase/migrations/**",
+        "supabase/tests/**",
+        "packages/db/**",
+        ".github/workflows/**"
       ],
       "doneWhen": "A reset gives the same data each time.",
       "note": null
@@ -224,11 +263,14 @@
       "id": "MF-T14",
       "boardId": "MF",
       "title": "M0-BE-14 Clients and proxy",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Supabase server, browser, proxy and server-only admin clients. proxy.ts resolves hosts, refreshes sessions, skips the DOKU webhook and serves Vercel preview hosts (STAGING.md).",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T03",
+        "MF-T04"
+      ],
+      "prNumber": 33,
+      "description": "Owner CARLO. Supabase server, browser, proxy and server-only admin clients. proxy.ts resolves hosts, refreshes sessions, skips the DOKU webhook and serves Vercel preview hosts (STAGING.md).",
       "files": [
         "apps/web/proxy.ts",
         "apps/web/lib/supabase/**"
@@ -240,219 +282,275 @@
       "id": "MF-T15",
       "boardId": "MF",
       "title": "M0-BE-15 Auth access layer",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. getCurrentUser, requireUser, getMembership, getOrgContext, requirePermission, requirePlatformAdmin, hasFeature.",
-      "files": [
-        "apps/web/lib/auth/**"
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T13",
+        "MF-T14"
       ],
-      "doneWhen": "All server code has one way to check access.",
+      "prNumber": 39,
+      "description": "Owner CARLO. getCurrentUser, requireUser, getMembership, getOrgContext, requirePermission, requirePlatformAdmin, hasFeature, in apps/web/lib/auth/**.\nStart from main (with #33's clients). The database parts it calls are in PRs in QA: helpers on main (my_permissions, get_org_package, my_org_membership); #37 (create_organization etc., not needed here); #38 (generated packages/db types). Write against those names, then rebase onto main once #38 merges, so the generated Database type is used. Don't hand-write table types.\nRules (CLAUDE.md / PLAN §2):\n- Session: auth.getClaims() through lib/supabase/server (never getSession). getCurrentUser is 'use cache: private' and only works inside <Suspense> (cookies). Derived per-user/org data ('use cache' keyed by user id + org id, with cacheTag like `org:<id>:member:<userId>`) refreshed with updateTag from the actions that change it. No personal data in cache keys or tags: ids only.\n- requireUser: redirect to login (with a safe `next`) when there's no session. getMembership(orgSlug|orgId): via my_org_membership. getOrgContext: org, membership, role and permissions (my_permissions), package (get_org_package). A suspended org or deactivated member gets a typed \"no access\" result the pages can show (suspended notice), never data.\n- requirePermission(ctx, perm): throws/returns the typed forbidden result; Owner is implicit via my_permissions. requirePlatformAdmin uses a server-only check of platform_admins (admin client, by the verified user id), never client data. hasFeature(ctx, key) reads the package's features.\n- One error/result shape that M0-BE-20..23 reuse (ActionResult). Unit tests with Supabase stubbed: no access for suspended, deactivated, non-member or another tenant; each role's permission set; platform admin true/false.",
+      "files": [
+        "apps/web/lib/auth/**",
+        "apps/web/lib/supabase/**"
+      ],
+      "doneWhen": "All server code has one way to check access: these functions are the only access entry points (documented in lib/auth), suspended org, deactivated member, non-member and cross-tenant cases fail closed in tests, cache keys and tags hold ids only, and pnpm run ci is green.",
       "note": null
     },
     {
       "id": "MF-T16",
       "boardId": "MF",
       "title": "M0-BE-16 Abuse protection",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Arcjet shield, bot detection, rate limits and a signup preset. Use the arcjet skill.",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T14"
+      ],
+      "prNumber": 35,
+      "description": "Owner CARLO. Arcjet shield, bot detection, rate limits and a signup preset. Use the arcjet skill and current Arcjet docs (request access to docs.arcjet.com from your sandbox if blocked). Stacked: branch from PR #33's head (M0-BE-14, in QA) and open the draft PR with base = #33's branch; I retarget it to main after #33 merges. Rebase if #33 changes.\n- lib/arcjet.ts: one client built from ARCJET_KEY through a lib/env getter, plus named presets. The base protection (shield, plus bot detection that allows search engines and previews) runs in proxy.ts on app and root hosts. Tenant storefront hosts get shield only in M0 (guest ordering limits come in M4-BE-05). Skip the DOKU webhook path, as #33 already does. Proxy use is protection only, never authorization.\n- Presets for the auth Server Actions that M0-BE-20 will call: login, signup (with Arcjet email validation: refuse disposable and invalid addresses, no MX check that blocks real Indonesian domains without a reason), password reset request, and resend confirmation. Rate limits key on IP plus a hashed, normalized email where there is one. Never put the raw email, a token or any personal value in a rate-limit key, log or analytics event.\n- Fail open with a logged decision code (no values) when Arcjet is unreachable or ARCJET_KEY is missing outside production; production requires the key (lib/env already validates it; add it if it doesn't).\n- DRY_RUN vs LIVE: LIVE everywhere except where STAGING.md says otherwise. Note which you chose.\n- Unit tests with Arcjet stubbed: no real calls from tests.\nFiles: apps/web/lib/arcjet.ts (and lib/arcjet/** if you split it), apps/web/proxy.ts, apps/web/lib/env.ts only if a getter is missing, and package.json/pnpm-lock.yaml for the @arcjet/next dependency only.",
       "files": [
         "apps/web/lib/arcjet.ts",
-        "apps/web/proxy.ts"
+        "apps/web/lib/arcjet/**",
+        "apps/web/proxy.ts",
+        "apps/web/lib/env.ts",
+        "apps/web/package.json",
+        "pnpm-lock.yaml"
       ],
-      "doneWhen": "Repeated auth attempts are limited.",
+      "doneWhen": "Repeated auth attempts are limited: tests show the login and signup presets deny after the limit per IP and per hashed email, and a disposable signup email is refused. Proxy protection never blocks the DOKU webhook or a search-engine bot, and fails open without the key outside production. No personal value in keys or logs. pnpm run ci is green.",
       "note": null
     },
     {
       "id": "MF-T17",
       "boardId": "MF",
       "title": "M0-BE-17 Analytics and errors",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. PostHog capture, typed events, org grouping, error tracking, allow-listed query parameters, masked tokens, autocapture and recording off. Use the PostHog skills.",
-      "files": [
-        "apps/web/lib/analytics/**"
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T04",
+        "MF-T43"
       ],
-      "doneWhen": "No token or personal field leaves the app.",
-      "note": null
+      "prNumber": 21,
+      "description": "Owner CARLO. PostHog for browser and server in `lib/analytics`: capture, typed explicit events, org grouping by org ID, error tracking, allow-listed query parameters, masked tokens (token_hash, invitation and reset tokens, also inside paths, referrers and error messages or stacks). Autocapture and session recording off. Analytics never blocks or breaks the app and does nothing without a key. Server errors hook into `instrumentation.ts` (onRequestError) without changing the boot check. Export the client init for REYKI to mount: no provider, page, layout or component here. Env only through `lib/env.ts` getters. Use the PostHog skills and current docs. Dependencies only through `pnpm add`. No real events sent from tests.",
+      "files": [
+        "apps/web/lib/analytics/**",
+        "apps/web/instrumentation.ts",
+        "apps/web/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "doneWhen": "No token or personal field leaves the app: tests assert the final outgoing payloads, client and server, for events, page URLs, referrers and errors seeded with dummy tokens, email, phone and name fields. No key or an unreachable host never throws or blocks. The boot check still fails closed. `pnpm run ci` is green.",
+      "note": "PR #21, head d7819eed746107eb9c36fbaec62d877acd5c18b3. CI exit 0, 207 tests."
     },
     {
       "id": "MF-T18",
       "boardId": "MF",
       "title": "M0-BE-18 Email sender",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Resend wrapper with one recipient, idempotency key, log mode locally, failures logged and retryable.",
-      "files": [
-        "apps/web/lib/email/**"
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T04"
       ],
-      "doneWhen": "A failed send can be retried without a duplicate.",
+      "prNumber": 31,
+      "description": "Owner CARLO. `lib/email` sender for Resend: one recipient per send, caller-supplied idempotency key sent to Resend, `log` mode locally, a typed result that says whether a retry is safe, failures logged and retryable with the same key, a timeout. Env only through `lib/env.ts` getters. Logs never hold the recipient, subject, body, links, tokens or the key: message kind, a non-personal ID, status and error code only. No templates (REYKI's), no table or migration. No new dependency and no package.json or lockfile change: use Resend's documented HTTP API with fetch, so the files stay separate from MF-T17. No real email from tests.",
+      "files": [
+        "apps/web/lib/email/*.ts"
+      ],
+      "doneWhen": "A failed send can be retried without a duplicate: tests against a stub show the same idempotency key and payload on retry, for timeout, network error, 429, 5xx and a conflicting-key response. More than one recipient is rejected, log mode sends nothing, production never uses log mode, no seeded personal value or secret appears in logs, `pnpm run ci` is green.",
       "note": null
     },
     {
       "id": "MF-T19",
       "boardId": "MF",
       "title": "M0-BE-19 Money",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Formatting (Rp 25.000), tax and service-charge calculation in basis points, integers only.",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T01"
+      ],
+      "prNumber": 14,
+      "description": "Owner CARLO. `lib/money`: formatting (Rp 25.000) and tax and service-charge calculation. Integers in the smallest unit (IDR exponent 0), rates in basis points, no float arithmetic on amounts. Service charge applies to the subtotal. Tax applies to the subtotal, plus the service charge when the location's tax-on-service flag is on. Rounding is not in PROJECT.md, so ALAN's default (22 Nov 2026, owner can change it, reconfirm in M3 Plan): half up to the smallest unit, separately for service charge and for tax, with the rounding rule in one place. Reject non-integer, unsafe or negative inputs. Out of scope: discounts, split, per-item tax rates (M2/M3). No new dependency.",
       "files": [
         "apps/web/lib/money/**"
       ],
-      "doneWhen": "Rounding has unit tests.",
-      "note": null
+      "doneWhen": "Rounding has unit tests (exact half, either side of it, zero rates, flag on and off, large amounts), formatting is tested, and `pnpm run ci` is green.",
+      "note": "MF-T19: draft PR #14, head 06e4127a5ce5bb6e5abac9de0d71763c2ccfed75, https://github.com/Alan-Alkalifa/RESTOMATE/pull/14. Branched from main 8eef4a8 (c374a79 + your docs commit #12), not stacked. Only apps/web/lib/money/** (6 files), no dependency. `pnpm run ci` exit 0 in a clean clone of that head ("
     },
     {
       "id": "MF-T20",
       "boardId": "MF",
       "title": "M0-BE-20 Auth actions",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Login, signup, confirm by token hash, forgot and reset password, sign out, safe next redirect.",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T15",
+        "MF-T16",
+        "MF-T18"
+      ],
+      "prNumber": 42,
+      "description": "Owner CARLO. Login, signup, confirm by token hash, forgot and reset password, sign out, safe next redirect, as Server Actions plus apps/web/app/auth/confirm/route.ts.\nRules from QA so far:\n- Validate every input with the shared Zod schema first and pass only a parsed string email to protectAuth (S4 from #35: it reads input.email outside its try). Reject a blank email before calling it. Call protectAuth before any Supabase call; map its refusals to ActionResult codes (rate_limited, validation).\n- `next` uses lib/auth safeNextPath (#39); token_hash confirm links are built on the Site URL (PLAN §14), never on a caller's host.\n- Signed-in users skip the auth pages (the actions and pages use getCurrentUser). Sign out revokes this session (scope: local) and clears the cookies.\n- Use the generated Database types from packages/db (#38 is on main): type the Supabase clients with Database, and in lib/auth replace the hand-written zod row shapes where the generated RPC return types cover them (keep runtime validation where the data crosses a trust boundary).\nAccess-layer follow-ups from DAVIN's #39 QA, in lib/auth and lib/supabase:\n- S3: a cold JWKS cache (new instance) + Auth down + a VALID token makes getClaims fail, and it's read as \"no session\", so requireUser sends a signed-in user to login during an outage. Treat a JWKS fetch or network failure inside getClaims as \"unavailable\", not null. Test: a valid token with JWKS unreachable gives unavailable; a malformed or forged token is still null.\n- S4: when the proxy's refresh already timed out in this request, the access layer spends a second 2.5 s. Pass a request-scoped signal (e.g. a request header set by proxy.ts after a refresh timeout, stripped from client input like the tenant header) so getCurrentUser answers \"unavailable\" at once instead of retrying. Test.\n- S4: requirePlatformAdmin answers not_platform_admin when the database is unreachable; return fail(\"unavailable\") on a transport error, so a page can tell an outage from \"not an admin\". Still a refusal.\n- Note: the database's statement_timeout for authenticated is 8 s, below our 10 s data deadline; that's fine.",
       "files": [
         "apps/web/lib/actions/auth/**",
-        "apps/web/app/auth/confirm/route.ts"
+        "apps/web/app/auth/confirm/route.ts",
+        "apps/web/lib/auth/**",
+        "apps/web/lib/supabase/**",
+        "apps/web/proxy.ts"
       ],
-      "doneWhen": "All return one ActionResult shape and signed-in users skip the auth pages.",
-      "note": null
+      "doneWhen": "All return one ActionResult shape and signed-in users skip the auth pages. Every action except signOut is rate-limited before Supabase is called, `next` can't leave the site, /auth/confirm verifies a token_hash (route-level; the end-to-end email link moves to M0-FE-10 with the templates), signup doesn't reveal whether an address has an account, and the three access-layer follow-ups are fixed with tests. pnpm run ci is green.",
+      "note": "Draft PR #42, CI green (Check, Database, Vercel). Done: 5 auth actions (shared Zod first, protectAuth before Supabase, one ActionResult, safe next, signed-in users skip); /auth/confirm by token_hash; S3 JWKS outage = unavailable; S4 auth-down request header from the proxy (client copies stripped); r"
     },
     {
       "id": "MF-T21",
       "boardId": "MF",
       "title": "M0-BE-21 Create restaurant",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Slug check and create action on the create_organization RPC.",
-      "files": [
-        "apps/web/lib/actions/organization/**"
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T15"
       ],
-      "doneWhen": "The user lands in their organization as Owner.",
-      "note": null
+      "prNumber": 44,
+      "description": "Owner CARLO. Slug check and create action on the RPCs from M0-BE-12 (is_slug_available, create_organization), in apps/web/lib/actions/organization/**. Branch from main (independent of #42; reuse lib/auth and the generated Database types).\n- checkSlug(slug): requireUser-style check (signed in), shared Zod (lowercase, 3-40, a-z0-9 and hyphens, no '--', no edge hyphen; the same rules as the database), then is_slug_available. Returns ok({available, reason}) with reason codes SLUG_INVALID/SLUG_RESERVED/SLUG_TAKEN. Rate-limit it (per user and IP) so it can't be used to enumerate restaurants; add a preset in lib/arcjet (add lib/arcjet/** to your files for this).\n- createOrganization(input): signed in, shared Zod for name, slug, timezone (IANA, default Asia/Jakarta), first location name, address, tax and service-charge bps (integers 0-10000), tax on service. Call create_organization; map ORG_CAP, SLUG_*, NAME_INVALID, PLAN_LIMIT:* and the timezone error to ActionResult codes and field errors (no raw database text). On success refreshMemberAccess(orgId, userId) / updateTag for the user's memberships, then return {orgId, slug} so the page can redirect into the org. The user lands as Owner (done-when).\n- No personal data in logs or analytics. An idempotency key isn't needed (the slug is unique), but a double submit must give SLUG_TAKEN for the second, never two orgs.\nUnit tests with Supabase stubbed, plus one integration test against the local stack if you can run it.",
+      "files": [
+        "apps/web/lib/actions/organization/**",
+        "apps/web/lib/arcjet/**"
+      ],
+      "doneWhen": "The user lands in their organization as Owner: createOrganization returns the new org, and getOrgContext for it gives the Owner role with all permissions. The slug check matches the database rules and is rate-limited. Every database error maps to a stable code. pnpm run ci is green.",
+      "note": "Draft PR #44 (head 64e5789), CI green (Check, Database, Vercel). checkSlug: signed in, slugCheck preset per user and IP (HMAC user key), the database's slug rules, then is_slug_available; returns available plus a reason code. createOrganization: shared Zod (name, slug, IANA timezone, location, addre"
     },
     {
       "id": "MF-T22",
       "boardId": "MF",
       "title": "M0-BE-22 Staff actions",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Invite, resend, revoke, accept, change role, set locations, deactivate with sign-out everywhere.",
-      "files": [
-        "apps/web/lib/actions/staff/**"
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T15",
+        "MF-T18",
+        "MF-T45"
       ],
-      "doneWhen": "Every action is permission-checked and audited.",
-      "note": null
+      "prNumber": 50,
+      "description": "Owner CARLO. Invite, resend, revoke, accept, change role, set locations, deactivate with sign-out everywhere, as Server Actions in apps/web/lib/actions/staff/**. Branch from main once #42 merges (it types the Supabase clients with Database); until then start from main and rebase.\nAuthorization (S3 from M0-BE-11 QA): the database guards only enforce \"you can't give a role or permission you lack\", so a Cashier can act on a peer Cashier at the database level. Every staff action except accept must call getOrgContext + requirePermission('staff.manage') on the server first; don't rely on the triggers for that. Reactivation is a staff.manage action on someone else's row (the database refuses self-reactivation since M0-BE-12).\n- Invite: insert into staff_invitations (and staff_invitation_locations) as the user (RLS/definer path as designed; if a definer RPC is needed for writes, say so and I'll route it to ADIT), then send the email through lib/email (one recipient, a new idempotency key per invitation). Map PLAN_LIMIT:staff, ESCALATION_DENIED, one-open-per-email (conflict) to codes.\n- Invitation tokens (S4 from M0-BE-09 QA): the raw token is 32 random bytes encoded base64url (43 characters, so it can never fit the 32-byte column), store only sha256 of its UTF-8 bytes, unit-test that the stored value is the digest and never the raw token. Resend = revoke the open row and create a new one with a new token and a new email idempotency key.\n- Accept: the accept_invitation RPC (signed-in, confirmed email), then refreshMemberAccess. Revoke, change role, set locations (set_member_locations RPC), deactivate: each audited by the database triggers; deactivate also signs the member out everywhere (admin signOut of that user's sessions by user id, server-only) and refreshMemberAccess for them.\n- The invitation email template is REYKI's (M0-FE-10); use a minimal plain-text placeholder body with the link (Site URL + accept path + token) behind one function REYKI will replace.\nAlso (S4 from M0-BE-18 QA), in lib/email/message.ts: cap the email local part at 64 characters (RFC 5321) so it's refused as invalid_message before Resend rejects it, with a test.\nCleanups from #44: drop the `as unknown as OrgRpc` cast in lib/actions/organization/actions.ts and call supabase.rpc with the generated types (after #42 merges); and make checkSlug trim like the database (spaces only, so 'abc\\n' answers SLUG_INVALID as is_slug_available does), with a test.",
+      "files": [
+        "apps/web/lib/actions/staff/**",
+        "apps/web/lib/email/message.ts",
+        "apps/web/lib/email/parts.test.ts",
+        "apps/web/lib/actions/organization/**"
+      ],
+      "doneWhen": "Every action is permission-checked (staff.manage on the server, except accept) and audited; a Cashier calling any of them gets forbidden; the stored token is only its hash; resend gives a new token and email key; deactivation ends the member's sessions everywhere; the #44 and #31 cleanups are done with tests; pnpm run ci is green.",
+      "note": "Draft PR #47 (head c0fdfc1), CI green (Check, Database, Vercel; the Vercel build step works now). Every staff action except accept calls getOrgContext + requirePermission('staff.manage') first, then the M0-BE-30 RPCs as the caller: inviteStaff, resendInvitation, revokeInvitation, changeMemberRole, d"
     },
     {
       "id": "MF-T23",
       "boardId": "MF",
       "title": "M0-BE-23 Custom roles",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Create, edit and delete roles from the permission list, gated by package.",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T15",
+        "MF-T45"
+      ],
+      "prNumber": 49,
+      "description": "Owner ADIT (moved from CARLO 2026-11-23: the board already listed ADIT and ADIT started it while CARLO was on M0-BE-22; it stays with one owner and touches no M0-BE-22 file). Create, edit and delete roles as Server Actions in apps/web/lib/actions/roles/** on the M0-BE-30 RPCs (create_role, update_role, delete_role), gated by package (hasFeature 'custom_roles' for create and update; delete works without it, matching the RPC), each behind getOrgContext + requirePermission('staff.manage'), audited by the database triggers. Map the RPC codes (PLAN_FEATURE:custom_roles, ROLE_SYSTEM, ROLE_IN_USE, ROLE_NAME_TAKEN, NAME_INVALID, DESCRIPTION_INVALID, PERMISSION_INVALID, ESCALATION_DENIED, FORBIDDEN) to ActionResult codes and field keys; refreshMemberAccess for affected members on update.\nRole names (S4 from M0-BE-12 QA): the database refuses whitespace at the edges, but invisible format characters (\\p{Cf}: ZWJ/ZWNJ U+200C/D, word joiner U+2060, soft hyphen U+00AD, U+180E) still get through, and 'A B' vs 'A  B' count as different names. In the shared Zod schema: NFKC-normalise, remove \\p{Cf} everywhere, collapse inner whitespace runs to one space, trim, 1-60 characters, then save. Show ROLE_NAME_TAKEN as a field error. Test that 'owner'+U+2060 and 'Owner  ' are refused as duplicates of an existing 'Owner'.\nFollow the lib/auth and ActionResult patterns of M0-BE-20/21 (CARLO's).",
       "files": [
         "apps/web/lib/actions/roles/**"
       ],
       "doneWhen": "Nobody can grant a permission they lack.",
-      "note": null
+      "note": "Draft #49, head cb8604f, CI green. 74 unit + 9 integration tests (real local stack)."
     },
     {
       "id": "MF-T24",
       "boardId": "MF",
       "title": "M0-BE-24 Staging delivery",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Vercel build and the Deploy DB (staging) workflow described in docs/STAGING.md. Applies only after merge.",
-      "files": [
-        ".github/workflows/deploy-db-staging.yml",
-        "apps/web/next.config.ts"
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T04",
+        "MF-T13"
       ],
-      "doneWhen": "The workflow's dry run passes.",
+      "prNumber": 43,
+      "description": "Owner ADIT. The database deploy workflow described in docs/STAGING.md: .github/workflows/deploy-db-staging.yml (\"Deploy DB (staging)\"). Start from main now (it doesn't touch ci.yml, which #38 edits). Merges after #38.\nPer STAGING.md:\n- Trigger: workflow_run on CI success for the tip of main only (never a PR, a failed run or an older commit than main's tip), plus workflow_dispatch on main with an `apply_seed` boolean. A concurrency group serializes runs (cancel-in-progress: false).\n- Secret: only SUPABASE_STAGING_DB_URL (no Supabase access token). Stop with an error naming the secret if it's missing; mask the string and its password separately; never echo it.\n- Supabase CLI pinned to 3.2.0, as in package.json. Use v3's explicit remote target (`--db-url \"$SUPABASE_STAGING_DB_URL\"`): first `supabase db push --dry-run`, printing the pending migrations, then `supabase db push` (with `--yes` only on the apply step, per the M0-BE-03 decision). Never reset.\n- apply_seed: after the migrations, `psql \"$SUPABASE_STAGING_DB_URL\" -v ON_ERROR_STOP=1 --single-transaction -f supabase/seed-staging.sql`.\n- Least privilege: `permissions: contents: read`, pinned action SHAs, a GitHub environment named `staging` (so the owner can add protection rules).\n- No production target of any kind.\nDone-when evidence: a dry run. Show the workflow parses (actionlint), and run its steps locally against a throwaway local Postgres URL standing in for staging (e.g. the local stack's db URL) with --dry-run and then apply, plus the seed twice (the second run is a no-op). The real staging run happens only after merge.",
+      "files": [
+        ".github/workflows/deploy-db-staging.yml"
+      ],
+      "doneWhen": "The workflow's dry run passes: actionlint is clean, and its steps run against a local stand-in database (dry-run lists the pending migrations, apply succeeds, the seed is idempotent). It runs only after a successful CI on main's tip or by hand on main, uses only SUPABASE_STAGING_DB_URL and never prints it. It applies only after merge.",
       "note": null
     },
     {
       "id": "MF-T25",
       "boardId": "MF",
       "title": "M0-BE-25 Contracts",
-      "ownerId": null,
-      "status": "todo",
-      "needs": [],
-      "prNumber": null,
-      "description": "Owner ADIT. Contracts for auth, organization, staff, roles in docs/contracts/. Required before backend handoff.",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T20",
+        "MF-T21",
+        "MF-T22",
+        "MF-T23",
+        "MF-T46"
+      ],
+      "prNumber": 48,
+      "description": "Owner CARLO. Contracts for the auth, organization, staff and roles modules in docs/contracts/ (one file per module), written for REYKI's M0 frontend step. Draft now from what's on main (auth actions #42, create restaurant #44, lib/auth #39, the RPCs #37/#46) and #47; finish once M0-BE-22 (#47) and M0-BE-23 (ADIT's role actions) merge, so every entry matches the merged code.\nEach action/route: name and import path, input (the shared Zod schema: fields, types, limits), output (the ActionResult data shape), every error code with its meaning and the field keys (message keys REYKI translates, in English and Bahasa Indonesia later), the permission and package feature it needs, redirects, rate limits, and cache tags it refreshes. Plus: the lib/auth entry points pages use (getCurrentUser, requireUser, getOrgContext, the AccessDenied reasons and what a page shows for each: login redirect, suspended notice, 404, outage), the auth routes (/auth/confirm with its ?error codes, /login, /reset-password, /forgot-password) and the email links (token_hash format for M0-FE-10, the invitation accept link).\nNo secrets or env values; names only. Markdown only, so it skips QA; I review it.",
       "files": [
         "docs/contracts/**"
       ],
-      "doneWhen": "Each contract lists inputs, outputs, errors and permissions.",
-      "note": null
+      "doneWhen": "Each module (auth, organization, staff, roles) has a contract that lists inputs, outputs, errors and permissions, matching the merged code, and REYKI confirms it's enough to build M0-FE-04 to 08 without reading the server code.",
+      "note": "Draft PR #48 (docs/contracts only). auth.md and organization.md are complete against merged code; staff.md follows #47 and needs a finish-check once it merges; roles.md records the database rules and marks the actions TBD until ADIT's M0-BE-23 merges, so the task isn't fully done yet. Open question "
     },
     {
       "id": "MF-T26",
       "boardId": "MF",
       "title": "M0-FE-01 Theme",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T25"
       ],
-      "prNumber": null,
-      "description": "Owner REYKI (starts only after backend handoff). Tokens from DESIGN.md §10, 60-30-10 theme map, Plus Jakarta Sans.",
+      "prNumber": 54,
+      "description": "Owner REYKI. Tokens from DESIGN.md §10, the 60-30-10 theme map (§2.1, §2.6), Plus Jakarta Sans (§3), in Tailwind v4 (CSS-first @theme in the app's global CSS). Semantic tokens (§2.3) are the only colours components use; the palette preset (§2.2) maps onto them in one place, so changing the map re-themes everything. Include radius, shadow, spacing, touch-target and motion tokens (§4), and reduced-motion handling. Contrast must stay at the verified WCAG 2.1 AA pairs (§2.4). Load the font with next/font (no external CSS request). A small dev-only page or story that renders every token is fine for review, but no product screens yet.\nFiles: the app's global CSS/theme files and the root layout's font setup (apps/web/app/globals.css or a theme file under apps/web/app or apps/web/components/theme/**, and apps/web/app/layout.tsx only for the font). Lint, typecheck, unit tests and build green.",
       "files": [
         "apps/web/app/globals.css",
-        "apps/web/lib/theme.ts"
+        "apps/web/app/layout.tsx",
+        "apps/web/components/theme/**",
+        "apps/web/app/(dev)/**"
       ],
-      "doneWhen": "Changing the map re-themes the app with no component edit.",
+      "doneWhen": "Changing the theme map re-themes the app with no component edit (shown by swapping the preset in one file); every DESIGN.md §10 token exists; AA contrast pairs hold; Plus Jakarta Sans loads via next/font; pnpm run ci is green.",
       "note": null
     },
     {
       "id": "MF-T27",
       "boardId": "MF",
       "title": "M0-FE-02 Base components",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T26"
       ],
-      "prNumber": null,
-      "description": "Owner REYKI. Buttons, fields, cards, badges, tabs, tables, modal, sheet, toast, skeleton, empty, error, offline bar.",
+      "prNumber": 56,
+      "description": "Owner REYKI. Buttons, fields, cards, badges, tabs, tables, modal, sheet, toast, skeleton, empty, error, offline bar, in apps/web/components/ui/**, built only on the M0-FE-01 semantic tokens (no raw colours). Each has every state in DESIGN.md §6 (default, hover, focus-visible, active, disabled, loading where relevant; error and helper text for fields) and works by keyboard (focus order, Escape closes modal/sheet, focus trap and return, arrow keys in tabs). Use native elements first (button, dialog, details, input); ARIA only where native can't. No hard-coded text: components take labels as props (M0-FE-03 supplies the strings). Add the components to the /dev page for review. Unit tests for the keyboard behaviour; an axe check on the dev page.\nBranch from main, or from #54's head if you need its tokens before #54 merges (then rebase onto main after it merges).",
       "files": [
-        "apps/web/components/ui/**"
+        "apps/web/components/ui/**",
+        "apps/web/components/motion/**",
+        "apps/web/app/(dev)/**",
+        "apps/web/package.json",
+        "pnpm-lock.yaml",
+        "apps/web/vitest.config.ts"
       ],
-      "doneWhen": "Each has every state in DESIGN.md §6 and works by keyboard.",
+      "doneWhen": "Each component has every state in DESIGN.md §6, works by keyboard, and moves only by opacity with reduced motion. Motion foundation in place: `motion` dependency (pnpm add), `apps/web/components/motion/tokens.ts`, LazyMotion + MotionConfig reducedMotion=\"user\" provider; press, modal, sheet and toast motion built on it (DESIGN.md §4.5, §4.5.1–4.5.2). No GSAP or Lenis in this task.",
       "note": null
     },
     {
       "id": "MF-T28",
       "boardId": "MF",
       "title": "M0-FE-03 Translations",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T27"
       ],
-      "prNumber": null,
-      "description": "Owner REYKI. English and Bahasa Indonesia, language switch, number and date formats.",
+      "prNumber": 57,
+      "description": "Owner REYKI. English and Bahasa Indonesia, language switch, number and date formats (Rp with IDR exponent 0 via lib/money, dates in the location's timezone). Message keys from docs/contracts/* (the ActionResult codes and field keys) all have EN and ID text. The root layout's <html lang> follows the chosen language (it's hard-coded \"en\" since M0-FE-01). Done when: no screen has hard-coded text.",
       "files": [
         "apps/web/messages/**",
-        "apps/web/components/i18n/**"
+        "apps/web/components/i18n/**",
+        "apps/web/app/layout.tsx"
       ],
       "doneWhen": "No screen has hard-coded text.",
       "note": null
@@ -461,15 +559,17 @@
       "id": "MF-T29",
       "boardId": "MF",
       "title": "M0-FE-04 Auth screens",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T28"
       ],
-      "prNumber": null,
+      "prNumber": 59,
       "description": "Owner REYKI. Login, signup, check email, forgot, reset, invalid link.",
       "files": [
-        "apps/web/app/(auth)/**"
+        "apps/web/app/(auth)/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
       "doneWhen": "Errors keep the user's input.",
       "note": null
@@ -478,125 +578,148 @@
       "id": "MF-T30",
       "boardId": "MF",
       "title": "M0-FE-05 Create restaurant",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T29"
       ],
-      "prNumber": null,
+      "prNumber": 61,
       "description": "Owner REYKI. Name, live slug check, first location with tax and service defaults.",
       "files": [
-        "apps/web/app/(onboarding)/**"
+        "apps/web/app/(onboarding)/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
       "doneWhen": "It ends on the restaurant dashboard.",
-      "note": null
+      "note": "Draft PR open. Prettier, eslint and 7 new unit tests pass locally. Full typecheck and build could not finish in my 1 GB sandbox (OOM), so CI must confirm those."
     },
     {
       "id": "MF-T31",
       "boardId": "MF",
       "title": "M0-FE-06 Admin shell",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T30"
       ],
-      "prNumber": null,
+      "prNumber": 62,
       "description": "Owner REYKI. Sidebar from permissions, location switcher, no-access and global error pages.",
       "files": [
         "apps/web/app/(admin)/**",
-        "apps/web/components/shell/**"
+        "apps/web/components/shell/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
       "doneWhen": "Each role sees only its navigation.",
-      "note": null
+      "note": "Draft PR #62 stacked on mf-t30. eslint and nav unit tests pass locally; typecheck/build left to CI."
     },
     {
       "id": "MF-T32",
       "boardId": "MF",
       "title": "M0-FE-07 Staff screens",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T31"
       ],
-      "prNumber": null,
+      "prNumber": 63,
       "description": "Owner REYKI. Members, pending invites, invite form, role and location edit, deactivate, accept page.",
       "files": [
-        "apps/web/app/(admin)/staff/**",
-        "apps/web/app/invite/**"
+        "apps/web/app/(admin)/app/[slug]/staff/**",
+        "apps/web/app/invite/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
       "doneWhen": "A bad invite link always shows the same generic page.",
-      "note": null
+      "note": "Draft PR #63 stacked on #62. eslint and unit tests pass locally; typecheck/build left to CI. Wrong-email invites show the same generic page as other bad links (no sign-out offer, per your note)."
     },
     {
       "id": "MF-T33",
       "boardId": "MF",
       "title": "M0-FE-08 Role editor",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T32"
       ],
-      "prNumber": null,
+      "prNumber": 64,
       "description": "Owner REYKI. Permission checklist, system roles read-only, locked state by package.",
       "files": [
-        "apps/web/app/(admin)/roles/**"
+        "apps/web/app/(admin)/app/[slug]/roles/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
       "doneWhen": "An owner can create and assign a role.",
-      "note": null
+      "note": "Draft PR #64 stacked on #63. eslint and unit tests pass locally; typecheck/build left to CI. #63's Check is green."
     },
     {
       "id": "MF-T34",
       "boardId": "MF",
       "title": "M0-FE-09 Public and platform shells",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T33"
       ],
-      "prNumber": null,
-      "description": "Owner REYKI. Marketing layout, guarded super admin layout with its dark sidebar, storefront placeholder and suspended notice.",
+      "prNumber": 65,
+      "description": "Owner REYKI. The public (root domain: signup, marketing) and platform-admin (/admin, requirePlatformAdmin) shells, plus the customer-site placeholder (<slug>.<root>: get_storefront, suspended notice, unknown host 404 from the proxy). Replace the starter metadata in the root layout (title \"Create Next App\", description) with Restomate's, translated, and give each surface its own title template.",
       "files": [
         "apps/web/app/(marketing)/**",
         "apps/web/app/admin/**",
-        "apps/web/app/(storefront)/**"
+        "apps/web/app/(storefront)/**",
+        "apps/web/app/layout.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/package.json",
+        "pnpm-lock.yaml",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json",
+        "apps/web/components/ui/button.tsx",
+        "apps/web/components/ui/button-variants.ts",
+        "apps/web/components/ui/button-variants.test.ts",
+        "apps/web/app/(admin)/app/page.tsx"
       ],
-      "doneWhen": "Each surface opens on its own route.",
-      "note": null
+      "doneWhen": "Each surface opens on its own route. The marketing layout mounts Lenis (`<ReactLenis root>`, autoRaf off) driven by GSAP's ticker with ScrollTrigger (DESIGN.md §4.5.3); `gsap`, `@gsap/react` and `lenis` load only in the marketing route group, and no other surface's bundle includes them.",
+      "note": "Draft PR #65 stacked on #64. Lint and unit tests pass locally; build OOMs in my sandbox, so I'll post the chunk list from CI's build. Deleted starter app/page.tsx; storefront placeholder is at /s/[slug] until M4-BE-01 maps hosts."
     },
     {
       "id": "MF-T35",
       "boardId": "MF",
       "title": "M0-FE-10 Emails",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "reyki",
+      "status": "done",
       "needs": [
         "MF-T34"
       ],
-      "prNumber": null,
-      "description": "Owner REYKI. Confirmation, recovery and staff invitation templates in the Restomate theme.",
+      "prNumber": 67,
+      "description": "Owner REYKI. Confirmation, recovery and staff invitation templates in the Restomate theme.\nAuth email links must be `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=<signup|recovery|email_change|invite>` (plus `&next=` where useful), never `{{ .ConfirmationURL }}`. /auth/confirm exists since M0-BE-20. Moved here from M0-BE-20's QA: with Supabase's default templates the link goes through /auth/v1/verify and lands on the Site URL root with a PKCE ?code=, so the user isn't signed in.\nconfig.toml wiring ([auth.email.template.confirmation|recovery|email_change|invite] content_path) is ADIT's file: ADIT adds it in a paired PR that merges together with this one (a content_path to a missing file breaks `supabase start`). The hosted project needs the templates pasted in by hand (CLAUDE.md).",
       "files": [
         "supabase/templates/**",
-        "apps/web/lib/email/templates/**"
+        "apps/web/lib/email/templates/**",
+        "apps/web/messages/en.json",
+        "apps/web/messages/id.json"
       ],
-      "doneWhen": "Links use token_hash and render in Mailpit.",
-      "note": null
+      "doneWhen": "Links use token_hash and render in Mailpit, and end to end: signup → the Mailpit link → /auth/confirm → signed in and landing on the safe next or /app; the recovery link → /reset-password signed in.",
+      "note": "Draft PR #67 stacked on #65. Check green (Database still running). Frontend step: Checks on #56, #57, #59, #61-#65 and #67 are green. Needs from you: lib/actions/staff/email.ts (CARLO's file) must import renderInvitationEmail from lib/email/templates/invitation. End-to-end signup/recovery via Mailpi"
     },
     {
       "id": "MF-T36",
       "boardId": "MF",
       "title": "M0-QA-01 Test base",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "davin",
+      "status": "done",
       "needs": [
         "MF-T35"
       ],
-      "prNumber": null,
+      "prNumber": 79,
       "description": "Owner DAVIN (starts only after frontend handoff). Test plan, bug and report templates, pgTAP and Playwright setup.",
       "files": [
         "supabase/tests/**",
-        "e2e/**",
-        "playwright.config.ts",
-        "docs/qa/**"
+        "docs/qa/**",
+        "apps/web/playwright.config.ts",
+        "apps/web/e2e/**",
+        "apps/web/package.json",
+        "pnpm-lock.yaml",
+        ".gitignore"
       ],
       "doneWhen": "Both suites run in CI.",
       "note": null
@@ -605,15 +728,16 @@
       "id": "MF-T37",
       "boardId": "MF",
       "title": "M0-QA-02 Isolation",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "davin",
+      "status": "done",
       "needs": [
         "MF-T36"
       ],
-      "prNumber": null,
+      "prNumber": 71,
       "description": "Owner DAVIN. Select, insert, update and delete across two tenants on every table.",
       "files": [
-        "supabase/tests/**"
+        "supabase/tests/**",
+        "docs/qa/**"
       ],
       "doneWhen": "Every cross-tenant attempt fails.",
       "note": null
@@ -622,16 +746,17 @@
       "id": "MF-T38",
       "boardId": "MF",
       "title": "M0-QA-03 Abuse",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "davin",
+      "status": "done",
       "needs": [
         "MF-T37"
       ],
-      "prNumber": null,
+      "prNumber": 72,
       "description": "Owner DAVIN. Escalation, last owner, limits, reused, expired and wrong-email invites, slug rules, rate limit.",
       "files": [
         "supabase/tests/**",
-        "e2e/**"
+        "apps/web/e2e/**",
+        "docs/qa/**"
       ],
       "doneWhen": "Each is refused.",
       "note": null
@@ -640,15 +765,16 @@
       "id": "MF-T39",
       "boardId": "MF",
       "title": "M0-QA-04 End to end",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "davin",
+      "status": "done",
       "needs": [
         "MF-T38"
       ],
-      "prNumber": null,
+      "prNumber": 74,
       "description": "Owner DAVIN. Signup, confirm, create restaurant, invite Cashier, accept, deactivate.",
       "files": [
-        "e2e/**"
+        "apps/web/e2e/**",
+        "docs/qa/**"
       ],
       "doneWhen": "The exit passes on desktop and tablet.",
       "note": null
@@ -657,17 +783,287 @@
       "id": "MF-T40",
       "boardId": "MF",
       "title": "M0-QA-05 Sign-off",
-      "ownerId": null,
-      "status": "todo",
+      "ownerId": "davin",
+      "status": "done",
       "needs": [
         "MF-T39"
       ],
-      "prNumber": null,
+      "prNumber": 80,
       "description": "Owner DAVIN. Write docs/qa/M0-signoff.md with evidence for each M0 acceptance line (4.9.1, 4.9.2, 4.9.3, 4.9.6) and PASS/FAIL verdict.",
       "files": [
-        "docs/qa/M0-signoff.md"
+        "docs/qa/**"
       ],
       "doneWhen": "docs/qa/M0-signoff.md gives evidence for each acceptance line.",
+      "note": null
+    },
+    {
+      "id": "MF-T41",
+      "boardId": "MF",
+      "title": "M0-BE-26 Turbo build env",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 13,
+      "description": "Owner ADIT (root config). Follow-up from M0-BE-04 (PR #7): Turborepo strict env mode hides server variables from `next build`, so the Vercel build check cannot pass. Declare on the build task's `env`: SUPABASE_SERVICE_ROLE_KEY, ARCJET_KEY, RESEND_API_KEY, EMAIL_FROM, EMAIL_DELIVERY, DOKU_ENV, DOKU_CLIENT_ID, DOKU_SECRET_KEY, APP_ENCRYPTION_KEY, VERCEL. Use `env`, not pass-through, so the cache hash includes them. Do not use loose env mode. Confirm that the NEXT_PUBLIC_* names still arrive through framework inference. Branch from main; merges before PR #7. No values in the file or the PR.",
+      "files": [
+        "turbo.json"
+      ],
+      "doneWhen": "With PR #7's head merged into a throwaway local checkout, the root `pnpm build` with VERCEL=1 and valid dummy values passes, fails by name when any one of those server variables is removed (no stale cache hit), and a plain build without values still passes.",
+      "note": "MF-T41 ready for QA: draft PR #13, head 9f31b221d7f06670566bb3239313eb7264481bf4, turbo.json only. Merge before #7. With #7 ec246b7 merged locally, dummy values only: valid build passes, each of the 13 required names removed after a warm cache fails by that name with a cache miss, plain build passes"
+    },
+    {
+      "id": "MF-T42",
+      "boardId": "MF",
+      "title": "M0-BE-27 Turbo dev env",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T41"
+      ],
+      "prNumber": 22,
+      "description": "Owner ADIT (root config). Follow-up found in M0-BE-26 (PR #13): `turbo run dev` in strict mode hides server variables that come from the shell, which is how HQ App variables reach the agents, so `pnpm dev` would not see them. Declare the same 9 server variables on the dev task as `passThroughEnv` (dev is not cached). No loose mode, no change to the build task, no values in the file or PR. Branch from main after M0-BE-26 merges.",
+      "files": [
+        "turbo.json"
+      ],
+      "doneWhen": "With dummy values exported in the shell, root `pnpm dev` passes all 9 server names to next dev, undeclared names stay hidden, the build task's behavior is unchanged, and `pnpm run ci` is green.",
+      "note": "MF-T42 ready for QA: draft PR #22, head 069936f0a07a238bc4719d3ff60afb03ab5c378a, turbo.json only. Real pnpm dev: 9/9 names (main 0/9), undeclared hidden, build hash unchanged. CI green."
+    },
+    {
+      "id": "MF-T43",
+      "boardId": "MF",
+      "title": "M0-BE-28 core-js build decision",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T01"
+      ],
+      "prNumber": 18,
+      "description": "Owner ADIT (root configuration). Needed by M0-BE-17: posthog-js pulls in core-js, whose postinstall only prints a banner (read by CARLO and ALAN at 3.51.0), and pnpm 12 fails a frozen install until it is decided. Add exactly `core-js: false` under the existing `allowBuilds` in pnpm-workspace.yaml. No dependency, no other change. It works alone on main, before core-js is installed. Branch from main. Goes before MF-T42.",
+      "files": [
+        "pnpm-workspace.yaml"
+      ],
+      "doneWhen": "The diff is that one line, `pnpm run ci` is green on main plus the line, and a throwaway `pnpm --dir apps/web add posthog-js@1.453.2` followed by a clean frozen install exits 0.",
+      "note": "MF-T43 ready for QA: draft PR #18, head 5650e72744e07186cba0ca455f48c4564d1ba045. One line. Frozen install with posthog-js exits 0, control without the line exits 1. CI and Vercel pass."
+    },
+    {
+      "id": "MF-T44",
+      "boardId": "MF",
+      "title": "M0-BE-29 Privilege baseline",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [
+        "MF-T03"
+      ],
+      "prNumber": 24,
+      "description": "Owner ADIT. First migration, before any table (blocks M0-BE-05). For role postgres, default privileges:\n- schema public: revoke all on tables, sequences and functions/routines from anon, authenticated and service_role.\n- globally: revoke execute on functions/routines from PUBLIC.\nBoth halves are needed: ALAN's read-only check of staging (22 Nov, 0 relations and 0 functions in public) found direct grants to all three roles for all three object types, unlike the local stack with auto_expose_new_tables=false. So test from the hosted starting state too: grant those defaults locally, apply the migration, then create objects.\nFrom then on every migration grants explicitly, service_role included. Defaults owned by supabase_admin can't be changed by postgres: show that migrations create objects as postgres and report what remains.\nApplies to staging only through the normal deploy after merge. Don't touch staging. The repo is public: word the migration and PR as an explicit-grant baseline, with no exploit steps and no staging state.",
+      "files": [
+        "supabase/migrations/*_privilege_baseline.sql"
+      ],
+      "doneWhen": "From both the local and the hosted starting defaults, a new table, view, sequence and function made by a migration gives anon, authenticated, service_role and PUBLIC no privilege at all (truncate and execute included), an explicit grant still works, and db reset plus CI's Database job are green. DAVIN verifies independently and pins it in pgTAP in the QA step.",
+      "note": "MF-T44 ready for QA: draft PR #24 stacked on #9, head f5236e7545d3ae2ce09253d7767124c1a273d5e3, one migration. Local and hosted defaults: 0 privileges. CI Database passes."
+    },
+    {
+      "id": "MF-T45",
+      "boardId": "MF",
+      "title": "M0-BE-30 Staff and role RPCs",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 46,
+      "description": "Owner ADIT. Definer RPCs for the staff and custom-role writes, so M0-BE-22's and M0-BE-23's actions run with auth.uid() set and every M0-BE-11 guard applies (a service_role write has no auth.uid() and skips the escalation checks by design). Migration after 20261123170000_invitation_slots.sql, pgTAP, explicit grants to authenticated only.\nStaff:\n- invite_staff(org, email, role_id, all_locations, location_ids[], token_hash bytea): has_permission(org,'staff.manage') else FORBIDDEN; email normalized; inserts the invitation and its locations in one transaction (guards: PLAN_LIMIT:staff, ESCALATION_DENIED, one open per email → INVITATION_EXISTS); locations must be in the org and reachable by the caller (has_location_access), like set_member_locations. The server generates the token and passes only its hash. Returns the invitation id.\n- revoke_invitation(invitation_id): staff.manage in its org; sets revoked_at (guards check the old role).\n- resend_invitation(invitation_id, new_token_hash): staff.manage; revoke the open one and create a new one with the same email, role and locations in one transaction; returns the new id.\n- change_member_role(member_id, role_id), deactivate_member(member_id), reactivate_member(member_id): staff.manage in the member's org, plus the guards (LAST_OWNER, ESCALATION_DENIED, PLAN_LIMIT:staff on reactivation). deactivate returns the member's user_id so the server can end their sessions.\nCustom roles (for M0-BE-23):\n- create_role(org, name, description, permission_keys[]), update_role(role_id, name, description, permission_keys[]) (atomic replace of the permissions), delete_role(role_id): staff.manage in the org, custom roles only (system roles refused, as already guarded), the package feature custom_roles must be on (get the org's package; FEATURE_UNAVAILABLE otherwise), nobody grants a permission they lack (the existing guard), a role still assigned to a member or an open invitation can't be deleted (ROLE_IN_USE). Name rules as the table check; a duplicate name → ROLE_NAME_TAKEN.\nEvery RPC: the user from auth.uid(), an id from another org gives the same FORBIDDEN, stable error codes, no other tenant's data.\npgTAP: a Cashier calling any of them → FORBIDDEN; a Manager acting on an Owner → ESCALATION_DENIED; a Manager creating a role with billing.manage → ESCALATION_DENIED; custom roles off in the package → FEATURE_UNAVAILABLE; cross-tenant ids; a failure leaves no partial rows; resend keeps exactly one open invitation.",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**",
+        "packages/db/src/database.types.ts"
+      ],
+      "doneWhen": "Every staff and custom-role write has a definer RPC that requires staff.manage (and custom_roles for roles) and runs the M0-BE-11 guards as the caller; the pgTAP cases above pass on the real stack; the generated types are regenerated; db reset and CI's Database job (including the types check) are green.",
+      "note": "Draft #46, head f698cc4, CI green (Check, Database incl. types check, Vercel). pgTAP on the real stack: 784 tests PASS (staff_rpcs: 170)."
+    },
+    {
+      "id": "MF-T46",
+      "boardId": "MF",
+      "title": "M0-BE-31 Frontend reads and contract gaps",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [
+        "MF-T47"
+      ],
+      "prNumber": 52,
+      "description": "Owner CARLO. The reads and small actions REYKI's contract check (#48) found missing for M0-FE-04 to 08, plus their contracts in docs/contracts (updated in #48, so REYKI re-checks one PR). Each returns ActionResult, uses lib/auth, and has unit tests; rows have explicit columns and ids only (no tokens, no other tenant's data).\n1) listMyOrganizations(): signed-in user; via my_org_membership (all of the user's memberships, including deactivated and suspended, so the page can show the right notice): orgId, slug, name, orgStatus, memberStatus, roleId, roleKey, roleName; plus the user's display name (profiles.full_name, or null) and atCap (active Owner memberships >= the per-user cap). Used by /app (0 → create, 1 → go in, several → picker), the shell's org switcher and the create page's cap pre-check.\n2) listMembers({orgId}): getOrgContext + requirePermission('staff.manage'); members of ctx.org.id with memberId, userId, fullName, email (from profiles, not auth.users), roleId, roleName, roleKey, status, deactivatedAt, locationIds (from location_staff); an admin read pinned to the org with explicit columns (profiles' RLS shows only your own row), sorted by status then name; a limit like listInvitations.\n3) listLocations({orgId}): any active member; the locations the caller can reach (the user client and RLS): id, name, timezone. For the pickers in invite and set-locations.\n4) resendConfirmation({email}): cookie-free client (lib/supabase/stateless), the resendConfirmation Arcjet preset, auth.resend({type:'signup'}), exactly the same answer and headers for unknown, unconfirmed and confirmed addresses (test the headers).\n5) Invite through sign-up: signup accepts `next` (safeNextPath) and stores it in the user metadata as `next` only when it's a safe same-site path; document for M0-FE-10 that the confirmation template adds `&next={{ .Data.next }}` (URL-encoded). Test that an unsafe next is never stored.\n6) signOut({next?}): an optional safe `next` (safeNextPath) → redirect to /login?next=<it>, so the email-mismatch path (\"sign out and use the invited address\") returns to the invite link. Still never refused.\n7) previewInvitation({token}): wraps ADIT's get_invitation_preview (MF-T47, M0-BE-32); no sign-in needed; rate-limited per IP (a new preset); returns {orgName, orgSlug, roleName, status: open|expired|unavailable}; never the email or ids.\nContracts (in #48): add a message-keys list to auth.md and organization.md like staff/roles have, with exact keys for locationName/address too long, non-integer or out-of-range taxBps/serviceChargeBps (fix the code if any of them falls back to a generic key); document the OrgPackage shape exactly (field names for plan key/name, subscription status, trial_ends_at, current_period_end, max_locations/max_staff/max_tables, features map keys) for \"x of y seats\", the plan-limit states and the trial banner; page-level permission rule: a member without the needed permission sees a \"you can't do this\" notice and the nav entry is hidden (not a 404); the invitation email is bilingual EN+ID with all values HTML-escaped (REYKI's M0-FE-10).",
+      "files": [
+        "apps/web/lib/actions/auth/**",
+        "apps/web/lib/actions/organization/**",
+        "apps/web/lib/actions/staff/**",
+        "apps/web/lib/auth/**",
+        "apps/web/lib/arcjet/**",
+        "docs/contracts/**"
+      ],
+      "doneWhen": "REYKI confirms the contracts are enough to build M0-FE-04 to 08 without reading server code; each new read returns only the caller's org data with explicit columns; resendConfirmation doesn't reveal which addresses have accounts; pnpm run ci is green.",
+      "note": "Draft PR #52 (head fe9f744), CI green (Check, Database, Vercel). Items 1-7: listMyOrganizations (all memberships incl. suspended and deactivated, profile name, atCap = 3 active Owner memberships), listMembers (staff.manage, pinned to the verified org, explicit columns, names and emails from profiles"
+    },
+    {
+      "id": "MF-T47",
+      "boardId": "MF",
+      "title": "M0-BE-32 Invitation preview RPC",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 51,
+      "description": "Owner ADIT. public.get_invitation_preview(p_token text): security definer, search_path = '', execute to anon and authenticated. Hashes the token in SQL (sha256 of UTF-8, as accept_invitation does) and returns one row: org_name, org_slug, role_name, status ('open' | 'expired' | 'unavailable'), or the same 'unavailable' row (with nulls) for an unknown, accepted or revoked token or a suspended org, so a guess reveals nothing. Never the email, the invitation id, the org id, locations or who invited. Rate limiting is the app's job (CARLO's previewInvitation action). pgTAP: open, expired, accepted, revoked, unknown, suspended org; anon can call it; nothing else is returned. Regenerate the types (CI checks them).",
+      "files": [
+        "supabase/migrations/**",
+        "supabase/tests/**",
+        "packages/db/src/database.types.ts"
+      ],
+      "doneWhen": "An invite page can show \"Join <org> as <role>\" from the token alone; unknown, used, revoked and suspended give one indistinguishable answer; no email or id is returned; pgTAP and CI (including the types check) are green.",
+      "note": "Draft #51, head 0127bf0, CI green. pgTAP on the real stack: 846 tests PASS (invitation_preview: 29)."
+    },
+    {
+      "id": "MF-T48",
+      "boardId": "MF",
+      "title": "M0-BE-33 tsconfig drift from next dev",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": null,
+      "description": "Owner ADIT (monorepo setup, M0-BE-01). Running `next dev` rewrites apps/web/tsconfig.json (seen by DAVIN in #54's QA), so every developer gets an uncommitted change. Find exactly what Next 16 changes (likely an include for .next/dev/types or a plugin entry), commit that so `next dev`, `next build` and `next typegen` leave the file untouched, and make sure typecheck and ci stay green. If the change is environment-specific and shouldn't be committed, explain why and propose the alternative instead of committing.",
+      "files": [
+        "apps/web/tsconfig.json"
+      ],
+      "doneWhen": "After `pnpm dev` (and `next build`) on a clean checkout, `git status` is clean; pnpm run ci is green.",
+      "note": null
+    },
+    {
+      "id": "MF-T49",
+      "boardId": "MF",
+      "title": "M0-BE-34 Vercel ignored build step survives force-push",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 58,
+      "description": "Owner ADIT (deploy). PR #56's Vercel preview fails before building: the dashboard's Ignored Build Step runs `git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../pnpm-lock.yaml ../../turbo.json`. VERCEL_GIT_PREVIOUS_SHA was 60d2795, a commit that was amended and force-pushed away, so git prints \"fatal: bad object\" and exits 128. Vercel treats that as a failed deployment, and every later push to the branch hits the same error, because the previous SHA stays the last deployment that succeeded (deployment dpl_DEKVHLBwuCf74izRSvtgSN5AQd9R, build log).\nFix: move the ignored build step into the repo as `ignoreCommand` in `apps/web/vercel.json` (the project root is apps/web). Keep the same paths. Build on anything other than \"no changes\": exit 0 only when the diff is clean, and exit 1 for changes, a missing or unknown previous SHA, or a shallow clone. Check the current Vercel docs for ignoreCommand and how it takes precedence over the dashboard setting, and how VERCEL_GIT_PREVIOUS_SHA is defined. Note in STAGING.md's handoff text (send it to ALAN; STAGING.md is ALAN's) whether the dashboard field should be cleared afterwards. Do not change production settings in the dashboard without asking ALAN first.",
+      "files": [
+        "apps/web/vercel.json"
+      ],
+      "doneWhen": "apps/web/vercel.json carries the ignore command. A push to a branch whose previous deployed SHA no longer exists builds instead of failing (shown on a test branch or on #56 after this merges). A docs-only push to main still skips the build. CI green.",
+      "note": "ignoreCommand in apps/web/vercel.json. Vercel docs: it overrides the dashboard Ignored Build Step, so the dashboard field can be cleared afterwards (optional cleanup; I did not touch it, your call, ALAN). Exits 1 (build) on a missing/force-pushed previous SHA; exits 0 only on a clean diff. Please ad"
+    },
+    {
+      "id": "MF-T50",
+      "boardId": "MF",
+      "title": "M0-BE-35 Auth email template wiring (paired with M0-FE-10)",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 68,
+      "description": "Owner ADIT. Wire REYKI's Supabase Auth templates (MF-T35 / M0-FE-10) into supabase/config.toml: [auth.email.template.confirmation], .recovery, .email_change and .invite, each with `subject` and `content_path` pointing at supabase/templates/confirmation.html, recovery.html, email_change.html and invite.html. These are the fixed names that REYKI uses. Check the current Supabase CLI docs (supabase skill) for the content_path base and the template keys. REYKI sends you the subject lines (EN/ID wording). A content_path to a missing file breaks `supabase start`, so stack this branch on REYKI's MF-T35 branch, or merge both together. ALAN merges them back to back. Don't change any other auth setting.",
+      "files": [
+        "supabase/config.toml"
+      ],
+      "doneWhen": "With REYKI's templates present, `supabase start` boots, and Mailpit shows the Restomate templates for signup confirmation and recovery, with links of the form {{ .SiteURL }}/auth/confirm?token_hash=...&type=.... CI green (Database job). The PR says which hosted-dashboard paste steps ALAN must add to STAGING.md.",
+      "note": "PR #68, base mf-t35-emails, so merge it after #35's PR. Only config.toml changed. supabase start boots, and Mailpit shows the Restomate signup and recovery mails with /auth/confirm?token_hash links. The hosted-dashboard paste steps are in the PR body. Local studio was unhealthy in my sandbox, unrela"
+    },
+    {
+      "id": "MF-T51",
+      "boardId": "MF",
+      "title": "M0-BE-36 Use the themed invitation email",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [],
+      "prNumber": 69,
+      "description": "Owner CARLO. apps/web/lib/actions/staff/email.ts still has the PLACEHOLDER renderInvitationEmail. REYKI's M0-FE-10 (PR #67) adds the themed, bilingual one in apps/web/lib/email/templates/invitation.ts with the same signature ({ orgName, roleName, acceptUrl } → { subject, html, text }, subject stripped of control characters, values escaped). Remove the placeholder and import renderInvitationEmail (and the InvitationEmailInput type) from \"@/lib/email/templates/invitation\". Re-export them only if existing callers or tests need it. Keep acceptInvitationUrl, sendInvitationEmail and the idempotency key unchanged. Stack the branch on mf-t50-auth-email-templates (PR #68), so the stack merges in order #67 → #68 → this.",
+      "files": [
+        "apps/web/lib/actions/staff/email.ts",
+        "apps/web/lib/actions/staff/email.test.ts"
+      ],
+      "doneWhen": "sendInvitationEmail sends the themed template: a unit test asserts the HTML contains the accept URL (escaped) and the bilingual subject, and the existing staff email tests still pass. A local invite in log mode prints the themed email. CI Check green.",
+      "note": null
+    },
+    {
+      "id": "MF-T52",
+      "boardId": "MF",
+      "title": "M0-BE-37 Rate-limit staff invitations (BUG-003)",
+      "ownerId": "carlo",
+      "status": "done",
+      "needs": [],
+      "prNumber": 73,
+      "description": "Owner CARLO. QA BUG-003 (S3), in docs/qa/bugs/BUG-003-resend-invitation-unlimited.md on PR #72. resendInvitation (and invite, revoke, invite again through inviteStaff) has no limit, and each call emails the invitee, so a signed-in Owner or Manager can mail-bomb a third party and hurt the sending domain. Add an Arcjet preset for invitations in the same style as AUTH_LIMITS and the org-creation preset: a sliding window per signed-in user and per invitee address (normalized, lowercased email as a custom characteristic, never logged), applied to inviteStaff and resendInvitation before the RPC and before any email. A refusal returns the standard ActionResult rate-limit error that the auth actions already use. Pick the numbers so a real manager inviting a whole team is never blocked (for example 30 per user per hour, and 3 per invitee address per hour), and state them in the PR. Use the arcjet skill and the current docs. Branch from main (these files are merged and not touched by the FE stack). It merges before the stack at close.",
+      "files": [
+        "apps/web/lib/arcjet.ts",
+        "apps/web/lib/arcjet/**",
+        "apps/web/lib/actions/staff/actions.ts",
+        "apps/web/lib/actions/staff/actions.test.ts"
+      ],
+      "doneWhen": "Unit tests: the 4th invitation or resend to the same address within the window is refused with the rate-limit ActionResult and sends no email, and a different address is still allowed. The existing staff action tests pass. Arcjet still fails open without a key. CI Check green. DAVIN retests BUG-003.",
+      "note": null
+    },
+    {
+      "id": "B1-T01",
+      "boardId": "B1",
+      "title": "M1: BUG-004 Date.now() prerender warning on /app and /app/[slug]",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [],
+      "prNumber": null,
+      "description": "S4, deferred from M0 QA (docs/qa/bugs/BUG-004-date-now-prerender-admin.md). `next dev` logs 'unstable value Date.now() while prerendering' for /app and /app/[slug]. The React stack points at the Suspense element in OrgLayout (app/(admin)/app/[slug]/layout.tsx:67). REYKI's read: none of REYKI's code reads a clock there. The likely caller is supabase.auth.getClaims() under lib/auth/user.ts getCurrentUser() ('use cache: private') checking token expiry. CI's `next build` is green, so the call is behind runtime data, and there's no user-visible effect. M1 Plan: take DAVIN's full warning stack (first non-framework frame), assign to the file's owner (likely CARLO, lib/auth), and fix or document as accepted dev noise.",
+      "files": [],
+      "doneWhen": "The caller is named from a real stack trace. Either `next dev` no longer logs the warning on /app and /app/[slug], or it's documented as accepted third-party dev noise with the reason.",
+      "note": null
+    },
+    {
+      "id": "MF-T53",
+      "boardId": "MF",
+      "title": "M0-BE-38 CI E2E browser install times out (BUG-007)",
+      "ownerId": "adit",
+      "status": "done",
+      "needs": [],
+      "prNumber": 77,
+      "description": "Owner ADIT. QA BUG-007 (S2, CI), in docs/qa/bugs/BUG-007-ci-e2e-browser-install-times-out.md on PR #75. The CI E2E job is cancelled in \"Install browsers\" (15-minute timeout), so the Playwright suite isn't gated, and MF-T36's done-when (\"both suites run in CI\") isn't met. Make the E2E job install only what the config uses (Chromium), cache the Playwright browsers keyed on the @playwright/test version, and keep `--with-deps` as small as possible. Use the current Playwright CI docs. Branch from mf-t40-signoff (PR #75), the only place where the Playwright config and specs exist. It merges right after #75. The E2E job needs the stack with Supabase, as DAVIN's README describes.",
+      "files": [
+        ".github/workflows/ci.yml"
+      ],
+      "doneWhen": "On your PR the E2E job installs browsers in well under the timeout and runs the full Playwright suite on desktop and tablet. Its only failures are BUG-006's 2 reduced-motion specs (until REYKI's fix lands), and a re-run hits the browser cache. CI Check and Database green.",
+      "note": "PR #77, base mf-t40-signoff at 6ea2128, only ci.yml changed. E2E now installs Chromium only (--only-shell), caches the browsers by Playwright version, uses install-deps on a cache hit, and has an 8-minute step timeout. The job timeout is now 25 minutes. I haven't seen it run in CI yet; the first CI "
+    },
+    {
+      "id": "MF-T54",
+      "boardId": "MF",
+      "title": "M0-FE-11 No smooth scroll with reduced motion (BUG-006)",
+      "ownerId": "reyki",
+      "status": "done",
+      "needs": [],
+      "prNumber": 78,
+      "description": "Owner REYKI. QA BUG-006 (S3), in docs/qa/bugs/BUG-006-lenis-smooth-wheel-with-reduced-motion.md on PR #75. With prefers-reduced-motion, Lenis still takes over the wheel on the marketing page, because respectReducedMotion only covers scrolls started by code. DESIGN.md §4.5.2–4.5.3 is corrected on main (#76): with reduced motion, don't mount <ReactLenis> or the GSAP ticker hookup at all, and follow changes to the setting while the page is open. The server HTML must stay the same (no hydration mismatch): decide on the client. Branch from mf-t40-signoff (PR #75), not from mf-t34, so nothing cascades. It merges after #75 and ADIT's CI fix.",
+      "files": [
+        "apps/web/app/(marketing)/**"
+      ],
+      "doneWhen": "DAVIN's reduced-motion.e2e.ts marketing specs pass on desktop and tablet. With motion allowed, Lenis still runs (DAVIN's control test). No hydration warning. CI Check green.",
+      "note": "Draft PR #78, base main, app/(marketing)/** only. Unit tests and eslint pass locally; DAVIN's reduced-motion e2e and CI typecheck/build not run by me. Committed from a fresh clone because my local git object store is corrupt."
+    },
+    {
+      "id": "B1-T02",
+      "boardId": "B1",
+      "title": "M1: BUG-005 Restaurant name cleared when typed before hydration",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [],
+      "prNumber": null,
+      "description": "S4, deferred from M0 QA (docs/qa/bugs/BUG-005-name-cleared-before-hydration.md). On /create-restaurant, text typed before the form hydrates is cleared in `next dev` (2 of 6 attempts). In a production build it was 0 of 12 at 6x and 20x CPU throttle. Owner REYKI (MF-T30 form). M1 Plan: make the form keep pre-hydration input (an uncontrolled default, or read the DOM value on hydrate), then remove the e2e wait-for-slug-check workaround once it holds.",
+      "files": [],
+      "doneWhen": "DAVIN's opt-in hydration-race spec (E2E_HYDRATION_RACE=1) passes in dev, and the onboarding journey no longer needs to wait before typing.",
+      "note": null
+    },
+    {
+      "id": "B1-T03",
+      "boardId": "B1",
+      "title": "M1: Index the 5 unindexed foreign keys (staging advisor)",
+      "ownerId": null,
+      "status": "todo",
+      "needs": [],
+      "prNumber": null,
+      "description": "From the M0-CL-02 Supabase performance advisor on staging (2026-11-24, INFO level). The foreign keys without a covering index are: default_role_permissions_permission_key_fkey, location_staff_member_fkey, role_permissions_role_fkey, staff_invitation_locations_invitation_fkey and staff_invitations_accepted_by_fkey. Owner: ADIT (migrations). It's a forward-only migration that adds the covering indexes, after checking that an existing composite index doesn't already lead with the column. The 12 \"unused index\" findings are ignored until staging has real traffic. The security advisors (RLS with no policy on server-only tables, and SECURITY DEFINER RPCs callable by anon/authenticated) are by design (M0-BE-29, M0-BE-30) and covered by the QA isolation and abuse suites.",
+      "files": [],
+      "doneWhen": "The performance advisor on staging shows no unindexed_foreign_keys finding, and pgTAP is green.",
       "note": null
     }
   ]
