@@ -133,7 +133,11 @@ describe("acceptInvitation", () => {
       data: { orgId: ORG, slug: "warung" },
     });
     expect(world.calls).toEqual([{ fn: "accept_invitation", args: { p_token: TOKEN } }]);
-    expect(updated).toEqual([`user:${ME}:memberships`, `org:${ORG}:member:${ME}`]);
+    expect(updated).toEqual([
+      `user:${ME}:memberships`,
+      `org:${ORG}:member:${ME}`,
+      `org:${ORG}:setup-progress`,
+    ]);
   });
 
   it("needs no staff.manage (the invitee is not a member yet)", async () => {
