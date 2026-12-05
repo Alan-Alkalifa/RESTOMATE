@@ -16,6 +16,8 @@ const world = {
   /** Per table: what a query on it answers. */
   tables: {} as Record<string, Answer>,
   rpc: { data: null, error: null } as Answer,
+  staffUsage: { data: 7, error: null } as Answer,
+  staffArgs: [] as unknown[],
   /** Every service-role use, except the platform_admins lookup itself. */
   calls: [] as string[],
   inserts: [] as unknown[],
@@ -63,6 +65,10 @@ vi.mock("../../../supabase/admin", () => ({
     },
     rpc: async (fn: string, args: unknown) => {
       world.calls.push(`rpc:${fn}`);
+      if (fn === "platform_tenant_staff_usage") {
+        world.staffArgs.push(args);
+        return world.staffUsage;
+      }
       world.rpcArgs.push(args);
       return world.rpc;
     },
@@ -121,7 +127,7 @@ function tenantTables(subscriptions = [subscription("active")]): Record<string, 
       },
     },
     locations: { count: 2 },
-    organization_members: { data: [{ user_id: OWNER }], count: 5 },
+    organization_members: { data: [{ user_id: OWNER }] },
     subscriptions: { data: subscriptions },
     audit_logs: { data: [] },
     roles: { data: { id: "owner-role" } },
@@ -136,6 +142,8 @@ beforeEach(() => {
     rpc: { data: { total: 1, items: [listRow] }, error: null },
     calls: [],
     inserts: [],
+    staffUsage: { data: 7, error: null },
+    staffArgs: [],
     rpcArgs: [],
     sent: [],
     sendError: null,
@@ -251,13 +259,50 @@ describe("getTenant", () => {
       data: {
         usage: {
           locations: { used: 2, limit: 3 },
-          staff: { used: 5, limit: 25 },
+          staff: { used: 7, limit: 25 },
           tables: { used: 0, limit: null },
         },
         owners: [{ userId: OWNER, fullName: "Owner", email: "owner@example.test" }],
       },
     });
     expect(result.ok && result.data.subscriptions).toHaveLength(2);
+  });
+
+  it("takes staff usage from the count the limit enforces, for that organization", async () => {
+    await getTenant({ orgId: ORG });
+    expect(world.staffArgs).toEqual([{ p_org_id: ORG }]);
+  });
+
+  it.each([
+    ["fails", { data: null, error: { code: "XX000" } }],
+    ["answers no number", { data: null, error: null }],
+  ])("answers unavailable when the staff count %s", async (_how, answer) => {
+    world.staffUsage = answer;
+    expect(await getTenant({ orgId: ORG })).toEqual({ ok: false, error: { code: "unavailable" } });
+  });
+
+  it("hands out the reason of a status change, and nothing else from metadata", async () => {
+    const entry = (action: string, metadata: unknown) => ({
+      id: action,
+      action,
+      entity_type: "organization",
+      entity_id: ORG,
+      actor_id: ADMIN,
+      metadata,
+      created_at: "2026-12-02T00:00:00Z",
+    });
+    world.tables.audit_logs = {
+      data: [
+        entry("platform.org_suspended", { reason: "Unpaid invoices", note: "private" }),
+        entry("platform.org_reactivated", { reason: "Paid" }),
+        entry("location.updated", { reason: "not a status change" }),
+        entry("platform.org_suspended", null),
+      ],
+    };
+    const result = await getTenant({ orgId: ORG });
+    if (!result.ok) throw new Error(result.error.code);
+    expect(result.data.audit.map((a) => a.reason)).toEqual(["Unpaid invoices", "Paid", null, null]);
+    expect(JSON.stringify(result.data)).not.toContain("private");
   });
 
   it("reports a limit of 0 without a current subscription", async () => {
