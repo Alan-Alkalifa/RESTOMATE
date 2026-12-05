@@ -1,0 +1,50 @@
+# B1-T06. `apps/web/components/i18n/i18n.test.ts` reads docs/contracts: every backticked message key
+# there must exist in the app's messages. ci.yml skips docs/**, so a contract edit could merge green
+# and turn main red.
+#
+# The test is run with Vitest directly, not through `pnpm test`: Turbo hashes only the files of
+# apps/web, so after a contract change it would replay the cached result of an earlier run.
+#
+# The name must not be "CI": the staging deploy follows that workflow by its name.
+name: Contracts
+
+on:
+  # No branch filter: stacked and draft PRs need results too.
+  pull_request:
+    paths: ["docs/contracts/**", ".github/workflows/ci-contracts.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/contracts/**", ".github/workflows/ci-contracts.yml"]
+
+concurrency:
+  group: contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+# No repository secrets: this runs code from pull requests of a public repo.
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  message-keys:
+    name: Contract message keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true # pnpm store
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      # Fails too if the file is moved or renamed: Vitest exits 1 when no test file matches.
+      - name: Message keys in docs/contracts
+        run: pnpm --dir apps/web exec vitest run components/i18n/i18n.test.ts
