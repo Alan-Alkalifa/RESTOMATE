@@ -382,6 +382,9 @@ isOneToOne: false
 "admin_set_org_status":
 { Args: { "p_actor_id": string,"p_org_id": string,"p_reason": string,"p_status": string }; Returns: undefined
                            },
+"admin_set_platform_setting":
+{ Args: { "p_actor_id": string,"p_key": string,"p_value": Json }; Returns: undefined
+                           },
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
                            },
