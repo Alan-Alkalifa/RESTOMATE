@@ -370,6 +370,15 @@ isOneToOne: false
               "joined_member_id": string,"joined_org_id": string,"joined_org_slug": string
             }[]
                            },
+"admin_archive_package":
+{ Args: { "p_actor_id": string,"p_package_id": string }; Returns: undefined
+                           },
+"admin_save_package":
+{ Args: { "p_actor_id": string,"p_package_id": string,"p_values": Json }; Returns: string
+                           },
+"admin_set_default_package":
+{ Args: { "p_actor_id": string,"p_package_id": string }; Returns: undefined
+                           },
 "admin_set_org_status":
 { Args: { "p_actor_id": string,"p_org_id": string,"p_reason": string,"p_status": string }; Returns: undefined
                            },
