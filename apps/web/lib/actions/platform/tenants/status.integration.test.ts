@@ -22,6 +22,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { getOrgContext } from "../../../auth";
+import { getTenant } from "./actions";
 import { setTenantStatus } from "./status";
 
 const DEMO = "d0000000-0000-4000-8000-000000000201";
@@ -79,5 +80,18 @@ describe.skipIf(!enabled)("tenant status, end to end (local stack)", () => {
     await as("owner@demo.example.test");
     expect(await getOrgContext({ orgId: DEMO })).toMatchObject({ ok: true });
     expect((await storefront()).suspended).toBe(false);
+
+    // The owner, active again, can't read the platform's rows or their reasons; the admin can.
+    const owner = createSupabaseClient(URL_!, ANON!, { auth: { persistSession: false } });
+    await owner.auth.signInWithPassword({
+      email: "owner@demo.example.test",
+      password: SEED_PASSWORD,
+    });
+    const visible = await owner.from("audit_logs").select("action").like("action", "platform.%");
+    expect(visible).toMatchObject({ error: null, data: [] });
+
+    await as("admin@restomate.example.test");
+    const tenant = await getTenant({ orgId: DEMO });
+    expect(tenant.ok && tenant.data.audit.map((a) => a.action)).toContain("platform.org_suspended");
   });
 });
