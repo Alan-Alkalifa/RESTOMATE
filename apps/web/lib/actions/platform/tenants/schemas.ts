@@ -119,6 +119,7 @@ export type TenantDetail = {
     timezone: string;
     signedUpAt: string;
   };
+  /** `staff.used` is what the staff limit counts: active members plus open invitations. */
   usage: { locations: Usage; staff: Usage; tables: Usage };
   /** Newest first. At most one is current (`trialing`, `active` or `past_due`). */
   subscriptions: {
@@ -133,13 +134,15 @@ export type TenantDetail = {
     createdAt: string;
   }[];
   owners: { userId: string; fullName: string | null; email: string | null }[];
-  /** Newest first, ids only. */
+  /** Newest first. Ids only, apart from the reason of a status change. */
   audit: {
     id: string;
     action: string;
     entityType: string | null;
     entityId: string | null;
     actorId: string | null;
+    /** The platform admin's reason, on a suspension or reactivation only. Otherwise null. */
+    reason: string | null;
     createdAt: string;
   }[];
 };
