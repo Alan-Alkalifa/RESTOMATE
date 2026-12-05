@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLocale } from "@/components/i18n/server";
 import { NoAccess } from "@/components/shell/notices";
@@ -14,6 +15,7 @@ const FALLBACK_TIMEZONE = "Asia/Jakarta";
 /** Staff: members, pending invitations, invite, role and location edit, deactivate. */
 async function Staff({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await connection(); // see the layout (BUG-004)
   const result = await getOrgContext({ slug });
   // The layout already refused every other answer. A member without the permission sees a notice
   // inside the shell, never a 404 (auth.md).
