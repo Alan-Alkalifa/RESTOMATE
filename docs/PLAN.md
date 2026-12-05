@@ -15,7 +15,7 @@ Last updated: 2026-11-22. **The project restarts from zero: nothing below is don
 | Phase | State | Active step | QA verdict | Closed on |
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
-| M1 Signup and super admin | Active | 1. Plan (ALAN) | — | — |
+| M1 Signup and super admin | Active | 2. Backend (ADIT, CARLO); M1-LD-01 and M1-LD-02 wait on the project owner | — | — |
 | M2 Venue and menu | Not started | — | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
@@ -261,10 +261,12 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 - [ ] **M1-LD-01 Commercials.** Get placeholder or final IDR prices, yearly discount and trial length from the project owner. *Done when:* recorded in §14.
 - [ ] **M1-LD-02 Copy.** Get marketing copy and approved Terms and Privacy text in both languages. *Done when:* REYKI needs no invented text.
-- [ ] **M1-LD-03 Board.** *Done when:* every M1 task is on the board with one owner.
+- [x] **M1-LD-03 Board.** *Done when:* every M1 task is on the board with one owner. (HQ board `MSA`, 2026-12-05.)
 
 ### 5.2 Backend — ADIT and CARLO
 
+- [ ] **M1-BE-12 Onboarding schema.** _(ADIT)_ Onboarding step and completion, logo path and brand colours on `organizations`; `org-logos` bucket (PNG, JPEG, WebP, at most 1 MB) with per-org write rules. *Done when:* one org can't touch another's logos and bad values are refused by the database.
+- [ ] **M1-BE-13 First location.** _(ADIT)_ `locations` table with address, timezone, currency, tax and service charge in basis points, and a create function that enforces `max_locations`. M2-BE-01 adds management on top. *Done when:* a tenant never sees another tenant's locations and creating past the limit is refused.
 - [ ] **M1-BE-01 Public data.** _(CARLO)_ Active public packages and the demo link target, cached by tag. *Done when:* a package edit refreshes pricing immediately.
 - [ ] **M1-BE-02 Onboarding.** _(CARLO)_ Resumable steps, branding save, logo upload with type and size limits, plan choice, trial start. *Done when:* a failed step leaves no half-created restaurant.
 - [ ] **M1-BE-03 Setup progress.** _(CARLO)_ Derived status for menu, tables, QR print, staff invite and test order. *Done when:* items whose feature doesn't exist yet report not done.
@@ -275,10 +277,12 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 - [ ] **M1-BE-08 Signup switch in Auth.** _(ADIT)_ Refuse signup in the Auth hook too. *Done when:* a direct call to Supabase `/signup` is refused while signup is off.
 - [ ] **M1-BE-09 Funnel.** _(CARLO)_ `signup_completed`, `onboarding_completed`, `trial_started` and a dashboard. *Done when:* events carry no personal data.
 - [ ] **M1-BE-10 Contracts.** _(ADIT)_ Packages, tenants, platform settings. *Done when:* published in `docs/contracts/`.
+- [ ] **M1-BE-14 Signup closed in the app.** _(CARLO)_ The signup action refuses with `signup_closed` while signup is off; invitations still work. *Done when:* no user is created while signup is off.
 - [ ] **M1-BE-11 Contracts.** _(CARLO)_ Public data, onboarding. *Done when:* published in `docs/contracts/`.
 
 ### 5.3 Frontend — REYKI
 
+- [ ] **M1-FE-00 M0 bugs.** BUG-004 (prerender `Date.now()` warning) and BUG-005 (name cleared before hydration). *Done when:* neither reproduces.
 - [ ] **M1-FE-01 Marketing.** Home, Features, Demo, with hreflang and metadata. *Done when:* both languages are indexable.
 - [ ] **M1-FE-02 Pricing.** Cards and comparison from package data. *Done when:* no price is hard-coded.
 - [ ] **M1-FE-03 Legal.** Terms and Privacy. *Done when:* the approved text shows in both languages.
@@ -826,6 +830,8 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-11-24 | Close of a stacked phase: each upper PR is replayed with `git rebase --onto origin/main <lower head>` and merged only if the replay changes exactly what `main` added on top of the lower PR's tested head (patch-id compare), so the merged code is the tested code. Each PR is retargeted to `main` before its base branch is deleted | ALAN |
 | 2026-11-24 | M0-CL-02 staging advisors: "RLS enabled, no policy" on server-only tables and SECURITY DEFINER RPCs callable by anon/authenticated are by design (M0-BE-29, M0-BE-30) and covered by the isolation and abuse suites. Five unindexed foreign keys go to M1 (backlog B1-T03). Staging has the same 12 migrations as `main` | ALAN |
 | 2026-11-24 | M0 closed. Staging: the project owner signed up, created a restaurant and logged in on staging, and the live login limit refused the 6th wrong password ("Too many tries…"), so the manual login check passed. The first platform admin is approved for the project owner's own account; the insert (STAGING.md) runs once that account has signed up on staging, and it isn't recorded here by address. Still pending owner checks: the slug-check and invitation-resend limits and real invitation delivery. M1 is active, starting with the Plan step | ALAN, with the project owner |
+| 2026-12-05 | M1 Plan. Board `MSA`. Order: ADIT 12, 13, B1-T03 (foreign-key indexes), 04, 05, 06, 07, 08, 10; CARLO 01, 02, 03, 09, 14, 11; REYKI FE-00 to FE-09; DAVIN QA-01 to QA-04. Added: M1-BE-12 and M1-BE-13 (ADIT), because onboarding changes `organizations` (an M0 table) and its location step needs a `locations` table, which is ADIT's module and moves forward from M2-BE-01. M1-BE-14 (CARLO) enforces the signup switch in CARLO's signup action, and ADIT's Auth hook (M1-BE-08) refuses direct `/signup` calls, while invited staff can still sign up. Onboarding's optional quick start (sample menu and tables) waits for M2. Logos: PNG, JPEG and WebP up to 1 MB, no SVG. `docs/contracts/README.md` is CARLO's this phase (M1-BE-11 indexes both developers' contracts) | ALAN |
+| 2026-12-05 | Backend starts before M1-LD-01 and M1-LD-02 are answered: neither changes the server work (packages are data; seeds use placeholder prices until the project owner answers). M1-FE-00 (two S4 bugs from M0) may run during the Backend step because it touches no backend file. Copy and legal pages (M1-FE-01, M1-FE-03) use only text the project owner supplied, or a marked draft that is `noindex` | ALAN |
 
 ### Open
 
@@ -844,9 +850,9 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | `all_locations` invitations copy today's locations at accept time, so later locations don't reach that member (likely an `all_locations` flag on `organization_members`) | M2 Plan, before locations can be created in the app |
 | Deleting a location removes it from invitation lists without an audit row | M2 Plan, with location management |
 | Vercel plan: Hobby caps deployments at 100 a day, which stopped previews during M0 QA and Close (project owner) | Before M1's Frontend step |
-| A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then) | M1 Plan |
-| Manual check on staging of the slug-check and invitation-resend limits, and real invitation delivery (project owner, steps in `docs/qa/M0-signoff.md`; the login limit passed 2026-11-24) | M1 Plan |
-| First platform admin insert on staging (approved; waits for the owner's admin account to sign up) | M1 Plan |
+| A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then; manual staging checks cover it meanwhile) | M6 production readiness |
+| Manual check on staging of the slug-check and invitation-resend limits, and real invitation delivery (project owner, steps in `docs/qa/M0-signoff.md`; the login limit passed 2026-11-24). Asked 2026-12-05 | Before M1 Close |
+| First platform admin insert on staging (approved; the owner's account has signed up, so the owner runs it from `STAGING.md`). Asked 2026-12-05 | Before M1's QA step |
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
 
