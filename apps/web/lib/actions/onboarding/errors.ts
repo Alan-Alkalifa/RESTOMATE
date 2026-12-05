@@ -23,6 +23,8 @@ export function onboardingErrorResult(error: DbError): ReturnType<typeof fail> {
       return fail("conflict", { form: ["onboarding.completed"] });
     case "PACKAGE_UNAVAILABLE":
       return fail("validation", { packageKey: ["onboarding.package.unavailable"] });
+    case "PACKAGE_NO_TRIAL":
+      return fail("validation", { packageKey: ["onboarding.package.no_trial"] });
     case "SUBSCRIPTION_NOT_TRIAL":
       return fail("conflict", { form: ["onboarding.plan.not_trial"] });
     // The keys the other modules use for these limits.

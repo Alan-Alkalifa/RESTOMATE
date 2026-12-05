@@ -6,7 +6,8 @@
 -- button, a double submit) changes its data and leaves the step where it is.
 --
 -- Errors (message / code): UNAUTHENTICATED 28000, FORBIDDEN 42501, and P0001 ONBOARDING_STEP,
--- ONBOARDING_COMPLETE, PACKAGE_UNAVAILABLE, SUBSCRIPTION_NOT_TRIAL, PLAN_LIMIT:<key>.
+-- ONBOARDING_COMPLETE, PACKAGE_UNAVAILABLE, PACKAGE_NO_TRIAL, SUBSCRIPTION_NOT_TRIAL,
+-- PLAN_LIMIT:<key>.
 
 -- Step 'location'. The location itself is ADIT's save_first_location (M1-BE-13), which checks
 -- locations.manage, edits the first location (never adds a second one) and writes its audit row.
@@ -110,6 +111,8 @@ $$;
 -- null p_package_key keeps it. Choosing an active, public package moves that same trial to it, and
 -- the end is recounted from the start of the trial with the package's trial_days, so choosing again
 -- can never lengthen a trial. The package's limits must hold what the organization already uses.
+-- Until billing exists (M6) a package without a trial (trial_days < 1) can't be chosen: it would
+-- give a trial that has already ended.
 -- Once onboarding is complete, only a repeat of the same choice is accepted (a double submit).
 create function public.onboarding_complete(p_org_id uuid, p_package_key text default null)
 returns table (completed_at timestamptz, chosen_package_key text, trial_end timestamptz)
@@ -149,6 +152,15 @@ begin
       raise exception 'ONBOARDING_COMPLETE' using errcode = 'P0001';
     end if;
   else
+    -- Any package that could be chosen here, the one the organization is already on included.
+    if exists (
+      select 1 from public.packages p
+      where p.key = p_package_key and p.trial_days < 1
+        and (p.key = v_current_key or (p.is_active and p.is_public))
+    ) then
+      raise exception 'PACKAGE_NO_TRIAL' using errcode = 'P0001';
+    end if;
+
     if v_changes_plan or v_sub.id is null then
       if p_package_key is null then
         perform private.start_default_trial(p_org_id);

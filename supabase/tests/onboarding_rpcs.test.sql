@@ -1,7 +1,7 @@
 -- M1-BE-02: the onboarding step functions. Permissions, order, resume, double submit, plan choice
 -- and trial, and that a failed step changes nothing.
 begin;
-select plan(40);
+select plan(42);
 
 -- 1 owner1, 2 manager1, 3 owner2, 4 owner3 (suspended org)
 insert into auth.users (id, instance_id, aud, role, email)
@@ -18,7 +18,8 @@ insert into public.packages (key, name, trial_days, max_locations, max_staff, is
   ('onb_big', 'Big', 30, 3, 10, true, true),
   ('onb_tiny', 'Tiny', 30, 1, 1, true, true),
   ('onb_hidden', 'Hidden', 30, null, null, false, true),
-  ('onb_gone', 'Gone', 30, null, null, true, false);
+  ('onb_gone', 'Gone', 30, null, null, true, false),
+  ('onb_notrial', 'No trial', 0, null, null, true, true);
 
 -- The trial create_organization would have started, three days ago.
 insert into public.subscriptions (org_id, package_id, status, trial_ends_at, current_period_start, current_period_end)
@@ -127,6 +128,8 @@ select throws_ok($$select * from public.onboarding_complete('11111111-1111-1111-
   'P0001', 'PACKAGE_UNAVAILABLE', 'a private package');
 select throws_ok($$select * from public.onboarding_complete('11111111-1111-1111-1111-111111111111', 'onb_gone')$$,
   'P0001', 'PACKAGE_UNAVAILABLE', 'an archived package');
+select throws_ok($$select * from public.onboarding_complete('11111111-1111-1111-1111-111111111111', 'onb_notrial')$$,
+  'P0001', 'PACKAGE_NO_TRIAL', 'a package without a trial');
 select throws_ok($$select * from public.onboarding_complete('11111111-1111-1111-1111-111111111111', 'onb_tiny')$$,
   'P0001', 'PLAN_LIMIT:staff', 'a package too small for the two members');
 select is(pg_temp.step('onb-one'), 'plan', 'still at plan');
@@ -135,6 +138,19 @@ select results_eq(
   $$select p.is_default, s.status from public.subscriptions s join public.packages p on p.id = s.package_id
     where s.org_id = '11111111-1111-1111-1111-111111111111'$$,
   $$values (true, 'trialing'::text)$$, 'the subscription is untouched');
+set local role authenticated;
+select pg_temp.act_as(1);
+
+-- Named explicitly, the current package is refused too when it has no trial.
+reset role;
+update public.packages set trial_days = 0 where is_default;
+set local role authenticated;
+select pg_temp.act_as(1);
+select throws_ok(
+  $$select * from public.onboarding_complete('11111111-1111-1111-1111-111111111111', 'trial')$$,
+  'P0001', 'PACKAGE_NO_TRIAL', 'the current package without a trial, named');
+reset role;
+update public.packages set trial_days = 14 where is_default;
 set local role authenticated;
 select pg_temp.act_as(1);
 

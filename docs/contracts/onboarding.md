@@ -112,9 +112,10 @@ Plus `forbidden`, the access errors and `unknown`.
 | `orgId` or `orgSlug` | string           | Exactly one. `onboarding.org.invalid`.                                                         |
 | `packageKey`         | string, optional | `PublicPackage.key` ([public.md](./public.md)). Blank: keep the free trial the restaurant has. |
 
+- **Until billing exists (M6), only a package with a trial (`trialDays` of 1 or more) can be chosen
+  in onboarding.** Don't offer the others on this screen; the action refuses them.
 - Moves the trial to the chosen package. The trial **ends the package's `trialDays` after the
-  restaurant was created**, not after this click, so choosing again can't lengthen it. A package
-  with `trialDays` 0 therefore has a trial that has already ended. No payment is taken.
+  restaurant was created**, not after this click, so choosing again can't lengthen it. No payment is taken.
 - Marks onboarding complete and refreshes the org's package, so features and limits apply at once.
 - After completion, the same choice (or blank) answers the same result. Another package is refused:
   changing plan later is billing (M6).
@@ -124,6 +125,7 @@ Plus `forbidden`, the access errors and `unknown`.
 | Code                  | `fieldErrors`                                                     | When                                                                                     |
 | --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `validation`          | `packageKey: ["onboarding.package.unavailable"]`                  | Not an active, public package (reload the list).                                         |
+| `validation`          | `packageKey: ["onboarding.package.no_trial"]`                     | The package has no trial.                                                                |
 | `feature_unavailable` | `form: ["org.plan_limit.staff"]` / `["org.plan_limit.locations"]` | The package is too small for what the org already has (open invitations count as staff). |
 | `conflict`            | `form: ["onboarding.step.not_ready"]`                             | An earlier step isn't done.                                                              |
 | `conflict`            | `form: ["onboarding.completed"]`                                  | Already complete, with another plan.                                                     |
