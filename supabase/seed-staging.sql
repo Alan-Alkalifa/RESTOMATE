@@ -25,8 +25,9 @@ insert into public.packages (
 on conflict (key) do nothing;
 
 -- Demo Restaurant: the organization trigger seeds its five system roles on first insert.
-insert into public.organizations (id, name, slug)
-values ('d0000000-0000-4000-8000-000000000201', 'Demo Restaurant', 'demo')
+-- Seeded organizations are complete, so no one is sent to onboarding.
+insert into public.organizations (id, name, slug, onboarding_step, onboarding_completed_at)
+values ('d0000000-0000-4000-8000-000000000201', 'Demo Restaurant', 'demo', 'done', now())
 on conflict (slug) do nothing;
 
 -- The subscription goes in before the locations: plan limits read it.
