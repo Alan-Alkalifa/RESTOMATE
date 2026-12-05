@@ -2,8 +2,8 @@
 # there must exist in the app's messages. ci.yml skips docs/**, so a contract edit could merge green
 # and turn main red.
 #
-# The test is run with Vitest directly, not through `pnpm test`: Turbo hashes only the files of
-# apps/web, so after a contract change it would replay the cached result of an earlier run.
+# Only this test is needed, so Vitest runs it directly, with no Turbo cache in between. (For local
+# runs and ci.yml, turbo.json lists docs/contracts as an input of the test task.)
 #
 # The name must not be "CI": the staging deploy follows that workflow by its name.
 name: Contracts
