@@ -83,7 +83,7 @@ Run the workflow **Deploy DB (staging)** by hand (Actions -> Run workflow, branc
 - It creates **no** auth users, passwords, identities, platform admins, members or other tenants. Table QR tokens are random.
 - It is idempotent and only inserts; re-running changes nothing. It is never applied automatically.
 - The local `supabase/seed.sql` (with its shared local-only password) is never used on staging.
-- Check: `bash apps/web/scripts/check-staging-seed.sh` against a local `supabase start` (runs the seed twice on a migrations-only database and asserts the above).
+- Check, by hand, against a local `supabase start` with migrations only (no `seed.sql`): run `seed-staging.sql` twice, and confirm that the second run changes nothing and that no auth user, platform admin or member exists. A seed change describes this check in its PR. (There is no script for it yet.)
 
 ## Bootstrapping the first platform admin
 
