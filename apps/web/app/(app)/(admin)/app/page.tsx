@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getTranslate } from "@/components/i18n/server";
 import { OrgNotice, ShellLoading, Unavailable } from "@/components/shell/notices";
@@ -15,6 +16,8 @@ const APP_PATH = "/app";
  * restaurant or a removed membership shows its notice instead of the restaurant's pages.
  */
 async function Entry() {
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await listMyOrganizations();
   if (!result.ok) {
     if (result.error.code === "unauthenticated") redirect(loginUrl(APP_PATH));
