@@ -133,6 +133,17 @@ Plus `forbidden`, the access errors and `unknown`.
 
 Plus `forbidden`, the access errors, `unavailable` and `unknown`.
 
+## Known limits
+
+Accepted for M1.
+
+- A blank `packageKey` keeps the trial the restaurant started with, whatever the default package
+  holds. If the default package had `trialDays` 0, that trial would already be over. This is to be
+  guarded in package admin (the default package must keep `trialDays` of 1 or more), not here.
+- A trial counts from when the restaurant was created. Someone who finishes onboarding that many
+  days later, or more, gets a trial that has ended. This is intended: resuming late can't lengthen a
+  trial. How long a trial is, is a pricing decision for the project owner.
+
 ## Database
 
 Migration `*_onboarding_rpcs.sql`: `onboarding_save_location`, `onboarding_save_branding` and
