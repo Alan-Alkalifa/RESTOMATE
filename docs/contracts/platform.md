@@ -138,8 +138,9 @@ type TenantDetail = {
 
 - **Usage:** no current subscription means `limit: 0`, so `used` can be above `limit`: show it as
   over the limit, not as an error. A meter must also cope with `limit: null` and `limit: 0`.
-- **`staff.used` counts active members only.** The plan limit itself also counts open invitations, so
-  a restaurant can be refused an invitation while this meter shows room. Label it "active staff".
+- **`usage.staff.used` counts active members only.** The plan limit itself also counts open
+  invitations, so a restaurant can be refused an invitation while this meter shows room. Label it
+  "active staff".
 - **`tables.used` is always 0** until M2.
 - **Audit** entries are ids and an action name (such as `location.created`,
   `platform.org_suspended`, `platform.owner_password_reset_requested`). No names, no details: the
