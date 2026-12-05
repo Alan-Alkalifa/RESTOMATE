@@ -370,6 +370,9 @@ isOneToOne: false
               "joined_member_id": string,"joined_org_id": string,"joined_org_slug": string
             }[]
                            },
+"admin_set_org_status":
+{ Args: { "p_actor_id": string,"p_org_id": string,"p_reason": string,"p_status": string }; Returns: undefined
+                           },
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
                            },
