@@ -392,6 +392,14 @@ While signup is off:
   (Authentication → Hooks → Before User Created → `private.hook_before_user_created`); until then
   only the app enforces the switch there.
 
+### Known trade-off, accepted for M1 (lead's decision)
+
+While signup is off, someone calling Supabase Auth directly can tell addresses apart: an unknown,
+uninvited address is refused (403 `signup_closed`), while an address that already has an account, or
+holds a pending invitation, is not. It is accepted for M1 because email confirmation and Auth's rate
+limits still apply. The app's own `signup` action and screens must not add to it: never say that an
+address exists or has been invited.
+
 ## States each screen must show
 
 | Screen         | Loading           | Empty                                            | Error                      |
