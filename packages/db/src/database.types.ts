@@ -415,6 +415,11 @@ isOneToOne: false
               "current_period_end": string,"features": Json,"max_locations": number,"max_staff": number,"max_tables": number,"package_key": string,"package_name": string,"subscription_status": string,"trial_ends_at": string
             }[]
                            },
+"get_public_packages":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "currency": string,"description": string,"feature_advanced_reports": boolean,"feature_csv_export": boolean,"feature_custom_domain": boolean,"feature_custom_roles": boolean,"feature_customers": boolean,"feature_loyalty": boolean,"feature_online_payments": boolean,"feature_reservations": boolean,"feature_staff_schedules": boolean,"feature_theme_customization": boolean,"key": string,"max_locations": number,"max_staff": number,"max_tables": number,"name": string,"price_monthly": number,"price_yearly": number,"trial_days": number
+            }[]
+                           },
 "get_storefront":
 { Args: { "p_slug": string }; Returns: Json
                            },
