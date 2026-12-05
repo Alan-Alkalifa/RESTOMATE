@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"locations": {
                   Row: {
-                    "address": string | null,"created_at": string,"currency": string,"id": string,"name": string,"org_id": string,"service_charge_bps": number,"tax_bps": number,"tax_on_service": boolean,"timezone": string,"updated_at": string
+                    "address": string | null,"created_at": string,"currency": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"service_charge_bps": number,"tax_bps": number,"tax_inclusive": boolean,"tax_on_service": boolean,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"org_id": string,"service_charge_bps"?: number,"tax_bps"?: number,"tax_on_service"?: boolean,"timezone"?: string,"updated_at"?: string
+                    "address"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"service_charge_bps"?: number,"tax_bps"?: number,"tax_inclusive"?: boolean,"tax_on_service"?: boolean,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"org_id"?: string,"service_charge_bps"?: number,"tax_bps"?: number,"tax_on_service"?: boolean,"timezone"?: string,"updated_at"?: string
+                    "address"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"service_charge_bps"?: number,"tax_bps"?: number,"tax_inclusive"?: boolean,"tax_on_service"?: boolean,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -373,6 +373,9 @@ isOneToOne: false
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
                            },
+"create_location":
+{ Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
+                           },
 "create_organization":
 { Args: { "p_address"?: string,"p_location_name"?: string,"p_name": string,"p_service_charge_bps"?: number,"p_slug": string,"p_tax_bps"?: number,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: {
               "new_org_id": string,"new_org_slug": string
@@ -418,6 +421,9 @@ isOneToOne: false
                            },
 "revoke_staff_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
+                           },
+"save_first_location":
+{ Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
                            },
 "set_member_locations":
 { Args: { "p_location_ids": (string)[],"p_member_id": string }; Returns: undefined
