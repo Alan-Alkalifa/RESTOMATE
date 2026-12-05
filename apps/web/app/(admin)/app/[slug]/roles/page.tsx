@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { listMembers } from "@/lib/actions/staff/actions";
@@ -12,6 +13,7 @@ import { readRoles } from "./_lib/read";
  */
 async function Roles({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await connection(); // see the layout (BUG-004)
   const result = await getOrgContext({ slug });
   if (!result.ok) return <RolesUnavailable />; // the layout already refused every other answer
   const { ctx } = result;
