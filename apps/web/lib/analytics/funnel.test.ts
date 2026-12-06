@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cleanProperties } from "./payload";
 import {
@@ -40,6 +40,11 @@ const own = (event: SentEvent) =>
   Object.fromEntries(
     Object.entries(event.properties).filter(([key]) => !key.startsWith("$") && key !== "token"),
   );
+
+// Load the heavy modules once, outside any test's own time limit (see server.test.ts).
+beforeAll(async () => {
+  await import("./funnel");
+}, 120_000);
 
 beforeEach(() => {
   vi.resetModules();

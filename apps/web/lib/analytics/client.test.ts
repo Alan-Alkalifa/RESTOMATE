@@ -17,6 +17,8 @@ import {
   USER_B,
   type Sent,
   type SentEvent,
+  untilTimerArmed,
+  warmTestingLibrary,
 } from "./testing/helpers";
 
 // The real SDK, which keeps one instance per module: one long scenario, many assertions.
@@ -29,6 +31,8 @@ let firstId: string;
 const named = (name: string) => events.filter((e) => e.event === name);
 const prop = (event: SentEvent, key: string) => event.properties[key];
 const distinctId = (event: SentEvent) => event.distinct_id ?? prop(event, "distinct_id");
+
+beforeAll(warmTestingLibrary, 120_000);
 
 beforeAll(async () => {
   stubEnv();
@@ -62,7 +66,10 @@ beforeAll(async () => {
   });
   document.title = `${S.firstName} ${S.lastName}`;
 
+  // Load first, with real timers (a first load is slow on a busy machine); then time is ours.
   const analytics = await import("./client");
+  await import("posthog-js/dist/module.slim.no-external"); // the SDK the client loads lazily
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   analytics.initAnalytics();
   analytics.initAnalytics(); // no second pageview
   firstId = localStorage.getItem("restomate.analytics_id") ?? "";
@@ -102,21 +109,27 @@ beforeAll(async () => {
   analytics.setAnalyticsOrganization(S.slug);
   analytics.setAnalyticsUser(USER_B);
 
-  // The batch timer is 3 seconds.
-  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 8000, interval: 100 });
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await untilTimerArmed(vi); // the SDK has loaded and queued the first batch
+  // The batch timer is 3 seconds: one tick before it nothing is sent, at it the batch goes.
+  await vi.advanceTimersByTimeAsync(2999);
+  const early = sent.length; // a few requests leave at once; the batch waits for its timer
+  await vi.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(sent.length).toBeGreaterThan(early);
 
   analytics.capture("member_invited", { role: "cashier" });
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await vi.advanceTimersByTimeAsync(20);
   window.dispatchEvent(new Event("pagehide")); // the unload path
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await vi.advanceTimersByTimeAsync(200);
+  vi.useRealTimers();
 
   requests = await Promise.all(sent);
   events = eventsIn(requests);
   storage = JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]);
-}, 20_000);
+}, 120_000);
 
 afterAll(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url":"https://app.restomate.test/app/orders/first"}
-import { afterAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
-import { eventsIn, readRequest, stubEnv, USER_A, type Sent } from "./testing/helpers";
+import {
+  eventsIn,
+  readRequest,
+  stubEnv,
+  untilTimerArmed,
+  USER_A,
+  type Sent,
+  warmTestingLibrary,
+} from "./testing/helpers";
+
+beforeAll(warmTestingLibrary, 120_000);
 
 afterAll(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -18,7 +29,10 @@ it("a returning user keeps the ID until sign-out, and each masked page still cou
   });
   localStorage.setItem("restomate.analytics_user", USER_A);
 
+  // Load first, with real timers (a first load is slow on a busy machine); then time is ours.
   const analytics = await import("./client");
+  await import("posthog-js/dist/module.slim.no-external"); // the SDK the client loads lazily
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   analytics.initAnalytics();
   analytics.setAnalyticsUser(USER_A);
   analytics.capturePageview("/app/orders/second"); // the same masked URL, another page
@@ -26,10 +40,11 @@ it("a returning user keeps the ID until sign-out, and each masked page still cou
   analytics.setAnalyticsUser(null);
   analytics.capturePageview("/login");
 
-  await vi.waitFor(async () => expect(eventsIn(await Promise.all(sent))).toHaveLength(3), {
-    timeout: 8000,
-    interval: 100,
-  });
+  // The batch timer is 3 seconds.
+  await untilTimerArmed(vi);
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.advanceTimersByTimeAsync(200);
+  vi.useRealTimers();
   const events = eventsIn(await Promise.all(sent));
   expect(events.map((e) => e.event)).toEqual(["$pageview", "$pageview", "$pageview"]);
 
@@ -38,4 +53,4 @@ it("a returning user keeps the ID until sign-out, and each masked page still cou
   expect(ids[2]).not.toBe(USER_A);
   expect(localStorage.getItem("restomate.analytics_user")).toBeNull();
   expect(localStorage.getItem("restomate.analytics_id")).toBe(ids[2]);
-}, 15_000);
+}, 120_000);
