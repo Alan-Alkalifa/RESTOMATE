@@ -62,7 +62,12 @@ anything else is asked, and returns one `ActionResult` (or redirects).
   user's metadata as `next`, so the confirmation link can bring the person back (for example to an
   invitation: `/invite/accept?token=...`). An unsafe or missing `next` is **never stored** and the
   answer is exactly the same. See "Email links" for the template.
-- **Errors:** `validation`, `rate_limited`, `forbidden`, `unavailable`, `unknown`.
+- **Signup closed.** While a platform admin has public signup off, Auth's hook refuses and the action
+  returns `signup_closed`. No user is created. Invited staff can still sign up. Show "Signups are
+  closed right now" with a link to the contact page; the form has no field to blame.
+- **Known limit (M1):** the hook only runs when Auth would create a user, so while signup is off an
+  address that already has an account still gets `confirmation_sent`. Accepted until M6.
+- **Errors:** `validation`, `signup_closed`, `rate_limited`, `forbidden`, `unavailable`, `unknown`.
 - **Rate limit:** 5 per IP and 3 per email, each per hour.
 
 ### `requestPasswordReset(input)`
