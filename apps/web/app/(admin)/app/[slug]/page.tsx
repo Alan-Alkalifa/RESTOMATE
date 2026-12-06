@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getTranslate } from "@/components/i18n/server";
 import { Card } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { getOrgContext } from "@/lib/auth";
 
 async function Home({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await connection(); // see the layout (BUG-004)
   const [{ t }, result] = await Promise.all([getTranslate(), getOrgContext({ slug })]);
   // The layout already refused every other answer.
   const name = result.ok ? result.ctx.org.name : "";

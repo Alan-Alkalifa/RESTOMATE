@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { visibleNav } from "@/components/shell/nav";
@@ -25,6 +26,8 @@ async function ShellFor({
   children: ReactNode;
 }) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await getOrgContext({ slug });
   if (!result.ok) {
     switch (result.reason) {

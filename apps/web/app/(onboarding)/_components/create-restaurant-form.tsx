@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
@@ -86,6 +94,35 @@ type Values = {
   taxOnService: boolean;
 };
 
+/** The control that holds each value. */
+const CONTROL_NAMES: Record<keyof Values, string> = {
+  name: "name",
+  slug: "slug",
+  timezone: "timezone",
+  locationName: "locationName",
+  address: "address",
+  taxPercent: "tax",
+  servicePercent: "service",
+  taxOnService: "taxOnService",
+};
+
+/**
+ * What the user typed into the server's HTML before React took over (BUG-005). Hydration leaves it
+ * in the controls while the state still holds the defaults, so the next render would erase it.
+ */
+function readTypedEarly(form: HTMLFormElement, defaults: Values): Partial<Values> {
+  const typed: Record<string, string | boolean> = {};
+  for (const [key, name] of Object.entries(CONTROL_NAMES)) {
+    const control = form.elements.namedItem(name);
+    const value =
+      control instanceof HTMLInputElement && control.type === "checkbox"
+        ? control.checked
+        : (control as HTMLInputElement).value;
+    if (value !== defaults[key as keyof Values]) typed[key] = value;
+  }
+  return typed as Partial<Values>;
+}
+
 type FormError = { code: string; fieldErrors?: Record<string, string[]> };
 
 export function CreateRestaurantForm() {
@@ -107,6 +144,18 @@ export function CreateRestaurantForm() {
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
   const otherTimezones = useOtherZones();
+  const formRef = useRef<HTMLFormElement>(null);
+  const defaults = useRef(values);
+
+  // Before any other render: take over what is already in the controls.
+  useLayoutEffect(() => {
+    if (!formRef.current) return;
+    const typed = readTypedEarly(formRef.current, defaults.current);
+    if (Object.keys(typed).length === 0) return;
+    if (typed.slug !== undefined) setSlugEdited(true);
+    else if (typed.name !== undefined) typed.slug = slugify(typed.name);
+    setValues((all) => ({ ...all, ...typed }));
+  }, []);
 
   const slug = normalizeSlug(values.slug);
 
@@ -232,7 +281,7 @@ export function CreateRestaurantForm() {
         <h1 className="text-h2 text-text">{t("onboarding.title")}</h1>
         <p className="text-body text-text-secondary">{t("onboarding.subtitle")}</p>
       </div>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-h3 text-text">{t("onboarding.section.restaurant")}</legend>
           <Field label={t("onboarding.field.name")} error={fieldError("name")} required>
