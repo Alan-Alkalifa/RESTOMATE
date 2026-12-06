@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { useI18n } from "@/components/i18n/provider";
@@ -19,6 +20,10 @@ export function PlatformShell({
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  const pathname = usePathname();
+  const onTenants = pathname === "/admin/tenants" || pathname.startsWith("/admin/tenants/");
+  const link =
+    "flex min-h-11 items-center rounded-md px-3 text-body-sm font-medium text-on-secondary";
   return (
     <div className="flex min-h-dvh bg-dominant-50">
       <aside className="hidden w-64 shrink-0 flex-col gap-6 bg-dominant-900 p-3 lg:flex">
@@ -31,10 +36,17 @@ export function PlatformShell({
         <nav aria-label={t("platform.nav.label")} className="flex flex-col gap-1">
           <Link
             href="/admin"
-            aria-current="page"
-            className="flex min-h-11 items-center rounded-md bg-dominant-800 px-3 text-body-sm font-medium text-on-secondary"
+            aria-current={pathname === "/admin" ? "page" : undefined}
+            className={`${link} ${pathname === "/admin" ? "bg-dominant-800" : "hover:bg-dominant-800"}`}
           >
             {t("platform.nav.overview")}
+          </Link>
+          <Link
+            href="/admin/tenants"
+            aria-current={onTenants ? "page" : undefined}
+            className={`${link} ${onTenants ? "bg-dominant-800" : "hover:bg-dominant-800"}`}
+          >
+            {t("platform.nav.tenants")}
           </Link>
         </nav>
       </aside>
