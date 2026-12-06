@@ -73,6 +73,10 @@ Input: the fields, rules and `location.*` message keys of [locations.md](./locat
 `branding`, in one transaction. It **replaces** every field with what is sent, so send the whole
 form. `taxInclusive` is stored only (see locations.md): don't offer it yet.
 
+It does not call `createLocation`, which would add a second location. Its database function
+`onboarding_save_location` runs `save_first_location` ([locations.md](./locations.md)) and moves the
+step in the same transaction.
+
 **Output:** `ok({ locationId, step })`. **Errors:** as `saveFirstLocation` in locations.md.
 
 ## `saveOnboardingBranding(input)`
