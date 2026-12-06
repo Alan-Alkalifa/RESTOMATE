@@ -3,8 +3,7 @@
 The signup flow after the account exists (PROJECT 5.2 steps 2 to 7, M1-BE-02): restaurant, first
 location, branding, plan. Result and code conventions are in [README.md](./README.md).
 
-> Status: steps, schemas, results and resume rules are final for M1-BE-02. M1-BE-11 finishes this
-> file.
+> Status: final for M1.
 
 Import actions from `@/lib/actions/onboarding/actions`; schemas, limits and types from
 `@/lib/actions/onboarding/schemas` (safe in a client component).
@@ -136,6 +135,34 @@ Plus `forbidden`, the access errors and `unknown`.
 | `conflict`            | `form: ["onboarding.plan.not_trial"]`                             | The subscription is no longer a trial.                                                   |
 
 Plus `forbidden`, the access errors, `unavailable` and `unknown`.
+
+## `getSetupProgress(orgId)`
+
+The dashboard's setup checklist (M1-BE-03). Import from `@/lib/actions/onboarding/setup-progress`;
+the key list and types from `@/lib/actions/onboarding/setup-progress-keys` (safe in a client
+component). Render it inside `<Suspense>`.
+
+- **Input:** the org ID (a UUID; anything else is `validation`, `orgId: ["onboarding.org.invalid"]`).
+- **Permission:** `staff.manage` (Owner and Manager by default).
+- **Success:** `ok({ items, complete })`. `items` is always the five keys in this order: `menu`,
+  `tables`, `qr_codes`, `invite_staff`, `test_order`. Each is `{ key, done, available }`. It is
+  derived from real data on every read, never from a stored tick. `available: false` means the
+  feature behind the item does not exist yet (`done` is then false): show it as "coming soon", not
+  as a task. In M1 only `invite_staff` is available: done when the org has a second member or an
+  open (not accepted, revoked or expired) invitation. `complete` is true when every item is done;
+  hide the checklist then.
+- **Errors:** `validation`, the access errors, `forbidden`, `unavailable`, `unknown`.
+- **Cache:** per user and org, 30 seconds. Refreshed when an invitation is made, resent, revoked or
+  accepted.
+
+## Analytics
+
+The signup funnel (M1-BE-09) is sent from the server, after the database confirms the change:
+`signup_completed` (`locale`), `onboarding_step_completed` (`step`: `location`, `branding`,
+`plan`; `duration_seconds`), `onboarding_completed` (`package_key`, `duration_seconds`) and
+`trial_started` (`package_key`). The distinct ID is the user ID and the group `organization` is the
+org ID. Nothing else is sent: no email, name, slug or restaurant name. The frontend sends none of
+these.
 
 ## Known limits
 
