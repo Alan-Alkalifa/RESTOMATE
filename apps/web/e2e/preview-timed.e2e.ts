@@ -3,6 +3,10 @@ import { waitForHydratedForm } from "./support/login";
 import { pngBytes } from "./support/onboarding";
 import { TEST_PASSWORD, unique } from "./support/users";
 
+// SKIPPED BY DEFAULT. Arcjet bot protection refuses automated clients on previews by design, so this cannot pass
+// today. It waits for the open PLAN §14 item "A sanctioned preview path for automated live tests" (M6 production
+// readiness), the same item that keeps live-rate-limit.e2e.ts skipped. Arcjet is not to be bypassed to run it.
+//
 // M1-QA-02: the timed onboarding run (PLAN 5.2.1) on a Vercel preview, with the hosted staging Supabase behind it.
 //
 // Run only on purpose:
