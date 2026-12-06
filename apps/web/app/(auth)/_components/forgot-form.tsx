@@ -50,7 +50,7 @@ export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavai
           </p>
         </div>
       ) : null}
-      <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
         <EmailField
           value={form.values.email}
           onChange={(v) => form.setValue("email", v)}

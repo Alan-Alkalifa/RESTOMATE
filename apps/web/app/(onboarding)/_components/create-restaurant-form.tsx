@@ -232,7 +232,7 @@ export function CreateRestaurantForm() {
         <h1 className="text-h2 text-text">{t("onboarding.title")}</h1>
         <p className="text-body text-text-secondary">{t("onboarding.subtitle")}</p>
       </div>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-h3 text-text">{t("onboarding.section.restaurant")}</legend>
           <Field label={t("onboarding.field.name")} error={fieldError("name")} required>

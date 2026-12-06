@@ -31,7 +31,7 @@ export function ResetForm() {
         title={t("auth.screen.reset.title")}
         subtitle={t("auth.screen.reset.subtitle")}
       />
-      <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
         <PasswordField
           name="password"
           label={t("auth.screen.field.new_password")}
