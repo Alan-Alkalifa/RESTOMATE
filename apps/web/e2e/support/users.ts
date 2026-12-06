@@ -73,26 +73,36 @@ export async function createOrganizationAs(
   });
   await json(res, "create organization");
   // create_organization leaves the restaurant on the first setup step, and an owner with unfinished
-  // setup is sent to the wizard. Journeys that are not about the wizard start from a finished one.
-  await markOnboardingDone(token, slug);
+  // setup is sent to the wizard. Journeys that are not about the wizard start from a finished one, so
+  // the three setup steps run through the same RPCs the wizard uses (location, skip branding, plan).
+  await finishOnboarding(token, slug);
 }
 
-async function markOnboardingDone(token: string, slug: string): Promise<void> {
-  const res = await fetch(`${url()}/rest/v1/organizations?slug=eq.${encodeURIComponent(slug)}`, {
-    method: "PATCH",
-    headers: {
-      apikey: anon(),
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-      prefer: "return=representation",
-    },
-    body: JSON.stringify({
-      onboarding_step: "done",
-      onboarding_completed_at: new Date().toISOString(),
-    }),
+async function finishOnboarding(token: string, slug: string): Promise<void> {
+  const headers = {
+    apikey: anon(),
+    authorization: `Bearer ${token}`,
+    "content-type": "application/json",
+  };
+  const rest = (path: string) => `${url()}/rest/v1/${path}`;
+  const [org] = (await (
+    await fetch(rest(`organizations?slug=eq.${encodeURIComponent(slug)}&select=id`), { headers })
+  ).json()) as Array<{ id: string }>;
+  if (!org) throw new Error("finish onboarding failed: organization not found");
+  const rpc = async (name: string, body: Record<string, unknown>) =>
+    json(
+      await fetch(rest(`rpc/${name}`), { method: "POST", headers, body: JSON.stringify(body) }),
+      `onboarding ${name}`,
+    );
+  await rpc("onboarding_save_location", {
+    p_org_id: org.id,
+    p_name: "Main",
+    p_timezone: "Asia/Jakarta",
+    p_tax_bps: 0,
+    p_service_charge_bps: 0,
   });
-  const rows = (await res.json()) as unknown[];
-  if (!res.ok || rows.length !== 1) throw new Error(`finish onboarding failed: ${res.status}`);
+  await rpc("onboarding_save_branding", { p_org_id: org.id, p_skip: true });
+  await rpc("onboarding_complete", { p_org_id: org.id });
 }
 
 /**
