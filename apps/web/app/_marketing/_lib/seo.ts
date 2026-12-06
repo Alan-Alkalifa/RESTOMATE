@@ -3,7 +3,8 @@ import { getAppEnv } from "@/lib/env";
 import { LOCALES, type Locale } from "@/components/i18n/locale";
 import { messages } from "@/messages";
 import { createTranslate } from "@/components/i18n/translate";
-import { pathFor, type MarketingPage } from "./paths";
+import { LEGAL_DRAFT } from "./legal";
+import { LEGAL_PAGES, pathFor, type MarketingPage } from "./paths";
 
 /** The public site's origin: the app URL's scheme with the root domain. `null` when they are not set. */
 export function siteOrigin(): string | null {
@@ -29,14 +30,17 @@ export function languageAlternates(page: MarketingPage): Record<string, string> 
 /** Title, description, canonical, hreflang and social tags for one page in one language. Indexable. */
 export function marketingMetadata(locale: Locale, page: MarketingPage): Metadata {
   const t = createTranslate(locale, messages[locale]);
-  const title = t(`marketing.${page}.meta.title`);
-  const description = t(`marketing.${page}.meta.description`);
+  const legal = (LEGAL_PAGES as readonly string[]).includes(page);
+  const scope = legal ? `legal.${page}` : `marketing.${page}`;
+  const title = t(`${scope}.meta.title`);
+  const description = t(`${scope}.meta.description`);
   const other = LOCALES.find((l) => l !== locale)!;
   return {
     title,
     description,
     alternates: { canonical: pathFor(page, locale), languages: languageAlternates(page) },
-    robots: { index: true, follow: true },
+    // Legal pages stay out of search until the project owner approves the text (`LEGAL_DRAFT`).
+    robots: legal && LEGAL_DRAFT ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
       type: "website",
       siteName: t("auth.screen.brand"),
