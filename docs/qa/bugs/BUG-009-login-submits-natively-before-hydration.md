@@ -1,10 +1,10 @@
-# BUG-009 (S3; ALAN suggested S4, see Severity): a click on Log in before hydration submits the form natively and puts the email and password in the address bar
+# BUG-009 (S2): a click on Log in before hydration submits the form natively and puts the email and password in the address bar
 
 | | |
 |---|---|
-| Task ID | M0-FE-06 auth screens (`app/(app)/(auth)/_components/login-form.tsx`); same markup in `signup-form.tsx` and `reset-form.tsx`. Routed by ALAN as B1-T12 (REYKI, M2) |
+| Task ID | M0-FE-06 auth screens (`app/(app)/(auth)/_components/login-form.tsx`); same markup in `signup-form.tsx` and `reset-form.tsx`. Hotfix routed by ALAN as B1-T13 (REYKI) |
 | PR / commit | found on #121 (B1-T11), stack top `cd2d40e` |
-| Severity | **S3**, not S4. The click doing nothing would be S4 (the user clicks again). What turns it up is that the browser's native submit is a GET with no `method`, so the credentials go into the URL: browser history, the address bar, Referer-leak surfaces and any log that records URLs. The window is the gap between the server-rendered form appearing and React attaching `onSubmit`: short on a good connection, longer on a slow phone or when a script chunk is slow or blocked. ALAN decides; I would not leave it at S4 |
+| Severity | **S2** (set by ALAN, 2026-12-06; I first filed S3). The click doing nothing would be S4 on its own. What makes it S2 is that the native submit is a GET with no `method`, so the credential goes into the URL, where it reaches browser history, Referer and request logs (Vercel and any proxy). It has been on main since M0. The window is the gap between the server-rendered form appearing and React attaching `onSubmit`: short on a good connection, longer on a slow phone or when a script chunk is slow or blocked. Per the rules an S2 pauses the current step; the hotfix is B1-T13 (REYKI, `method="post"` on every auth form with a secret field) |
 | Owner (PLAN 1.1) | REYKI |
 | Found by / date | DAVIN / 2026-12-06, while finding why `invitation-links.e2e.ts:22` once took 3.0 minutes (B1-T11) |
 
@@ -42,6 +42,9 @@ How it shows up in the suite: `invitation-links.e2e.ts:22` once ran 3.0 minutes 
 ## Suggested directions (REYKI decides)
 - Give the password-bearing forms `method="post"` so the native fallback is not a GET; and/or disable the submit button until the form is hydrated.
 - Related: BUG-005 (text typed before hydration is lost). Both come from the form being interactive before React owns it.
+
+## Retest plan (B1-T13)
+On REYKI's preview, with the page's scripts blocked, submit each form that has a secret field and confirm no field value appears in the URL (and, once the fix is in, that the request is a POST): login, signup, reset password, invite accept.
 
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
