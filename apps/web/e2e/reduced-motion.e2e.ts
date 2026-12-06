@@ -193,35 +193,49 @@ test.describe("reduced motion off (control)", () => {
     await page.goto("/dev");
     const button = page.getByRole("button", { name: "Open modal" });
     await expect(button).toBeVisible({ timeout: 60_000 });
-    // The animation lasts about 200 ms, so one starved runner can hide it from a run. Opening the modal
-    // again is the same check on a fresh animation: it passes as soon as one run sees the movement, and
-    // fails only if none of them does.
-    // Only the open dialog: the page also holds the sheet's closed <dialog>, which never animates and
-    // would make the sampler think everything had settled before the modal started.
+    // Two things can make one run see nothing, and they are told apart on purpose:
+    //  - the click did nothing: the button is on screen from the server render before React has attached
+    //    its handler (a late hydration, worst on the slower tablet runs), so the dialog never opens. The
+    //    click is simply repeated.
+    //  - the dialog opened but the sampler saw no movement: the animation lasts about 200 ms and a starved
+    //    runner can hide it. Opening the modal again is the same check on a fresh animation.
+    // The test passes as soon as one opening shows movement. It fails if the dialog never opens or if no
+    // opening shows movement, with a message that says which.
+    // Only the open dialog is watched: the page also holds the sheet's closed <dialog>, which never
+    // animates and would make the sampler think everything had settled before the modal started.
     const open = "dialog[open]";
     const dialog = page.locator(open);
     let saw = false;
     let attempts = 0;
+    let opened = 0;
     let last: Sample[] = [];
-    for (let attempt = 1; attempt <= 5 && !saw; attempt += 1) {
+    for (let attempt = 1; attempt <= 8 && !saw; attempt += 1) {
       attempts = attempt;
-      last = await sampleUntilSettled(page, open, 5_000, () => button.click());
+      last = await sampleUntilSettled(page, open, 3_000, () => button.click());
+      if (last.length === 0) continue; // the click did nothing; try again
+      opened += 1;
       saw = moves(last);
       if (!saw) {
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden({ timeout: 10_000 });
       }
     }
-    // Always recorded, so a run that needed more than one opening is visible even though it passes.
+    // Always recorded, so a run that needed more than one try is visible even though it passes.
     testInfo.annotations.push({
       type: "motion-control",
-      description: `${saw ? "movement seen" : "NO movement"} after ${attempts} opening(s)`,
+      description: `${saw ? "movement seen" : "NO movement"} after ${attempts} try(ies), dialog opened ${opened} time(s)`,
     });
     if (attempts > 1)
-      console.warn(`reduced-motion control needed ${attempts} openings (slow runner?)`);
+      console.warn(
+        `reduced-motion control needed ${attempts} tries, the dialog opened ${opened} time(s) (slow runner or late hydration?)`,
+      );
+    expect(
+      opened,
+      `the dialog never opened in ${attempts} clicks (button clicked before hydration?)`,
+    ).toBeGreaterThan(0);
     expect(
       saw,
-      `the control saw no movement in 5 openings, so the check cannot tell: ${movingDetail(last)}`,
+      `the control saw no movement in ${opened} openings, so the check cannot tell: ${movingDetail(last)}`,
     ).toBe(true);
   });
 
