@@ -69,6 +69,50 @@ members with the permission only).
 
 **Audit:** `location.created`, `location.updated` (only when something changed). Ids only.
 
+## Database function: `public.save_first_location`
+
+The function behind `saveFirstLocation`. Other database code may call it directly, so its signature
+and behaviour are part of this contract.
+
+**Onboarding depends on it.** `public.onboarding_save_location` (M1-BE-02) calls it, so that saving
+the location and moving to the next onboarding step happen in one transaction. A change to its
+arguments, return value or errors must keep that caller working.
+
+| Argument               | Type    | Default  | Meaning                                             |
+| ---------------------- | ------- | -------- | --------------------------------------------------- |
+| `p_org_id`             | uuid    | required | The organization.                                   |
+| `p_name`               | text    | required | Trimmed, 1 to 120.                                  |
+| `p_address`            | text    | null     | Trimmed. Null or blank clears it.                   |
+| `p_timezone`           | text    | null     | Canonical IANA name. Null keeps the stored value.   |
+| `p_currency`           | text    | null     | Three capital letters. Null keeps the stored value. |
+| `p_tax_bps`            | integer | 0        | Basis points, 0 to 10000. Null is 0.                |
+| `p_service_charge_bps` | integer | 0        | As `p_tax_bps`.                                     |
+| `p_tax_on_service`     | boolean | false    | Null is false.                                      |
+| `p_tax_inclusive`      | boolean | false    | Null is false. Stored only (see above).             |
+
+**Returns** the location's id (uuid).
+
+**Behaviour:** edits the organization's oldest location (by creation time, then id). If there is
+none, it creates one through `public.create_location`, where a null timezone or currency takes the
+organization's. Every field is replaced by what is sent, except as noted above. It locks the
+organization row, so two calls at once can't make two locations. It writes `location.created` or
+`location.updated` to the audit log (nothing when nothing changed). It does **not** touch the
+onboarding step. Called directly, nothing upper-cases the currency or applies the action's schema:
+a broken rule comes back as one of the database errors below.
+
+**Who may call it:** execute is granted to `authenticated` only (not to guests, and not to the
+service role). It acts as the signed-in user, who needs `locations.manage` in an active
+organization.
+
+| Error message          | SQLSTATE | When                                                                                    |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`      | `28000`  | No signed-in user.                                                                      |
+| `FORBIDDEN`            | `42501`  | No `locations.manage`; also a non-member, deactivated member, suspended or unknown org. |
+| `NAME_INVALID`         | `P0001`  | The name is not 1 to 120 characters.                                                    |
+| `invalid timezone`     | `22023`  | The timezone is not accepted.                                                           |
+| `PLAN_LIMIT:locations` | `P0001`  | Only when it has to create the first one and the plan allows none.                      |
+| (a table check)        | `23514`  | Another column rule: address over 500, rate out of range, bad currency.                 |
+
 ## Schema (M1-BE-13)
 
 `public.locations` (M0-BE-06) gains, in `20261205134643_locations.sql`:

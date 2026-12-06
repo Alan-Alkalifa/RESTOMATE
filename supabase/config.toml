@@ -81,6 +81,12 @@ enable_manual_linking = false
 minimum_password_length = 8
 password_requirements = ""
 
+# Refuses new accounts while the platform's signup switch is off, except invited addresses (M1-BE-08).
+# Hosted projects don't read this: switch the hook on in the dashboard (Authentication -> Hooks).
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/private/hook_before_user_created"
+
 [auth.rate_limit]
 # Per IP per 5 minutes. Raised locally because every test user shares one IP (hosted default: 30).
 sign_in_sign_ups = 300

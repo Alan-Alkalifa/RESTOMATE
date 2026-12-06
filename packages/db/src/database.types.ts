@@ -370,6 +370,21 @@ isOneToOne: false
               "joined_member_id": string,"joined_org_id": string,"joined_org_slug": string
             }[]
                            },
+"admin_archive_package":
+{ Args: { "p_actor_id": string,"p_package_id": string }; Returns: undefined
+                           },
+"admin_save_package":
+{ Args: { "p_actor_id": string,"p_package_id": string,"p_values": Json }; Returns: string
+                           },
+"admin_set_default_package":
+{ Args: { "p_actor_id": string,"p_package_id": string }; Returns: undefined
+                           },
+"admin_set_org_status":
+{ Args: { "p_actor_id": string,"p_org_id": string,"p_reason": string,"p_status": string }; Returns: undefined
+                           },
+"admin_set_platform_setting":
+{ Args: { "p_actor_id": string,"p_key": string,"p_value": Json }; Returns: undefined
+                           },
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
                            },
@@ -435,6 +450,12 @@ isOneToOne: false
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: {
               "current_step": string,"saved_location_id": string
             }[]
+                           },
+"platform_list_tenants":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_package_key"?: string,"p_search"?: string,"p_status"?: string }; Returns: Json
+                           },
+"platform_tenant_staff_usage":
+{ Args: { "p_org_id": string }; Returns: number
                            },
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
