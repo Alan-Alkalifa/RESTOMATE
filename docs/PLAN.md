@@ -15,7 +15,7 @@ Last updated: 2026-11-22. **The project restarts from zero: nothing below is don
 | Phase | State | Active step | QA verdict | Closed on |
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
-| M1 Signup and super admin | Active | 3. Frontend (REYKI); backend handed off 2026-12-06; M1-LD-01 amounts wait on the project owner | — | — |
+| M1 Signup and super admin | Active | 4. QA (DAVIN); frontend handed off 2026-12-06 (top of stack #124); M1-LD-01 amounts and the four legal facts wait on the project owner | — | — |
 | M2 Venue and menu | Not started | — | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
