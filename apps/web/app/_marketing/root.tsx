@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { I18nProvider } from "@/components/i18n/provider";
 import type { Locale } from "@/components/i18n/locale";
 import { MotionProvider } from "@/components/motion/provider";
+import { FixedMaintenanceBanner } from "@/components/shell/maintenance-banner";
 import { messages } from "@/messages";
 import "../globals.css";
 import { SmoothScroll } from "./_components/smooth-scroll";
@@ -29,6 +30,7 @@ export function MarketingRoot({ locale, children }: { locale: Locale; children: 
         <MotionProvider>
           <I18nProvider locale={locale} messages={messages[locale]}>
             <SmoothScroll />
+            <FixedMaintenanceBanner locale={locale} />
             {children}
           </I18nProvider>
         </MotionProvider>

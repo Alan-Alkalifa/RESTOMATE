@@ -5,6 +5,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/motion/provider";
 import { LocaleRoot } from "@/components/i18n/locale-root";
 import { getTranslate } from "@/components/i18n/server";
+import { VisitorMaintenanceBanner } from "@/components/shell/maintenance-banner";
 import "../globals.css";
 
 // Self-hosted at build time by next/font (no request to Google at runtime). Latin covers both
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Connection />
         </Suspense>
         <MotionProvider>
-          <LocaleRoot>{children}</LocaleRoot>
+          <LocaleRoot>
+            <VisitorMaintenanceBanner />
+            {children}
+          </LocaleRoot>
         </MotionProvider>
       </body>
     </html>
