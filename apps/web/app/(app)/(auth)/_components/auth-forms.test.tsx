@@ -98,6 +98,23 @@ describe("signup", () => {
     expect(screen.queryByText(/already/i)).toBeNull();
   });
 
+  it("says signups are closed, in both languages, when the server answers signup_closed", async () => {
+    actions.signup.mockResolvedValue({ ok: false, error: { code: "signup_closed" } });
+    for (const locale of ["en", "id"] as const) {
+      const view = wrap(<SignupForm />, locale);
+      await userEvent.type(screen.getByLabelText(/email/i), "sari@example.com");
+      await userEvent.type(
+        screen.getByLabelText(locale === "en" ? /^password/i : /^kata sandi/i),
+        "password123",
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: locale === "en" ? "Create account" : "Buat akun" }),
+      );
+      expect(await screen.findByText(messages[locale]["error.signup_closed"])).toBeTruthy();
+      view.unmount();
+    }
+  });
+
   it("sends the chosen language", async () => {
     actions.signup.mockResolvedValue({ ok: true, data: { status: "confirmation_sent" } });
     wrap(<SignupForm />, "id");
