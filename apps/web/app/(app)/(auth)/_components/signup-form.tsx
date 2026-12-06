@@ -40,7 +40,7 @@ export function SignupForm({ next }: { next?: string }) {
         title={t("auth.screen.signup.title")}
         subtitle={t("auth.screen.signup.subtitle")}
       />
-      <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
         <Field
           label={t("auth.screen.field.full_name")}
           helper={t("auth.screen.field.optional")}
