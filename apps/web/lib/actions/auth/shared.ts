@@ -74,6 +74,16 @@ export function statelessAuthClient() {
   return { supabase: createStatelessAuthClient(guard), guard };
 }
 
+/**
+ * Auth's answer when the signup hook refuses (HTTP 403, code "unknown", message "signup_closed"):
+ * match the message, not the code. Never sent for an address that exists, so it tells nothing about
+ * accounts.
+ */
+export function isSignupClosed(error: unknown): boolean {
+  const { message, status } = (error ?? {}) as { message?: unknown; status?: unknown };
+  return status === 403 && typeof message === "string" && message.includes("signup_closed");
+}
+
 type AuthErrorLike = { code?: unknown; name?: unknown; status?: unknown };
 
 /**
