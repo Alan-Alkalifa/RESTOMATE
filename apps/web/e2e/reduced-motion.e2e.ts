@@ -189,7 +189,7 @@ async function lenisTakesOverWheel(page: Page): Promise<boolean> {
 test.describe("reduced motion off (control)", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("the modal moves when motion is allowed", async ({ page }) => {
+  test("the modal moves when motion is allowed", async ({ page }, testInfo) => {
     await page.goto("/dev");
     const button = page.getByRole("button", { name: "Open modal" });
     await expect(button).toBeVisible({ timeout: 60_000 });
@@ -201,8 +201,10 @@ test.describe("reduced motion off (control)", () => {
     const open = "dialog[open]";
     const dialog = page.locator(open);
     let saw = false;
+    let attempts = 0;
     let last: Sample[] = [];
     for (let attempt = 1; attempt <= 5 && !saw; attempt += 1) {
+      attempts = attempt;
       last = await sampleUntilSettled(page, open, 5_000, () => button.click());
       saw = moves(last);
       if (!saw) {
@@ -210,6 +212,13 @@ test.describe("reduced motion off (control)", () => {
         await expect(dialog).toBeHidden({ timeout: 10_000 });
       }
     }
+    // Always recorded, so a run that needed more than one opening is visible even though it passes.
+    testInfo.annotations.push({
+      type: "motion-control",
+      description: `${saw ? "movement seen" : "NO movement"} after ${attempts} opening(s)`,
+    });
+    if (attempts > 1)
+      console.warn(`reduced-motion control needed ${attempts} openings (slow runner?)`);
     expect(
       saw,
       `the control saw no movement in 5 openings, so the check cannot tell: ${movingDetail(last)}`,
