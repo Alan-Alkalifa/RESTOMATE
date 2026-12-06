@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react";
 import axe from "axe-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DevGallery } from "../../app/(dev)/dev/gallery";
+import { DevGallery } from "../../app/(app)/(dev)/dev/gallery";
 
 beforeAll(() => {
   // jsdom has no matchMedia (the Sheet reads it to pick its direction).
