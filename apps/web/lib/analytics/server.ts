@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { PostHog } from "posthog-node";
 
@@ -69,12 +69,34 @@ function inBackground(task: Promise<void>) {
   }
 }
 
-function send(event: string, distinctId: string, properties: Record<string, unknown>) {
+type Once = {
+  /** What can happen only once, as ids: "<org id>" or "<org id>:<step>". Never personal data. */
+  key: string;
+  /** When it happened, from the database, so a repeat falls on the same day. */
+  at?: Date;
+};
+
+/**
+ * The same event ID for the same transition. PostHog drops a repeat with the same ID, name,
+ * distinct ID and day (eventually, not at once).
+ */
+function eventUuid(event: string, key: string): string {
+  const hex = createHash("sha256").update(`${event}:${key}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function send(event: string, distinctId: string, properties: Record<string, unknown>, once?: Once) {
   const posthog = getClient();
   if (!posthog || inFlight >= MAX_IN_FLIGHT) return;
   inFlight++;
   const task = posthog
-    .captureImmediate({ event, distinctId, properties })
+    .captureImmediate({
+      event,
+      distinctId,
+      properties,
+      ...(once && { uuid: eventUuid(event, once.key) }),
+      ...(once?.at && !Number.isNaN(once.at.getTime()) && { timestamp: once.at }),
+    })
     .catch(() => undefined)
     .finally(() => {
       inFlight--;
@@ -86,6 +108,8 @@ type Who = {
   /** The Supabase user ID. Left out, the event belongs to no person. */
   userId?: string;
   organizationId?: string;
+  /** For a transition that must be counted once, even if two requests report it. */
+  once?: Once;
 };
 
 export function captureServerEvent<E extends EventName>(
@@ -95,11 +119,16 @@ export function captureServerEvent<E extends EventName>(
 ): void {
   try {
     const user = isUuid(who.userId) ? who.userId : undefined;
-    send(event, user ?? randomUUID(), {
-      ...args[0],
-      $process_person_profile: user !== undefined,
-      ...(who.organizationId && { $groups: { organization: who.organizationId } }),
-    });
+    send(
+      event,
+      user ?? randomUUID(),
+      {
+        ...args[0],
+        $process_person_profile: user !== undefined,
+        ...(who.organizationId && { $groups: { organization: who.organizationId } }),
+      },
+      who.once,
+    );
   } catch {
     // Analytics never breaks the app.
   }

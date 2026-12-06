@@ -8,6 +8,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+const trackSignupCompleted = vi.hoisted(() => vi.fn());
+vi.mock("../../analytics/funnel", () => ({ trackSignupCompleted }));
+
 // ---- the world: order of calls, what Auth answers, who is signed in ---------------------------
 const world = {
   order: [] as string[],
@@ -100,6 +103,7 @@ const authError = (code: string, status = 400) => ({
 const supabaseCalls = () => world.calls.map((c) => c.name);
 
 beforeEach(() => {
+  trackSignupCompleted.mockClear();
   Object.assign(world, {
     order: [],
     protect: { allowed: true },
@@ -235,6 +239,41 @@ describe("signup", () => {
     });
     expect(world.protectArgs[0]).toEqual({ preset: "signup", input: { email: "new@example.com" } });
     expect(world.order.indexOf("protect")).toBeLessThan(world.order.indexOf("supabase:signUp"));
+  });
+
+  const authUser = (over: Record<string, unknown> = {}) => ({
+    id: "11111111-1111-4111-8111-111111111111",
+    identities: [{}],
+    created_at: "2026-12-05T10:00:00Z",
+    confirmation_sent_at: "2026-12-05T10:00:01Z",
+    ...over,
+  });
+  const answers = (user: unknown) => {
+    world.auth.signUp = () => ({ data: { user, session: null }, error: null });
+  };
+
+  it.each([
+    ["confirmation on", authUser()],
+    ["confirmation off", authUser({ confirmation_sent_at: undefined })],
+  ])("reports a new account once, with only its ID and locale (%s)", async (_n, user) => {
+    answers(user);
+    await signup(input);
+    expect(trackSignupCompleted.mock.calls).toEqual([[{ userId: user.id, locale: "id" }]]);
+  });
+
+  it.each([
+    ["a confirmed account", authUser({ identities: [] })],
+    ["an unconfirmed one again", authUser({ confirmation_sent_at: "2026-12-05T10:02:00Z" })],
+  ])("reports nothing for %s, and answers the same", async (_n, user) => {
+    answers(user);
+    expect(await signup(input)).toEqual({ ok: true, data: { status: "confirmation_sent" } });
+    expect(trackSignupCompleted).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing when Auth refuses", async () => {
+    world.auth.signUp = () => authError("weak_password");
+    await signup(input);
+    expect(trackSignupCompleted).not.toHaveBeenCalled();
   });
 
   it("answers the same for an address that already has an account", async () => {

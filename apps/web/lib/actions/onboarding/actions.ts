@@ -2,6 +2,7 @@
 
 import {
   type ActionResult,
+  type OrgContext,
   type PermissionKey,
   fail,
   getOrgContext,
@@ -9,6 +10,7 @@ import {
   refreshOrgPackage,
   requirePermission,
 } from "../../auth";
+import { trackOnboardingCompleted, trackOnboardingStep } from "../../analytics/funnel";
 import { createClient } from "../../supabase/server";
 import { locationErrorResult } from "../locations/errors";
 import { fieldErrorsOf as locationFieldErrors, locationSchema } from "../locations/schemas";
@@ -29,7 +31,8 @@ import {
  * `createOrganization`. Each step here: parse with the shared schema, find the caller's membership,
  * `requirePermission`, then one database function (one transaction) that checks again. Every step
  * is safe to run twice. `input` is a `FormData` or a plain object; with `useActionState`, wrap it:
- * `(_prev, formData) => saveOnboardingBranding(formData)`. Nothing is logged or sent to analytics.
+ * `(_prev, formData) => saveOnboardingBranding(formData)`. Nothing is logged. A step that moves
+ * onboarding forward sends a funnel event with IDs only (`lib/analytics/funnel`).
  */
 
 const BUCKET = "org-logos";
@@ -156,6 +159,7 @@ export async function saveOnboardingLocation(
   if (!member.ok) return member.result;
 
   const supabase = await createClient();
+  const before = await progressOf(supabase, member.ctx.org.id);
   const { data, error } = await supabase.rpc("onboarding_save_location", {
     p_org_id: member.ctx.org.id, // the verified org, never the caller's value
     p_name: v.name,
@@ -172,10 +176,28 @@ export async function saveOnboardingLocation(
   const row = data?.[0];
   const step = stepOf(row?.current_step);
   if (!row || !step) return fail("unknown");
+  if (before?.step === "location" && step !== "location") {
+    trackOnboardingStep(funnelMember(member.ctx), "location", before.createdAt);
+  }
   return ok({ locationId: row.saved_location_id, step });
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>;
+
+const funnelMember = (ctx: OrgContext) => ({ userId: ctx.user.id, orgId: ctx.org.id });
+
+/**
+ * The step before a save, to tell a real move forward from a repeat. Null when it can't be read:
+ * the save goes on and no event is sent.
+ */
+async function progressOf(supabase: Client, orgId: string) {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("onboarding_step, created_at")
+    .eq("id", orgId)
+    .single();
+  return error || !data ? null : { step: data.onboarding_step, createdAt: data.created_at };
+}
 
 /**
  * After a save that failed: delete the uploaded logo unless the organization uses it (the same file
@@ -220,15 +242,11 @@ export async function saveOnboardingBranding(
   }
 
   const supabase = await createClient();
+  const before = await progressOf(supabase, orgId);
   if (upload) {
     // Refused before the upload when the step isn't open yet, so no file is left behind.
-    const { data, error } = await supabase
-      .from("organizations")
-      .select("onboarding_step")
-      .eq("id", orgId)
-      .single();
-    if (error) return fail("unavailable");
-    if (data.onboarding_step === "location")
+    if (!before) return fail("unavailable");
+    if (before.step === "location")
       return fail("conflict", { form: ["onboarding.step.not_ready"] });
 
     const stored = await supabase.storage
@@ -249,6 +267,10 @@ export async function saveOnboardingBranding(
   if (error || !row || !step) {
     if (upload) await discardLogo(supabase, orgId, upload.path);
     return error ? onboardingErrorResult(error) : fail("unknown");
+  }
+
+  if (before?.step === "branding" && step !== "branding") {
+    trackOnboardingStep(funnelMember(member.ctx), "branding", before.createdAt);
   }
 
   if (row.previous_logo_path) {
@@ -276,6 +298,7 @@ export async function completeOnboarding(
   const orgId = member.ctx.org.id;
 
   const supabase = await createClient();
+  const before = await progressOf(supabase, orgId);
   const { data, error } = await supabase.rpc("onboarding_complete", {
     p_org_id: orgId,
     p_package_key: v.packageKey,
@@ -285,6 +308,15 @@ export async function completeOnboarding(
   if (!row) return fail("unknown");
 
   refreshOrgPackage(orgId); // features and limits follow the chosen plan at once
+  if (before?.step === "plan") {
+    trackOnboardingStep(funnelMember(member.ctx), "plan", before.createdAt);
+    trackOnboardingCompleted(funnelMember(member.ctx), {
+      packageKey: row.chosen_package_key,
+      startedAt: before.createdAt,
+      completedAt: row.completed_at,
+      trialEndsAt: row.trial_end,
+    });
+  }
   return ok({
     packageKey: row.chosen_package_key,
     trialEndsAt: row.trial_end,
