@@ -4,7 +4,7 @@ What the marketing site reads without a session: the pricing packages and the de
 (M1-BE-01). Result and code conventions of actions are in [README.md](./README.md); nothing here is
 an action.
 
-> Status: public data is final for M1-BE-01. M1-BE-11 finishes this file.
+> Status: final for M1.
 
 **Permissions:** none. Anyone, signed in or not. No cookie or header is read.
 
