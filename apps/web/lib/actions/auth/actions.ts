@@ -24,6 +24,7 @@ import {
 import {
   authClient,
   authErrorResult,
+  isSignupClosed,
   parseInput,
   protect,
   runAuth,
@@ -106,6 +107,8 @@ export async function signup(
   if (error && ACCOUNT_EXISTS.has(String((error as { code?: unknown }).code))) {
     return ok({ status: "confirmation_sent" as const });
   }
+  // The switch is enforced by Auth's hook, so no user was created. Same answer for every address.
+  if (error && isSignupClosed(error)) return fail("signup_closed");
   if (error) return authErrorResult(error);
   const { user, session } = outcome.value.data;
   // Only a new account: the response and its headers stay the same either way.
