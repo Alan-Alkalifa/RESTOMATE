@@ -36,3 +36,17 @@ export function UnavailableNotice() {
     />
   );
 }
+
+/** The setup state could not be read. Nothing changed; trying again reads it again. */
+export function LoadFailed() {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <ErrorState
+      title={t("onboarding.load.title")}
+      description={t("onboarding.load.description")}
+      retryLabel={t("common.retry")}
+      onRetry={() => router.refresh()}
+    />
+  );
+}
