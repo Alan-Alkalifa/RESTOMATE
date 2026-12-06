@@ -161,3 +161,53 @@ most 200. Nothing else about a location is returned.
 
 **Errors:** `validation`, the access errors (`unauthenticated`, `no_membership`, `org_suspended`,
 `member_deactivated`), `unavailable`.
+
+## Schema: onboarding and branding (M1-BE-12)
+
+Migration `20261205123420_onboarding_schema.sql`. This is the database shape that onboarding
+(M1-BE-02) builds on. It adds no action.
+
+### Columns on `organizations`
+
+| Column                    | Type              | Rules (the database refuses anything else, `23514` unless noted)                                                                                         |
+| ------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onboarding_step`         | text, not null    | The step **still to do**: `location`, `branding`, `plan` or `done`. Default `location`. Null is `23502`.                                                 |
+| `onboarding_completed_at` | timestamptz, null | Set exactly when the step is `done`: write both in the same update.                                                                                      |
+| `logo_path`               | text, null        | Object name in `org-logos`: `<this org's id>/<file>.<png\|jpg\|jpeg\|webp>`. `<file>` is 1 to 100 of `A-Z a-z 0-9 _ -`, starting with a letter or digit. |
+| `brand_primary`           | text, null        | `#RRGGBB`, either case. Null means the default theme.                                                                                                    |
+| `brand_accent`            | text, null        | As `brand_primary`.                                                                                                                                      |
+
+- **Read:** any active member of an active organization, through the existing row policy. Guests get
+  nothing from the table.
+- **Write:** server only (`service_role` has `update` on these columns; clients have none). The
+  calling action checks the permission first: **`settings.branding`** (Owner and Manager by default)
+  for `logo_path`, `brand_primary` and `brand_accent`, the same permission as the bucket.
+- Organizations that existed before this migration are `done`, with `onboarding_completed_at` equal
+  to `created_at`. Every organization inserted after it starts at `location`, including those from
+  `createOrganization`, until something moves it on. The seeded organizations are `done`.
+- The database does not enforce the order of steps: going back is allowed.
+- The step before `location` (name and web address) has no value: the organization does not exist
+  yet. The optional sample-data step (M2) will need a new value in a new migration.
+- Use `logo_path` for the logo. `org_branding.logo_url` (M0) is not written by onboarding.
+
+### Storage bucket `org-logos`
+
+| Property    | Value                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public      | Yes. Anyone who knows the path can read the file and its metadata, signed in or not, whatever their organization: `getPublicUrl(logo_path)`. Put nothing private in it. |
+| Size limit  | 1 MB (1,048,576 bytes), enforced by Storage                                                                                                                             |
+| MIME types  | `image/png`, `image/jpeg`, `image/webp`, enforced by Storage. No SVG.                                                                                                   |
+| Object name | `<org id, lower case>/<file>.<png\|jpg\|jpeg\|webp>`, lower-case extension, no sub-folders (same `<file>` rule as above)                                                |
+
+| Operation through the Storage API with the user's session      | Allowed for                                                    |
+| -------------------------------------------------------------- | -------------------------------------------------------------- |
+| List, upload, replace (upsert), move, copy, delete, signed URL | Active members with `settings.branding`, in their own org folder |
+| Any of the above, signed out                                   | Nobody                                                         |
+
+- A suspended organization or a deactivated member can't list or write. Reads by path keep working.
+- **Upload with the user's session client**, so these rules apply. `service_role` bypasses them: code
+  that uses it must check the permission and build the path from the verified org id.
+- Storage checks the **declared** content type, not the file's bytes. The upload action checks the
+  type and size too, and should check the file's signature.
+- A replaced logo keeps its public URL and may be cached: use a new file name for each upload, then
+  delete the old object (through the Storage API; SQL deletes are refused).

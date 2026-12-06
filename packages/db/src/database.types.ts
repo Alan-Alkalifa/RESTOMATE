@@ -139,14 +139,14 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "created_at": string,"currency": string,"id": string,"name": string,"slug": string,"status": string,"timezone": string,"updated_at": string
+                    "brand_accent": string | null,"brand_primary": string | null,"created_at": string,"currency": string,"id": string,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"onboarding_step": string,"slug": string,"status": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name": string,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "brand_accent"?: string | null,"brand_primary"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"onboarding_step"?: string,"slug": string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "brand_accent"?: string | null,"brand_primary"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"onboarding_step"?: string,"slug"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
