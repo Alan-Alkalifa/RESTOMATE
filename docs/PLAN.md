@@ -854,6 +854,7 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | Deleting a location removes it from invitation lists without an audit row | M2 Plan, with location management |
 | A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then; manual staging checks cover it meanwhile) | M6 production readiness |
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
+| Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
 
 ### `instant = false` opt-outs
