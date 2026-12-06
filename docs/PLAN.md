@@ -834,13 +834,14 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-05 | Backend starts before M1-LD-01 and M1-LD-02 are answered: neither changes the server work (packages are data; seeds use placeholder prices until the project owner answers). M1-FE-00 (two S4 bugs from M0) may run during the Backend step because it touches no backend file. Copy and legal pages (M1-FE-01, M1-FE-03) use only text the project owner supplied, or a marked draft that is `noindex` | ALAN |
 | 2026-12-06 | M1-BE-09 funnel: every funnel event's distinct id is the Supabase user ID (an opaque UUID), with the org ID as the PostHog group once the org exists, so signup joins onboarding and trial. No `identify()` with email or name, no person properties, no email, name, slug or restaurant name in any property. This replaces the task's "org ID or random ID" rule. No PostHog write key in any sandbox: CARLO writes the dashboard steps in the PR, ALAN copies them into `STAGING.md`, and the project owner creates the dashboard | ALAN, from CARLO's question |
 | 2026-12-06 | Project owner answers after the HQ restart. Backlog B1-T04 and B1-T05 (lost in the restart) are deleted. Prices are in IDR; amounts, yearly discount and trial length are still to come (M1-LD-01 stays open). Copy: REYKI writes the marketing copy and the Terms and Privacy text in both languages (M1-FE-01, M1-FE-03). Legal pages stay marked as draft and `noindex` until the project owner approves the text. Vercel stays on Hobby: previews may stop at 100 deployments a day, so batch pushes and don't push only to retrigger CI. The first platform admin insert on staging is done. The manual staging checks passed: the slug-check limit, the invitation-resend limit and real invitation delivery | ALAN, with the project owner |
+| 2026-12-06 | The project owner approved REYKI's Terms and Privacy text (#111, M1-FE-03). The pages keep `LEGAL_DRAFT` on (draft notice, `noindex`, not in the sitemap) until the four placeholders (legal entity, address, contact email, governing law and court) are filled, so no page goes public with "to be confirmed" in it | ALAN, with the project owner |
 
 ### Open
 
 | Decision | Settle in |
 |---|---|
 | Plan prices in IDR (amounts), yearly discount and trial length. Seeds keep placeholder prices until then | M1-LD-01, final in M6-LD-01 |
-| Approval of REYKI's Terms and Privacy text (project owner) | Before public launch (M6) |
+| Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M1 Close for the four facts; the rest before public launch (M6) |
 | POS printers and cash drawers | M3-LD-02 |
 | Tipping at launch | M3-LD-02 |
 | Configurable or fixed KDS thresholds | M3-LD-03 |
