@@ -334,5 +334,6 @@
   "storefront.suspended.title": "Sementara tidak tersedia",
   "storefront.suspended.description": "Restoran ini sedang tidak menerima pesanan di sini. Silakan coba lagi nanti.",
   "storefront.notfound.title": "Restoran ini tidak ditemukan",
-  "storefront.notfound.description": "Periksa alamatnya lalu coba lagi."
+  "storefront.notfound.description": "Periksa alamatnya lalu coba lagi.",
+  "error.signup_closed": "Pendaftaran sedang ditutup. Silakan coba lagi nanti."
 }

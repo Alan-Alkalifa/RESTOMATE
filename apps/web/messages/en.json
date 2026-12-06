@@ -334,5 +334,6 @@
   "storefront.suspended.title": "Temporarily unavailable",
   "storefront.suspended.description": "This restaurant isn't taking orders here right now. Please try again later.",
   "storefront.notfound.title": "We couldn't find this restaurant",
-  "storefront.notfound.description": "Check the address and try again."
+  "storefront.notfound.description": "Check the address and try again.",
+  "error.signup_closed": "Signups are closed right now. Please try again later."
 }

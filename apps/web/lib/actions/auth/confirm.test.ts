@@ -6,7 +6,7 @@ let result: () => unknown = () => ({ data: {}, error: null });
 const verifyOtp = vi.fn(async () => result());
 vi.mock("../../supabase/server", () => ({ createClient: async () => ({ auth: { verifyOtp } }) }));
 
-import { GET } from "../../../app/auth/confirm/route";
+import { GET } from "../../../app/(app)/auth/confirm/route";
 
 const ORIGIN = "https://app.restomate.app";
 const get = (query: string) => GET(new NextRequest(`${ORIGIN}/auth/confirm?${query}`));
