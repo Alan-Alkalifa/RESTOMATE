@@ -10,10 +10,12 @@ import {
   refreshMemberAccess,
   requirePermission,
 } from "../../auth";
+import { updateTag } from "next/cache";
 import { protectInvitationPreview, protectInvitationSend } from "../../arcjet/invitation";
 import { createAdminClient } from "../../supabase/admin";
 import { createClient } from "../../supabase/server";
 import { createStatelessAuthClient } from "../../supabase/stateless";
+import { setupProgressTag } from "../onboarding/setup-progress-keys";
 import { sendInvitationEmail } from "./email";
 import { staffErrorResult } from "./errors";
 import {
@@ -70,6 +72,7 @@ export async function acceptInvitation(
   if (!row) return fail("unknown");
 
   refreshMemberAccess(row.joined_org_id, user.id);
+  updateTag(setupProgressTag(row.joined_org_id));
   return ok({ orgId: row.joined_org_id, slug: row.joined_org_slug });
 }
 
@@ -194,6 +197,7 @@ export async function inviteStaff(input: unknown): Promise<ActionResult<EmailOut
   });
   if (error) return staffErrorResult(error);
   if (!invitationId) return fail("unknown");
+  updateTag(setupProgressTag(manager.ctx.org.id));
 
   const emailSent = await emailInvitation({
     invitationId,
@@ -236,6 +240,7 @@ export async function resendInvitation(input: unknown): Promise<ActionResult<Ema
   });
   if (error) return staffErrorResult(error);
   if (!newId) return fail("unknown");
+  updateTag(setupProgressTag(manager.ctx.org.id));
 
   const emailSent = await emailInvitation({
     invitationId: newId,
@@ -266,6 +271,7 @@ export async function revokeInvitation(input: unknown): Promise<ActionResult> {
     p_invitation_id: invitationId,
   });
   if (error) return staffErrorResult(error);
+  updateTag(setupProgressTag(manager.ctx.org.id));
   return ok();
 }
 
