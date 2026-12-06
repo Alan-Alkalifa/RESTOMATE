@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -6,6 +6,16 @@ import { DATA_DEADLINE_MS, SUPABASE_DEADLINE_MS, createDeadlineGuard } from "./f
 
 const AUTH = "https://abcdefgh.supabase.co/auth/v1/token?grant_type=refresh_token";
 const DATA = "https://abcdefgh.supabase.co/rest/v1/orders?select=id";
+
+// The admin client is loaded once, with real timers: a first import can be slow on a busy machine.
+let createAdminClient: typeof import("./admin").createAdminClient;
+beforeAll(async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key-not-real");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-not-real");
+  ({ createAdminClient } = await import("./admin"));
+  vi.unstubAllEnvs();
+}, 120_000);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -174,7 +184,6 @@ describe("the admin client gets the same split", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key-not-real");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key-not-real");
-    const { createAdminClient } = await import("./admin");
     return createAdminClient();
   }
   const rows = () =>

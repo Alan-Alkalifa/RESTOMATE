@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   eventsIn,
@@ -23,6 +23,13 @@ const settle = async () => {
   return Promise.all(sent);
 };
 
+// Load the heavy modules once, outside any test's own time limit: their first load is slow on a
+// busy machine, and each test would otherwise pay it. (Later loads reuse the loaded packages.)
+beforeAll(async () => {
+  await import("./server");
+  await import("../../instrumentation");
+}, 120_000);
+
 beforeEach(() => {
   vi.resetModules();
   stubEnv();
@@ -40,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   Reflect.deleteProperty(globalThis, REQUEST_CONTEXT);
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -196,19 +204,32 @@ describe("the server never throws or blocks", () => {
           init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
         }),
     );
+    // Load first, with real timers: a first import can be slow on a busy machine.
     const { onRequestError } = await import("../../instrumentation");
+    await import("./server");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-    const started = performance.now();
+    // It returns without any time passing: the send is not waited for.
     await onRequestError(
       seededError(),
       { path: "/", method: "GET", headers: {} },
       { routerKind: "App Router", routePath: "/", routeType: "route", revalidateReason: undefined },
     );
-    expect(performance.now() - started).toBeLessThan(1000);
 
-    await settle();
-    expect(performance.now() - started).toBeLessThan(5000);
-  }, 10_000);
+    // The send is still open one tick before its 2 s limit, and over at the limit.
+    let over = false;
+    // Let the send start (real microtasks and I/O ticks, not time) until its 2 s limit is armed.
+    for (let i = 0; i < 1000 && vi.getTimerCount() === 0; i++) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    const finished = settle().then(() => (over = true));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(over).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await finished;
+    expect(over).toBe(true);
+  });
 
   it("works with no request context at all", async () => {
     Reflect.deleteProperty(globalThis, REQUEST_CONTEXT);
