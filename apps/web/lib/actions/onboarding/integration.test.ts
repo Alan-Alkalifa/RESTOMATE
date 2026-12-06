@@ -22,6 +22,12 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+const funnel = vi.hoisted(() => ({
+  trackOnboardingStep: vi.fn(),
+  trackOnboardingCompleted: vi.fn(),
+}));
+vi.mock("../../analytics/funnel", () => funnel);
+
 import { createOrganization } from "../organization/actions";
 import {
   completeOnboarding,
@@ -133,6 +139,12 @@ describe.skipIf(!enabled)("onboarding, end to end (local stack)", () => {
       expect(done).toMatchObject({ ok: true });
       expect(await completeOnboarding({ orgId })).toEqual(done);
       expect(await state()).toMatchObject({ step: "done" });
+
+      // One funnel event per step and one completion, however often each was submitted.
+      expect(funnel.trackOnboardingStep.mock.calls.map(([who, step]) => [who, step])).toEqual(
+        ["location", "branding", "plan"].map((step) => [{ userId, orgId }, step]),
+      );
+      expect(funnel.trackOnboardingCompleted).toHaveBeenCalledTimes(1);
     },
   );
 });

@@ -1,4 +1,4 @@
-import { EVENTS } from "./events";
+import { EVENTS, type PropertyRule } from "./events";
 import { cleanDigest, cleanExceptionList } from "./exception";
 import { cleanReferrer, cleanRoute, cleanUrl } from "./url";
 
@@ -26,10 +26,14 @@ export function cleanProperties(event: string, input: Properties): Properties | 
   };
 
   if (own(EVENTS, event)) {
-    const spec: Record<string, readonly string[]> = EVENTS[event as keyof typeof EVENTS];
-    for (const [key, allowed] of Object.entries(spec)) {
+    const spec: Record<string, PropertyRule> = EVENTS[event as keyof typeof EVENTS];
+    for (const [key, rule] of Object.entries(spec)) {
       const value = input[key];
-      if (typeof value === "string" && allowed.includes(value)) output[key] = value;
+      const allowed =
+        typeof rule === "function"
+          ? rule(value)
+          : typeof value === "string" && rule.includes(value);
+      if (allowed) output[key] = value;
     }
   } else if (event === "$identify") {
     if (isUuid(input.$anon_distinct_id)) output.$anon_distinct_id = input.$anon_distinct_id;
