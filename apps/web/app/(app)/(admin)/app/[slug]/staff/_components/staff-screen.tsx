@@ -1,11 +1,11 @@
 "use client";
 
+import { NO_UPGRADE, UpgradeNotice, type UpgradeAccess } from "@/components/shell/upgrade";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Table, TBody, TD, THead, TH, TR } from "@/components/ui/table";
@@ -38,6 +38,8 @@ export type StaffScreenProps = {
   /** `null` = unlimited. */
   maxStaff: number | null;
   timeZone: string;
+  /** Where to send someone who needs more seats. */
+  upgrade?: UpgradeAccess;
 };
 
 export function StaffScreen(props: StaffScreenProps) {
@@ -60,6 +62,7 @@ function StaffContent({
   locations,
   maxStaff,
   timeZone,
+  upgrade = NO_UPGRADE,
 }: StaffScreenProps) {
   const { t, date, number } = useI18n();
   const router = useRouter();
@@ -308,9 +311,7 @@ function StaffContent({
       </header>
 
       {maxStaff !== null && used >= maxStaff && (
-        <Card role="status" className="border-warning-700/30 bg-warning-50">
-          <p className="text-body text-warning-700">{t("staff.plan_limit.staff")}</p>
-        </Card>
+        <UpgradeNotice limit="staff" max={maxStaff} access={upgrade} />
       )}
 
       <Tabs
