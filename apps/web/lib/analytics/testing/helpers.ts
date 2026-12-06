@@ -121,3 +121,21 @@ export function eventsIn(sent: Sent[]): SentEvent[] {
     return Array.isArray(parsed) ? parsed : (parsed.batch ?? parsed.data ?? [parsed]);
   });
 }
+
+/**
+ * Lets pending async work run (real turns, not time) until something has armed a fake timer, such
+ * as the SDK's batch timer after its lazy load. Needs `setImmediate` left real by `useFakeTimers`.
+ */
+export async function untilTimerArmed(vi: { getTimerCount(): number }): Promise<void> {
+  for (let turn = 0; turn < 2000 && vi.getTimerCount() === 0; turn++) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
+/**
+ * The shared test setup imports Testing Library in every `afterEach` of a DOM test (10 s hook
+ * limit). Load it once up front, outside any test, so that import is instant later.
+ */
+export async function warmTestingLibrary(): Promise<void> {
+  await import("@testing-library/react");
+}
