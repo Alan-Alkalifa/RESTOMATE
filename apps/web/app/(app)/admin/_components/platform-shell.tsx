@@ -21,6 +21,7 @@ export function PlatformShell({
 }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const onPackages = pathname === "/admin/packages" || pathname.startsWith("/admin/packages/");
   const onTenants = pathname === "/admin/tenants" || pathname.startsWith("/admin/tenants/");
   const link =
     "flex min-h-11 items-center rounded-md px-3 text-body-sm font-medium text-on-secondary";
@@ -47,6 +48,13 @@ export function PlatformShell({
             className={`${link} ${onTenants ? "bg-dominant-800" : "hover:bg-dominant-800"}`}
           >
             {t("platform.nav.tenants")}
+          </Link>
+          <Link
+            href="/admin/packages"
+            aria-current={onPackages ? "page" : undefined}
+            className={`${link} ${onPackages ? "bg-dominant-800" : "hover:bg-dominant-800"}`}
+          >
+            {t("platform.nav.packages")}
           </Link>
         </nav>
       </aside>
