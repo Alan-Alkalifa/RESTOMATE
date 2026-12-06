@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    // The app has several root layouts and no top-level one, so unmatched addresses need this (app/global-not-found.tsx).
+    globalNotFound: true,
     // Applies to every Server Action (default 1mb). A 1 MB logo plus the multipart overhead has to
     // fit (M1-BE-02); the action itself still refuses a logo over 1 MB.
     serverActions: { bodySizeLimit: "2mb" },

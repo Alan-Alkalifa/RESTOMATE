@@ -6,11 +6,11 @@ import {
   RESET_PASSWORD_PATH,
   isAuthOutage,
   safeNextPath,
-} from "../../../lib/auth";
-import { confirmQuerySchema } from "../../../lib/actions/auth/schemas";
-import { runAuth } from "../../../lib/actions/auth/shared";
-import { createDeadlineGuard } from "../../../lib/supabase/fetch";
-import { createClient } from "../../../lib/supabase/server";
+} from "../../../../lib/auth";
+import { confirmQuerySchema } from "../../../../lib/actions/auth/schemas";
+import { runAuth } from "../../../../lib/actions/auth/shared";
+import { createDeadlineGuard } from "../../../../lib/supabase/fetch";
+import { createClient } from "../../../../lib/supabase/server";
 
 /**
  * Email confirmation and password recovery links (M0-BE-20). The email carries `token_hash` and

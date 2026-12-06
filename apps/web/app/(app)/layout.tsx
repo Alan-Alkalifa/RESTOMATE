@@ -5,7 +5,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/motion/provider";
 import { LocaleRoot } from "@/components/i18n/locale-root";
 import { getTranslate } from "@/components/i18n/server";
-import "./globals.css";
+import "../globals.css";
 
 // Self-hosted at build time by next/font (no request to Google at runtime). Latin covers both
 // English and Bahasa Indonesia. `--font-sans` in globals.css reads this variable.
