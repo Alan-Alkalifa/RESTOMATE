@@ -74,7 +74,11 @@ describe("roles screen", () => {
     expect(
       (screen.getByRole("button", { name: "Create role" }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(screen.getByText(messages.en["roles.screen.locked.title"])).toBeTruthy();
+    expect(screen.getByText("Your plan doesn't include custom roles")).toBeTruthy();
+    // The disabled button says why, to a screen reader too.
+    expect(
+      screen.getByRole("button", { name: "Create role" }).getAttribute("aria-describedby"),
+    ).toBe("roles-locked");
     const row = screen.getByText("Supervisor").closest("tr")!;
     expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
     expect(

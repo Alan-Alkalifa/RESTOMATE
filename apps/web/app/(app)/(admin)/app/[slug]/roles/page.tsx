@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { getLocale } from "@/components/i18n/server";
 import { NoAccess } from "@/components/shell/notices";
+import { getUpgradeAccess } from "@/components/shell/upgrade-access";
 import { listMembers } from "@/lib/actions/staff/actions";
 import { getOrgContext } from "@/lib/auth";
 import { RolesLoading, RolesUnavailable } from "./_components/states";
@@ -34,6 +36,7 @@ async function Roles({ params }: { params: Promise<{ slug: string }> }) {
       roles={roles}
       held={[...ctx.permissions]}
       canCustomize={ctx.package?.features.custom_roles === true}
+      upgrade={getUpgradeAccess(ctx.permissions.has("billing.manage"), await getLocale())}
     />
   );
 }

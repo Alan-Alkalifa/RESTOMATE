@@ -1,12 +1,12 @@
 "use client";
 
+import { NO_UPGRADE, UpgradeCard, type UpgradeAccess } from "@/components/shell/upgrade";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Table, TBody, TD, THead, TH, TR } from "@/components/ui/table";
 import { ToastProvider, useToast } from "@/components/ui/toast";
@@ -23,6 +23,8 @@ export type RolesScreenProps = {
   held: string[];
   /** The package includes custom roles. Without it create and edit are locked; delete stays. */
   canCustomize: boolean;
+  /** Where to send someone who wants the feature. */
+  upgrade?: UpgradeAccess;
 };
 
 export function RolesScreen(props: RolesScreenProps) {
@@ -40,7 +42,14 @@ type Dialog =
   | { mode: "delete"; role: RoleView }
   | null;
 
-function RolesContent({ orgId, slug, roles, held, canCustomize }: RolesScreenProps) {
+function RolesContent({
+  orgId,
+  slug,
+  roles,
+  held,
+  canCustomize,
+  upgrade = NO_UPGRADE,
+}: RolesScreenProps) {
   const { t, number } = useI18n();
   const router = useRouter();
   const toast = useToast();
@@ -71,17 +80,19 @@ function RolesContent({ orgId, slug, roles, held, canCustomize }: RolesScreenPro
           <h1 className="text-h1 text-text">{t("roles.screen.title")}</h1>
           <p className="text-body text-text-secondary">{t("roles.screen.subtitle")}</p>
         </div>
-        <Button disabled={!canCustomize} onClick={() => setDialog({ mode: "create" })}>
+        <Button
+          disabled={!canCustomize}
+          aria-describedby={canCustomize ? undefined : "roles-locked"}
+          onClick={() => setDialog({ mode: "create" })}
+        >
           {t("roles.screen.create")}
         </Button>
       </header>
 
       {!canCustomize && (
-        <Card role="status" className="flex flex-col gap-2 bg-primary-soft">
-          <h2 className="text-h3 text-text">{t("roles.screen.locked.title")}</h2>
-          <p className="text-body text-text-secondary">{t("roles.feature_unavailable")}</p>
+        <UpgradeCard feature="custom_roles" access={upgrade} id="roles-locked">
           <p className="text-body-sm text-text-secondary">{t("roles.screen.locked.description")}</p>
-        </Card>
+        </UpgradeCard>
       )}
 
       {
