@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { pathFor, type MarketingPage } from "../_lib/paths";
 import { MarketingLanguageSwitch } from "./language-switch";
 
-const NAV: MarketingPage[] = ["home", "features", "demo"];
+const NAV: MarketingPage[] = ["home", "features", "pricing", "demo"];
 
 export function MarketingHeader({ page }: { page: MarketingPage }) {
   const { t, locale } = useI18n();
