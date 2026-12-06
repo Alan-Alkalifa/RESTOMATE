@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,5 +127,34 @@ describe("forgot and reset", () => {
     expect(await screen.findByText(messages.en["auth.password.mismatch"])).toBeTruthy();
     expect((screen.getByLabelText(/^new password/i) as HTMLInputElement).value).toBe("longenough1");
     expect(actions.resetPassword).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * BUG-009: before the page's scripts run, a click on the submit button is a native form submit. A
+ * form without a method is a GET, which puts every field in the address bar, the history, the
+ * Referer header and the request logs. Every auth form must be a POST, so a native submit never does.
+ */
+describe("a native submit never puts field values in the URL", () => {
+  const forms: [string, () => ReturnType<typeof wrap>][] = [
+    ["login", () => wrap(<LoginForm />)],
+    ["signup", () => wrap(<SignupForm />)],
+    ["forgot password", () => wrap(<ForgotForm />)],
+    ["reset password", () => wrap(<ResetForm />)],
+  ];
+
+  it.each(forms)("%s form is method=post", (_name, show) => {
+    const { container } = show();
+    const form = container.querySelector("form");
+    expect(form).not.toBeNull();
+    expect(form?.getAttribute("method")?.toLowerCase()).toBe("post");
+    // No action either: the form never points anywhere with the values attached.
+    expect(form?.hasAttribute("action")).toBe(false);
+  });
+
+  it.each(forms)("%s form is still handled by script once it has loaded", (_name, show) => {
+    const { container } = show();
+    // `fireEvent` returns false when the handler called `preventDefault`: no native submit follows.
+    expect(fireEvent.submit(container.querySelector("form")!)).toBe(false);
   });
 });

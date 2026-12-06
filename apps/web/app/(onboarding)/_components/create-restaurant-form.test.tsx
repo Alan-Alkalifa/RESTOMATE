@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/components/i18n/provider";
@@ -110,5 +110,16 @@ describe("create restaurant", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
     expect(await screen.findByText(messages.en["org.bps.invalid"])).toBeTruthy();
     expect(actions.createOrganization).not.toHaveBeenCalled();
+  });
+});
+
+describe("a native submit never puts field values in the URL (BUG-009)", () => {
+  it("is method=post, has no action, and is still handled by script once loaded", () => {
+    const { container } = show();
+    const form = container.querySelector("form");
+    expect(form?.getAttribute("method")?.toLowerCase()).toBe("post");
+    expect(form?.hasAttribute("action")).toBe(false);
+    // `fireEvent` returns false when the handler called `preventDefault`: no native submit follows.
+    expect(fireEvent.submit(form!)).toBe(false);
   });
 });
