@@ -41,6 +41,75 @@ async function sample(
   return sampler;
 }
 
+/**
+ * Samples until the element has settled instead of for a fixed time, so a slow runner cannot cut the
+ * window short. Every inline style write Motion makes is recorded as it happens (MutationObserver), on top
+ * of a per-frame read, so the values seen do not depend on how many frames this sampler itself got.
+ * "Settled" is 15 frames in a row with the same transform and opacity after the element appeared; the
+ * `maxMs` limit only ends a run that never settles.
+ */
+async function sampleUntilSettled(
+  page: Page,
+  selector: string,
+  maxMs: number,
+  trigger: () => Promise<void>,
+): Promise<Sample[]> {
+  const sampler = page.evaluate(
+    ([sel, limit]) =>
+      new Promise<Sample[]>((resolve) => {
+        const out: Sample[] = [];
+        const ids = new Map<Element, number>();
+        const idOf = (el: Element) => {
+          if (!ids.has(el)) ids.set(el, ids.size);
+          return ids.get(el)!;
+        };
+        const record = (el: Element, key: string) => {
+          const style = getComputedStyle(el);
+          out.push({ key, transform: style.transform, opacity: style.opacity });
+        };
+        const observer = new MutationObserver((records) => {
+          for (const r of records) {
+            const el = r.target as Element;
+            if (el.matches(sel) || el.closest(sel) || el.querySelector(sel))
+              record(el, `w${idOf(el)}`);
+          }
+        });
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["style"],
+          subtree: true,
+        });
+        const start = performance.now();
+        let last = "";
+        let still = 0;
+        const finish = () => {
+          observer.disconnect();
+          resolve(out);
+        };
+        const tick = () => {
+          const el = document.querySelector(sel);
+          if (el) {
+            let node: Element | null = el;
+            let state = "";
+            for (let depth = 0; node && depth < 3; depth += 1, node = node.parentElement) {
+              const style = getComputedStyle(node);
+              state += `${style.transform}|${style.opacity};`;
+              out.push({ key: `f${depth}`, transform: style.transform, opacity: style.opacity });
+            }
+            still = state === last ? still + 1 : 0;
+            last = state;
+          }
+          if (still >= 15 || performance.now() - start > limit) finish();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    [selector, maxMs] as const,
+  );
+  await trigger();
+  return sampler;
+}
+
 /** For a failure message: which elements changed transform, and a few of the values. */
 function movingDetail(samples: Sample[]): string {
   const seen = new Map<string, Set<string>>();
@@ -124,8 +193,27 @@ test.describe("reduced motion off (control)", () => {
     await page.goto("/dev");
     const button = page.getByRole("button", { name: "Open modal" });
     await expect(button).toBeVisible({ timeout: 60_000 });
-    const samples = await sample(page, 'dialog, [role="dialog"]', 700, () => button.click());
-    expect(moves(samples), "the control saw no movement, so the check cannot tell").toBe(true);
+    // The animation lasts about 200 ms, so one starved runner can hide it from a run. Opening the modal
+    // again is the same check on a fresh animation: it passes as soon as one run sees the movement, and
+    // fails only if none of them does.
+    // Only the open dialog: the page also holds the sheet's closed <dialog>, which never animates and
+    // would make the sampler think everything had settled before the modal started.
+    const open = "dialog[open]";
+    const dialog = page.locator(open);
+    let saw = false;
+    let last: Sample[] = [];
+    for (let attempt = 1; attempt <= 5 && !saw; attempt += 1) {
+      last = await sampleUntilSettled(page, open, 5_000, () => button.click());
+      saw = moves(last);
+      if (!saw) {
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden({ timeout: 10_000 });
+      }
+    }
+    expect(
+      saw,
+      `the control saw no movement in 5 openings, so the check cannot tell: ${movingDetail(last)}`,
+    ).toBe(true);
   });
 
   test("the marketing page smooth-scrolls when motion is allowed", async ({ page }) => {
