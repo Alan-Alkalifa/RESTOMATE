@@ -72,6 +72,27 @@ export async function createOrganizationAs(
     }),
   });
   await json(res, "create organization");
+  // create_organization leaves the restaurant on the first setup step, and an owner with unfinished
+  // setup is sent to the wizard. Journeys that are not about the wizard start from a finished one.
+  await markOnboardingDone(token, slug);
+}
+
+async function markOnboardingDone(token: string, slug: string): Promise<void> {
+  const res = await fetch(`${url()}/rest/v1/organizations?slug=eq.${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    headers: {
+      apikey: anon(),
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify({
+      onboarding_step: "done",
+      onboarding_completed_at: new Date().toISOString(),
+    }),
+  });
+  const rows = (await res.json()) as unknown[];
+  if (!res.ok || rows.length !== 1) throw new Error(`finish onboarding failed: ${res.status}`);
 }
 
 /**
