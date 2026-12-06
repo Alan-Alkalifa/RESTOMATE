@@ -3,16 +3,17 @@
 What the backend promises the frontend. One file per module, written for the frontend step (a
 screen can be built from these files without reading the server code).
 
-| Module                                                         | File                                 | Task               |
-| -------------------------------------------------------------- | ------------------------------------ | ------------------ |
-| Auth: actions, routes, email links, the access layer pages use | [auth.md](./auth.md)                 | M0-BE-20, M0-BE-15 |
-| Organization: check a slug, create a restaurant                | [organization.md](./organization.md) | M0-BE-21           |
-| Staff: invitations, members                                    | [staff.md](./staff.md)               | M0-BE-22, M0-BE-30 |
-| Roles: custom roles                                            | [roles.md](./roles.md)               | M0-BE-23           |
-| Onboarding: restaurant, location, branding, plan, setup list   | [onboarding.md](./onboarding.md)     | M1-BE-02, M1-BE-03 |
-| Locations: first and further locations                         | [locations.md](./locations.md)       | M1-BE-13           |
-| Public data: pricing packages, demo link                       | [public.md](./public.md)             | M1-BE-01           |
-| Platform admin: tenants, packages, platform settings (ADIT)    | [platform.md](./platform.md)         | M1-BE-04 to 07     |
+| Module                                                         | File                                 | Task                |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------- |
+| Auth: actions, routes, email links, the access layer pages use | [auth.md](./auth.md)                 | M0-BE-20, M0-BE-15  |
+| Organization: check a slug, create a restaurant                | [organization.md](./organization.md) | M0-BE-21            |
+| Staff: invitations, members                                    | [staff.md](./staff.md)               | M0-BE-22, M0-BE-30  |
+| Roles: custom roles                                            | [roles.md](./roles.md)               | M0-BE-23            |
+| Onboarding: restaurant, location, branding, plan, setup list   | [onboarding.md](./onboarding.md)     | M1-BE-02, M1-BE-03  |
+| Locations: first and further locations                         | [locations.md](./locations.md)       | M1-BE-13            |
+| Public data: pricing packages, demo link                       | [public.md](./public.md)             | M1-BE-01            |
+| Platform admin: tenants, packages, platform settings (ADIT)    | [platform.md](./platform.md)         | M1-BE-04 to 07      |
+| Platform admin: tenant list and detail (ADIT)                  | [tenants.md](./tenants.md)           | M1-BE-04, M1-BE-04b |
 
 Names only: no secret or environment value is written in these files.
 
