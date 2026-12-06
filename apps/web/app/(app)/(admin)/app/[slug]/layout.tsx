@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/shell/admin-shell";
 import { visibleNav } from "@/components/shell/nav";
 import { OrgNotice, ShellLoading, Unavailable } from "@/components/shell/notices";
 import { signOut } from "@/lib/actions/auth/actions";
+import { getOnboardingState } from "@/lib/actions/onboarding/actions";
 import { listLocations } from "@/lib/actions/organization/actions";
 import { getOrgContext, loginUrl } from "@/lib/auth";
 
@@ -41,6 +42,11 @@ async function ShellFor({
     }
   }
   const { ctx } = result;
+  // Setup that was left unfinished is picked up where it stopped, by whoever can finish it.
+  if (ctx.permissions.has("billing.manage")) {
+    const setup = await getOnboardingState({ orgId: ctx.org.id });
+    if (setup.ok && setup.data.step !== "done") redirect(`/onboarding/${encodeURIComponent(slug)}`);
+  }
   const locations = await listLocations({ orgId: ctx.org.id });
   return (
     <AdminShell
