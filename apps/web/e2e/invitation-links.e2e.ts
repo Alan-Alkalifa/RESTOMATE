@@ -6,17 +6,15 @@ import {
   insertExpiredInvitation,
   inviteCashierWithToken,
   revokeInvitationAs,
-  TEST_PASSWORD,
   unique,
 } from "./support/users";
+import { submitLogin } from "./support/login";
 
 const token = () => randomBytes(32).toString("base64url");
 
-async function login(page: Page, email: string) {
+async function login(page: Page, email: string, step: string) {
   await page.goto("/login");
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(TEST_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await submitLogin(page, email, /\/(app|create-restaurant)/, step);
 }
 
 test("an invitation opened with the wrong account says so, never shows the invited address, and comes back after sign-in", async ({
@@ -36,8 +34,7 @@ test("an invitation opened with the wrong account says so, never shows the invit
   const link = `/invite/accept?token=${secret}`;
 
   // Signed in as someone else: Accept, then the mismatch panel.
-  await login(page, stranger);
-  await page.waitForURL(/\/(app|create-restaurant)/);
+  await login(page, stranger, "sign in as the stranger");
   await page.goto(link);
   await expect(page.getByRole("heading", { name: /Join QA Invite Org/ })).toBeVisible({
     timeout: 60_000,
@@ -54,10 +51,7 @@ test("an invitation opened with the wrong account says so, never shows the invit
   await page.getByRole("button", { name: "Sign out and use the invited address" }).click();
   await page.waitForURL(/\/login/, { timeout: 30_000 });
   expect(decodeURIComponent(page.url())).toContain(`/invite/accept?token=${secret}`);
-  await page.locator('input[name="email"]').fill(invited);
-  await page.locator('input[name="password"]').fill(TEST_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.waitForURL(/\/invite\/accept/, { timeout: 60_000 });
+  await submitLogin(page, invited, /\/invite\/accept/, "sign in as the invited address");
   await page.getByRole("button", { name: "Accept invitation" }).click({ timeout: 60_000 });
   await page.waitForURL(new RegExp(`/app/${slug}`), { timeout: 90_000 });
 });

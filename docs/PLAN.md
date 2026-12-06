@@ -15,7 +15,7 @@ Last updated: 2026-11-22. **The project restarts from zero: nothing below is don
 | Phase | State | Active step | QA verdict | Closed on |
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
-| M1 Signup and super admin | Active | 2. Backend (ADIT, CARLO); M1-LD-01 and M1-LD-02 wait on the project owner | — | — |
+| M1 Signup and super admin | Active | 3. Frontend (REYKI); backend handed off 2026-12-06; M1-LD-01 amounts wait on the project owner | — | — |
 | M2 Venue and menu | Not started | — | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
@@ -260,7 +260,7 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 ### 5.1 Plan — ALAN
 
 - [ ] **M1-LD-01 Commercials.** Get placeholder or final IDR prices, yearly discount and trial length from the project owner. *Done when:* recorded in §14.
-- [ ] **M1-LD-02 Copy.** Get marketing copy and approved Terms and Privacy text in both languages. *Done when:* REYKI needs no invented text.
+- [x] **M1-LD-02 Copy.** Get marketing copy and approved Terms and Privacy text in both languages. *Done when:* REYKI needs no invented text. (2026-12-06: the project owner asked REYKI to write it; see §14.)
 - [x] **M1-LD-03 Board.** *Done when:* every M1 task is on the board with one owner. (HQ board `MSA`, 2026-12-05.)
 
 ### 5.2 Backend — ADIT and CARLO
@@ -832,12 +832,17 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-11-24 | M0 closed. Staging: the project owner signed up, created a restaurant and logged in on staging, and the live login limit refused the 6th wrong password ("Too many tries…"), so the manual login check passed. The first platform admin is approved for the project owner's own account; the insert (STAGING.md) runs once that account has signed up on staging, and it isn't recorded here by address. Still pending owner checks: the slug-check and invitation-resend limits and real invitation delivery. M1 is active, starting with the Plan step | ALAN, with the project owner |
 | 2026-12-05 | M1 Plan. Board `MSA`. Order: ADIT 12, 13, B1-T03 (foreign-key indexes), 04, 05, 06, 07, 08, 10; CARLO 01, 02, 03, 09, 14, 11; REYKI FE-00 to FE-09; DAVIN QA-01 to QA-04. Added: M1-BE-12 and M1-BE-13 (ADIT), because onboarding changes `organizations` (an M0 table) and its location step needs a `locations` table, which is ADIT's module and moves forward from M2-BE-01. M1-BE-14 (CARLO) enforces the signup switch in CARLO's signup action, and ADIT's Auth hook (M1-BE-08) refuses direct `/signup` calls, while invited staff can still sign up. Onboarding's optional quick start (sample menu and tables) waits for M2. Logos: PNG, JPEG and WebP up to 1 MB, no SVG. `docs/contracts/README.md` is CARLO's this phase (M1-BE-11 indexes both developers' contracts) | ALAN |
 | 2026-12-05 | Backend starts before M1-LD-01 and M1-LD-02 are answered: neither changes the server work (packages are data; seeds use placeholder prices until the project owner answers). M1-FE-00 (two S4 bugs from M0) may run during the Backend step because it touches no backend file. Copy and legal pages (M1-FE-01, M1-FE-03) use only text the project owner supplied, or a marked draft that is `noindex` | ALAN |
+| 2026-12-06 | M1-BE-09 funnel: every funnel event's distinct id is the Supabase user ID (an opaque UUID), with the org ID as the PostHog group once the org exists, so signup joins onboarding and trial. No `identify()` with email or name, no person properties, no email, name, slug or restaurant name in any property. This replaces the task's "org ID or random ID" rule. No PostHog write key in any sandbox: CARLO writes the dashboard steps in the PR, ALAN copies them into `STAGING.md`, and the project owner creates the dashboard | ALAN, from CARLO's question |
+| 2026-12-06 | Project owner answers after the HQ restart. Backlog B1-T04 and B1-T05 (lost in the restart) are deleted. Prices are in IDR; amounts, yearly discount and trial length are still to come (M1-LD-01 stays open). Copy: REYKI writes the marketing copy and the Terms and Privacy text in both languages (M1-FE-01, M1-FE-03). Legal pages stay marked as draft and `noindex` until the project owner approves the text. Vercel stays on Hobby: previews may stop at 100 deployments a day, so batch pushes and don't push only to retrigger CI. The first platform admin insert on staging is done. The manual staging checks passed: the slug-check limit, the invitation-resend limit and real invitation delivery | ALAN, with the project owner |
+| 2026-12-06 | The project owner approved REYKI's Terms and Privacy text (#111, M1-FE-03). The pages keep `LEGAL_DRAFT` on (draft notice, `noindex`, not in the sitemap) until the four placeholders (legal entity, address, contact email, governing law and court) are filled, so no page goes public with "to be confirmed" in it | ALAN, with the project owner |
+| 2026-12-06 | BUG-009 rated S2 (DAVIN filed S3): before hydration, a native submit of the login, signup, forgot-password, reset-password and create-restaurant forms was a GET, so typed values (passwords included) went into the URL, history, Referer and request logs, and were reflected in the page payload. M1's Frontend step paused for the hotfix B1-T13 (#122, `method="post"` on each form), verified by DAVIN locally on the exact commit (preview behind Vercel Authentication), merged 2026-12-06, step resumed. The project owner was asked to check staging logs for `password=`. Making the forms work before hydration is B1-T12 (M2) | ALAN, from DAVIN's finding |
 
 ### Open
 
 | Decision | Settle in |
 |---|---|
-| Plan pricing and yearly discount | M1-LD-01, final in M6-LD-01 |
+| Plan prices in IDR (amounts), yearly discount and trial length. Seeds keep placeholder prices until then | M1-LD-01, final in M6-LD-01 |
+| Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M1 Close for the four facts; the rest before public launch (M6) |
 | POS printers and cash drawers | M3-LD-02 |
 | Tipping at launch | M3-LD-02 |
 | Configurable or fixed KDS thresholds | M3-LD-03 |
@@ -849,11 +854,10 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | Consent for analytics (legal, project owner) | Before public launch |
 | `all_locations` invitations copy today's locations at accept time, so later locations don't reach that member (likely an `all_locations` flag on `organization_members`) | M2 Plan, before locations can be created in the app |
 | Deleting a location removes it from invitation lists without an audit row | M2 Plan, with location management |
-| Vercel plan: Hobby caps deployments at 100 a day, which stopped previews during M0 QA and Close (project owner) | Before M1's Frontend step |
 | A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then; manual staging checks cover it meanwhile) | M6 production readiness |
-| Manual check on staging of the slug-check and invitation-resend limits, and real invitation delivery (project owner, steps in `docs/qa/M0-signoff.md`; the login limit passed 2026-11-24). Asked 2026-12-05 | Before M1 Close |
-| First platform admin insert on staging (approved; the owner's account has signed up, so the owner runs it from `STAGING.md`). Asked 2026-12-05 | Before M1's QA step |
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
+| Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
+| Preview access for automated QA: Vercel Authentication blocks DAVIN's scripts on previews (bypass secret asked of the project owner 2026-12-06; otherwise M1 QA runs locally on exact commits, noted in the sign-off) | Before M1's QA step |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
 
 ### `instant = false` opt-outs
