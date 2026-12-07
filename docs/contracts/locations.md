@@ -127,3 +127,28 @@ organization.
 - **Write:** only through the two database functions (and the server). Clients have no direct
   insert or update.
 - **Plan limit:** counts every location of the organization, active or not.
+
+## All-locations members (M2-BE-14)
+
+`organization_members.all_locations` and `staff_invitations.all_locations` (boolean, not null,
+default false). A member with the flag reaches every **active** location of the organization,
+including ones added later. Without it, a member reaches the locations in `location_staff`. Owner
+and Manager reach every location either way. Existing members have `false`.
+
+- **Read the flag** from `organization_members`. When it is true, show "All locations", not the
+  member's `location_staff` rows: those only cover the locations that existed when it was given.
+- **Accepting** an invitation copies its flag to the member, also when reactivating one.
+- **`public.set_member_all_locations(p_member_id uuid)`** turns it on. Idempotent, returns nothing.
+- **`public.set_member_locations(p_member_id, p_location_ids)`** turns it **off** and sets the list.
+  There is no other way to turn it off.
+
+**Permissions:** both functions need `staff.manage` in the member's organization. A caller who is
+not an Owner can't act on themself or on a role they couldn't assign. Giving the flag (to a member
+or in an invitation, including a resend) or taking it away needs an Owner, a Manager or a caller who
+has the flag. Execute is granted to `authenticated` only.
+
+| Error message      | SQLSTATE | When                                                                           |
+| ------------------ | -------- | ------------------------------------------------------------------------------ |
+| `UNAUTHENTICATED`  | `28000`  | No signed-in user.                                                             |
+| `FORBIDDEN`        | `42501`  | A permission rule above, or a member that is unknown or in another org.        |
+| `LOCATION_INVALID` | `P0001`  | An invitation (create, resend) with `all_locations` from a caller who may not. |
