@@ -5,7 +5,7 @@ import { readSession } from "./support/session";
 import { inviteCashierWithToken, TEST_PASSWORD, unique } from "./support/users";
 
 // M0-QA-04: the M0 exit, through the real screens and the real mail (Mailpit).
-// Signup -> confirm -> create restaurant -> invite a Cashier -> accept -> deactivate.
+// Signup -> confirm -> create restaurant -> setup wizard (location, branding, plan) -> invite a Cashier -> accept -> deactivate.
 
 test("owner signs up, creates a restaurant, invites a Cashier who accepts and is then deactivated", async ({
   page,
@@ -48,7 +48,28 @@ test("owner signs up, creates a restaurant, invites a Cashier who accepts and is
     await expect(slugInput).toHaveValue(slug);
   }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Create restaurant" }).click();
+
+  // 2b. The setup wizard: Location -> Branding (skipped) -> Plan, then the restaurant.
+  await page.waitForURL(new RegExp(`/onboarding/${slug}`), { timeout: 90_000 });
+  await expect(page.getByRole("heading", { name: "Set up QA E2E Restaurant" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your first location" })).toBeVisible();
+  // Leaving setup half-done sends the owner back: /app/<slug> redirects to the wizard.
+  await page.goto(`/app/${slug}`);
+  await page.waitForURL(new RegExp(`/onboarding/${slug}`), { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Your first location" })).toBeVisible();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Logo and colours" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Finish setup" }).click();
   await page.waitForURL(new RegExp(`/app/${slug}`), { timeout: 90_000 });
+  // Finished: the wizard no longer opens.
+  await page.goto(`/onboarding/${slug}`);
+  await page.waitForURL(new RegExp(`/app/${slug}`), { timeout: 60_000 });
 
   // 3. Invite a Cashier.
   await page.goto(`/app/${slug}/staff`);
