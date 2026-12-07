@@ -84,7 +84,8 @@ function eventsOf(captured: Captured[]): Array<Record<string, unknown>> {
 }
 
 const props = (e: Record<string, unknown>) => (e.properties ?? {}) as Record<string, unknown>;
-const distinctId = (e: Record<string, unknown>) => String(e.distinct_id ?? props(e).distinct_id ?? "");
+const distinctId = (e: Record<string, unknown>) =>
+  String(e.distinct_id ?? props(e).distinct_id ?? "");
 
 test.describe.configure({ mode: "serial" });
 
@@ -166,15 +167,26 @@ test("signup to trial: every funnel event arrives once, with an opaque id and no
   expect(named("onboarding_completed"), "onboarding_completed").toHaveLength(1);
   expect(named("trial_started"), "trial_started").toHaveLength(1);
   const steps = named("onboarding_step_completed").map((e) => props(e).step);
-  expect([...steps].sort(), "one event per onboarding step").toEqual(["branding", "location", "plan"]);
-  for (const n of ["signup_completed", "onboarding_step_completed", "onboarding_completed", "trial_started"]) {
+  expect([...steps].sort(), "one event per onboarding step").toEqual([
+    "branding",
+    "location",
+    "plan",
+  ]);
+  for (const n of [
+    "signup_completed",
+    "onboarding_step_completed",
+    "onboarding_completed",
+    "trial_started",
+  ]) {
     for (const e of named(n)) expect(distinctId(e), `${n} distinct id`).toBe(userId);
   }
   expect(props(named("signup_completed")[0]!).locale).toBe("en");
   expect(props(named("onboarding_completed")[0]!).package_key).toBe("growth");
   expect(props(named("trial_started")[0]!).package_key).toBe("growth");
   // The restaurant is only ever the PostHog group, by its opaque id.
-  for (const e of events.filter((x) => x.event !== "signup_completed" && String(x.event).startsWith("onboarding"))) {
+  for (const e of events.filter(
+    (x) => x.event !== "signup_completed" && String(x.event).startsWith("onboarding"),
+  )) {
     const groups = props(e).$groups as Record<string, unknown> | undefined;
     if (groups) expect(Object.values(groups)).toEqual([org]);
   }
@@ -209,11 +221,15 @@ test("signup to trial: every funnel event arrives once, with an opaque id and no
   for (const [what, value] of Object.entries(forbidden)) {
     expect(decoded.includes(value), `${what} was sent to analytics`).toBe(false);
   }
-  expect(decoded, "a JWT (session token) was sent").not.toMatch(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./);
+  expect(decoded, "a JWT (session token) was sent").not.toMatch(
+    /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./,
+  );
 
   // Page URLs are masked: no slug or token, only known words and `:id`.
   const origin = new URL(baseURL ?? "http://localhost:3100").origin;
-  const urls = events.map((e) => props(e).$current_url).filter((u): u is string => typeof u === "string");
+  const urls = events
+    .map((e) => props(e).$current_url)
+    .filter((u): u is string => typeof u === "string");
   test.info().annotations.push({ type: "page-urls", description: [...new Set(urls)].join(" ") });
   for (const u of urls) {
     expect(u.startsWith(origin) || u.startsWith("https://"), `${u} host`).toBe(true);

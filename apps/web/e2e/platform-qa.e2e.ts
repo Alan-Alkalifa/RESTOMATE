@@ -38,7 +38,6 @@ async function login(page: Page, email: string, step: string) {
   await submitLogin(page, email, /\/(app|admin|create-restaurant|onboarding)/, step);
 }
 
-
 /** Clicks until the dialog is open. A click before the page has hydrated does nothing, so it is repeated. */
 async function openDialog(page: Page, button: Locator) {
   await expect(async () => {

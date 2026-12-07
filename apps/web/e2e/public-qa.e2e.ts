@@ -126,7 +126,8 @@ test.describe("accessibility: WCAG 2.1 A and AA on every public page, both langu
             tag: el.tagName.toLowerCase(),
             label: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30),
             visible:
-              (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== "none",
+              (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) ||
+              cs.boxShadow !== "none",
           };
         });
         if (!stop) break; // back to the browser's own UI: a full lap
@@ -149,7 +150,8 @@ test.describe("accessibility: WCAG 2.1 A and AA on every public page, both langu
 // BUG-010: on the marketing header the language picker and "Get started" are 375 px wide together, so every
 // marketing page scrolls sideways on a phone narrower than 407 px. These are expected failures until it is fixed:
 // when it is, the test passes, Playwright reports "expected to fail", and the marker is removed.
-const MARKETING_PAGE = (name: string) => name === "/" || name.startsWith("/id") || MARKETING.some((p) => p === name);
+const MARKETING_PAGE = (name: string) =>
+  name === "/" || name.startsWith("/id") || MARKETING.some((p) => p === name);
 
 test.describe("reflow: no horizontal scroll at 320 px and at 375 px (WCAG 1.4.10)", () => {
   for (const width of [320, 375]) {
@@ -175,7 +177,10 @@ test.describe("reflow: no horizontal scroll at 320 px and at 375 px (WCAG 1.4.10
           const offenders = Array.from(document.querySelectorAll("body *"))
             .filter((el) => el.getBoundingClientRect().right > w + 1 && !scrolls(el.parentElement))
             .slice(0, 4)
-            .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} right=${Math.round(el.getBoundingClientRect().right)}`);
+            .map(
+              (el) =>
+                `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} right=${Math.round(el.getBoundingClientRect().right)}`,
+            );
           return { scrollWidth: document.documentElement.scrollWidth, innerWidth: w, offenders };
         });
         expect(
@@ -235,7 +240,9 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
           "x-default": `${origin}${p === "/" ? "" : p}`,
         });
         // No placeholder, key or JS leftover on screen.
-        expect(m.text, `${lang} leftovers`).not.toMatch(/\{[a-zA-Z_]+\}|\bundefined\b|\bNaN\b|\[object Object\]/);
+        expect(m.text, `${lang} leftovers`).not.toMatch(
+          /\{[a-zA-Z_]+\}|\bundefined\b|\bNaN\b|\[object Object\]/,
+        );
         expect(m.text, `${lang} raw message keys`).not.toMatch(/\b[a-z]+\.[a-z_]+\.[a-z_.]+\b/);
       }
       // "Demo" is the same word in both languages, so that one title may match.
@@ -253,7 +260,9 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
       const enLines = lines(en.text);
       const idLines = [...lines(id.text)];
       const packageCopy = new Set(
-        JSON.parse(sql(`select coalesce(json_agg(description), '[]') from public.packages`)) as string[],
+        JSON.parse(
+          sql(`select coalesce(json_agg(description), '[]') from public.packages`),
+        ) as string[],
       );
       const same = idLines.filter((l) => enLines.has(l) && !packageCopy.has(l));
       const dataCopy = idLines.filter((l) => packageCopy.has(l));
@@ -285,7 +294,9 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
       // The language picker goes to the same page in the other language.
       await open(page, p, "en");
       await page.locator("select").first().selectOption("id");
-      await expect(page).toHaveURL(new RegExp(`${idPath(p).replace("/", "\\/")}/?$`), { timeout: 60_000 });
+      await expect(page).toHaveURL(new RegExp(`${idPath(p).replace("/", "\\/")}/?$`), {
+        timeout: 60_000,
+      });
       await expect(page.locator("html")).toHaveAttribute("lang", "id");
       await page.locator("select").first().selectOption("en");
       await expect(page).toHaveURL(new RegExp(`${p === "/" ? "" : p}/?$`), { timeout: 60_000 });
@@ -310,7 +321,9 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
     test.setTimeout(300_000);
     const titles = new Set<string>();
     for (const p of AUTH) titles.add(await titleOf(page, p));
-    expect(titles.size, "distinct titles across signup, login and forgot-password").toBe(AUTH.length);
+    expect(titles.size, "distinct titles across signup, login and forgot-password").toBe(
+      AUTH.length,
+    );
   });
 });
 
@@ -349,7 +362,10 @@ test.describe("pricing matches the database, in both languages", () => {
         ),
       ) as string[];
       for (const n of inactive) {
-        expect(await page.getByRole("heading", { name: n, exact: true }).count(), `${n} is not public`).toBe(0);
+        expect(
+          await page.getByRole("heading", { name: n, exact: true }).count(),
+          `${n} is not public`,
+        ).toBe(0);
       }
 
       const body = await page.locator("body").innerText();
@@ -384,8 +400,13 @@ test.describe("pricing matches the database, in both languages", () => {
     const yearly = monthly * 10;
     const set = async (m: string, y: string) => {
       await pg.goto("/admin/packages", { timeout: 150_000 });
-      await pg.getByRole("row", { name: /Growth/ }).getByRole("link", { name: "Edit" }).click();
-      await expect(pg.getByRole("heading", { name: /Edit Growth/ })).toBeVisible({ timeout: 150_000 });
+      await pg
+        .getByRole("row", { name: /Growth/ })
+        .getByRole("link", { name: "Edit" })
+        .click();
+      await expect(pg.getByRole("heading", { name: /Edit Growth/ })).toBeVisible({
+        timeout: 150_000,
+      });
       await pg.getByLabel("Price per month").fill(m);
       await pg.getByLabel("Price per year").fill(y);
       await expect(async () => {
@@ -402,7 +423,12 @@ test.describe("pricing matches the database, in both languages", () => {
     };
     try {
       await pg.goto("/login");
-      await submitLogin(pg, admin, /\/(app|admin|create-restaurant|onboarding)/, "platform admin sign in");
+      await submitLogin(
+        pg,
+        admin,
+        /\/(app|admin|create-restaurant|onboarding)/,
+        "platform admin sign in",
+      );
       // Warm both cached pages first so a stale cache would show.
       for (const url of ["/pricing", "/id/pricing"]) await open(visitor, url);
       await set(String(monthly), String(yearly));
