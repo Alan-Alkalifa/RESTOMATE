@@ -439,6 +439,9 @@ isOneToOne: false
 "platform_list_tenants":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_package_key"?: string,"p_search"?: string,"p_status"?: string }; Returns: Json
                            },
+"platform_tenant_staff_usage":
+{ Args: { "p_org_id": string }; Returns: number
+                           },
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
                            },
