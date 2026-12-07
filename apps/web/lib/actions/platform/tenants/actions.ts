@@ -123,7 +123,12 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
   if (status !== "active" && status !== "suspended") return fail("unavailable");
 
   const [locations, staff, subscriptions, audit, ownerIds] = await Promise.all([
-    db.from("locations").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+    // Active ones, as the location limit counts.
+    db
+      .from("locations")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId)
+      .eq("is_active", true),
     // The count the staff limit enforces: active members plus open invitations.
     db.rpc("platform_tenant_staff_usage", { p_org_id: orgId }),
     db
