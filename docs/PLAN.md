@@ -16,7 +16,7 @@ Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
 | M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
-| M2 Venue and menu | Active | 1. Plan (ALAN) | — | — |
+| M2 Venue and menu | Active | 2. Backend (ADIT and CARLO); plan handed off 2026-12-07; M2-LD-01 field notes wait on the project owner | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
@@ -324,9 +324,9 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 6.1 Plan — ALAN
 
-- [ ] **M2-LD-01 Field research.** Watch a real service or interview staff about menu and table setup. *Done when:* pain points are written into the tasks.
-- [ ] **M2-LD-02 Rules.** Confirm table limits, image limits, dietary tags and sample menu. *Done when:* recorded in §14.
-- [ ] **M2-LD-03 Board.** *Done when:* every M2 task is on the board with one owner.
+- [ ] **M2-LD-01 Field research.** Watch a real service or interview staff about menu and table setup. *Done when:* pain points are written into the tasks. (Asked of the project owner 2026-12-07. Until notes arrive, tasks carry desk assumptions, marked as such.)
+- [x] **M2-LD-02 Rules.** Confirm table limits, image limits, dietary tags and sample menu. *Done when:* recorded in §14.
+- [x] **M2-LD-03 Board.** *Done when:* every M2 task is on the board with one owner. (HQ board `MVA`, 2026-12-07.)
 
 ### 6.2 Backend — ADIT and CARLO
 
@@ -343,9 +343,12 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 - [ ] **M2-BE-11 Sample data.** _(CARLO)_ Optional sample menu and tables in onboarding. *Done when:* it runs once and respects limits.
 - [ ] **M2-BE-12 Contracts.** _(ADIT)_ Locations, venue, QR. *Done when:* published in `docs/contracts/`.
 - [ ] **M2-BE-13 Contracts.** _(CARLO)_ Menu. *Done when:* published in `docs/contracts/`.
+- [ ] **M2-BE-14 All-locations members.** _(ADIT)_ `all_locations` on members and invitations (M0 tables), honoured by location access. *Done when:* a member with the flag reaches a location created after they joined.
+- [ ] **M2-BE-15 Staff all-locations option.** _(CARLO)_ Invite and member edit accept "all locations" or a list. *Done when:* the contract is updated and an all-locations invitee reaches a later location.
 
 ### 6.3 Frontend — REYKI
 
+- [ ] **M2-FE-00 M1 leftovers.** #96 (BUG-004, BUG-005) rebased and retested, B1-T17, B1-T12, B1-T10, B1-T14, B1-T15, and the M2 contract message keys. *Done when:* each has a green PR and BUG-004 and BUG-005 are gone.
 - [ ] **M2-FE-01 Locations.** List and editor with tax and timezone. *Done when:* the switcher updates after a change.
 - [ ] **M2-FE-02 Areas.** List, rename, reorder, disable. *Done when:* it works by touch and keyboard.
 - [ ] **M2-FE-03 Floor plan.** Drag and drop per area, capacity, undo, saving state. *Done when:* usable on a 10" tablet.
@@ -842,6 +845,8 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-07 | Legal facts, on the project owner's instruction: the four facts (legal entity, registered address, contact email, governing law and court) move from M1 Close to M6, before public launch. Terms and Privacy keep `LEGAL_DRAFT` on, with the draft notice, until then | Project owner, via ALAN |
 | 2026-12-07 | BUG-009 log check, done by ALAN for the project owner: Supabase staging logs (last 24 h, all sources) and Vercel runtime logs (Hobby keeps 1 hour) have no `password=`. Anything from before the 2026-12-06 hotfix is past both retention windows, so there is nothing left to purge | ALAN |
 | 2026-12-07 | M1 closed. Staging check: CI on main 89461f7 green (Check, Database, E2E); Deploy DB (staging) applied every migration, and staging holds all 24 on main; public pages answer 200 in both languages with their titles; /pricing renders the live plans. Not checked by hand on staging: the signed-in flows (DAVIN's local QA covers them). The Before User Created hook still needs switching on in the staging dashboard (STAGING.md). M2 Plan is active | ALAN |
+| 2026-12-07 | M2 Plan. Board `MVA`. Order: ADIT BE-14, 01, 02, 03, 04, 05, 12; CARLO BE-06, 07, 08, 09, 10, 15, 11, 13; REYKI FE-00 (M1 leftovers), 01 to 09; DAVIN QA-01 (with B1-T09 and B1-T16 first) to QA-04. Added: M2-BE-14 (ADIT, `all_locations` on M0 tables) and M2-BE-15 (CARLO, exposes it in staff), which settle the Open item on all-locations invitations; locations are deactivated, never deleted, and deactivation is audited (M2-BE-01), which settles the Open item on deleting a location. Stations (ADIT) reference CARLO's `menu_categories` by foreign key only, and their migration must sort after CARLO's menu schema. Sample data runs once per org in CARLO's own table and creates tables through ADIT's venue functions. Second tasks while blocked: B1-T07 (ADIT), B1-T18 (CARLO). Backend starts before M2-LD-01's field notes: they refine the screens, not the schema | ALAN |
+| 2026-12-07 | M2-LD-02 rules (lead decision; none is on the owner-approval list, and the owner can change any of them). Tables: `max_tables` counts active tables across the org; labels 1–20 characters, unique per location; capacity 1–50; positions on a 0–1000 grid; shapes square, round, rect; rotation 0 or 90. Areas: names 1–60 characters, unique per location, at most 50 per location. Stations: at most 20 per location, one default. Images: JPEG, PNG or WebP up to 2 MB, checked by bytes, one per item, no SVG, `<org_id>/<item_id>/…`, archived items' images removed after 30 days. Dietary tags (fixed set): halal, vegetarian, vegan, spicy, contains_pork, contains_alcohol, contains_nuts, contains_seafood, gluten_free, dairy_free. Variants carry an absolute price; modifiers a price delta of 0 or more; min/max selections enforced. Sold out resets at the location's local midnight. Sample menu (en and id): Nasi Goreng, Mie Goreng, Sate Ayam, Es Teh Manis, Kopi Susu at placeholder IDR prices, and one area with tables T1 to T6, within the plan limit. QR payload `https://<slug>.<root domain>/t/<token>`, a token of at least 128 bits, rotation immediate | ALAN |
 
 ### Open
 
@@ -858,8 +863,6 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | E-Faktur for subscription invoices | M6-LD-01 |
 | PostHog project setting that discards client IPs is on (project owner) | Before M0's Frontend step mounts analytics |
 | Consent for analytics (legal, project owner) | Before public launch |
-| `all_locations` invitations copy today's locations at accept time, so later locations don't reach that member (likely an `all_locations` flag on `organization_members`) | M2 Plan, before locations can be created in the app |
-| Deleting a location removes it from invitation lists without an audit row | M2 Plan, with location management |
 | A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then; manual staging checks cover it meanwhile) | M6 production readiness |
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
 | Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
