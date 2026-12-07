@@ -265,6 +265,10 @@ begin
 
   update public.organization_members set all_locations = false
   where id = p_member_id and all_locations;
+  if found then
+    perform private.write_audit(v_org, 'staff_member.all_locations_revoked', 'member', p_member_id::text,
+      jsonb_build_object('member_id', p_member_id));
+  end if;
 
   -- Atomic replace. A caller who isn't an Owner replaces only the part of the list they can reach:
   -- rows for locations outside their reach are left alone.
@@ -317,6 +321,10 @@ begin
 
   update public.organization_members set all_locations = true
   where id = p_member_id and not all_locations;
+  if found then
+    perform private.write_audit(v_org, 'staff_member.all_locations_granted', 'member', p_member_id::text,
+      jsonb_build_object('member_id', p_member_id));
+  end if;
 
   insert into public.location_staff (member_id, location_id, org_id)
   select p_member_id, l.id, l.org_id from public.locations l where l.org_id = v_org
