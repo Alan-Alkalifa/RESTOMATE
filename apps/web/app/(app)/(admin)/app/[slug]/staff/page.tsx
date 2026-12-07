@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { getLocale } from "@/components/i18n/server";
 import { NoAccess } from "@/components/shell/notices";
+import { getUpgradeAccess } from "@/components/shell/upgrade-access";
 import { listLocations } from "@/lib/actions/organization/actions";
 import { listInvitations, listMembers } from "@/lib/actions/staff/actions";
 import { getOrgContext } from "@/lib/auth";
@@ -36,6 +38,7 @@ async function Staff({ params }: { params: Promise<{ slug: string }> }) {
       locations={locations.data.locations.map(({ id, name }) => ({ id, name }))}
       maxStaff={ctx.package ? ctx.package.max_staff : 0}
       timeZone={locations.data.locations[0]?.timezone ?? FALLBACK_TIMEZONE}
+      upgrade={getUpgradeAccess(ctx.permissions.has("billing.manage"), await getLocale())}
     />
   );
 }
