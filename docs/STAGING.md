@@ -50,6 +50,14 @@ Where to copy it: Supabase dashboard -> the `Restomate-Dev` project -> **Connect
   3. Check: turn signup off in `/admin`, call `/auth/v1/signup` with an uninvited test address, expect `403` with message `signup_closed`, then turn signup back on.
   4. Production needs the same step, with the project owner's approval.
 
+**PostHog signup funnel dashboard (M1-BE-09).** Created by hand by the project owner in the PostHog project the app sends to. No write key lives in a sandbox. Events are server-side, the distinct ID is the Supabase user ID (a UUID), and the organization is a group (PLAN §14, 2026-12-06).
+1. PostHog -> Dashboards -> New dashboard "Signup funnel (M1)".
+2. Insight 1, **Funnels**: `signup_completed` -> `onboarding_completed` -> `trial_started`. Sequential, 14-day window, aggregated by unique users. Leave it unbroken: `locale` is only on step 1. For a second copy, break down by `package_key` from step 2 on.
+3. Insight 2, **Funnels** (step detail): `signup_completed` -> `onboarding_step_completed` where `step = location` -> the same where `step = branding` -> the same where `step = plan` -> `onboarding_completed`. Same window.
+4. Insight 3, **Trends**: `onboarding_completed`, average of `duration_seconds`, weekly (time to finish onboarding). Add the median with the "Median" math.
+5. Insight 4, **Trends**: `trial_started` count by `package_key`, weekly.
+6. Check: open any event in Activity. It must show only the properties above, `$groups.organization`, and a UUID distinct ID. No person profile properties, and no email or name anywhere. If any appears, stop and tell the lead.
+
 ## Environment variables per Vercel environment
 
 Names only. Set them in the Vercel project (Settings -> Environment Variables). A Vercel build and a Vercel runtime both run with `NODE_ENV=production`, so the **production requirements apply to Production and Preview alike**. Development is only for `vercel dev`.

@@ -6,7 +6,7 @@
 > - **How it looks and feels** → `DESIGN.md`
 > - **In what order, by whom, and what's done** → this file
 
-Last updated: 2026-11-22. **The project restarts from zero: nothing below is done.** Task IDs and PR numbers from before this date are retired.
+Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts from zero: nothing below is done.** Task IDs and PR numbers from before this date are retired.
 
 ---
 
@@ -15,8 +15,8 @@ Last updated: 2026-11-22. **The project restarts from zero: nothing below is don
 | Phase | State | Active step | QA verdict | Closed on |
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
-| M1 Signup and super admin | Active | 4. QA (DAVIN); frontend handed off 2026-12-06 (top of stack #124); M1-LD-01 amounts and the four legal facts wait on the project owner | — | — |
-| M2 Venue and menu | Not started | — | — | — |
+| M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
+| M2 Venue and menu | Active | 1. Plan (ALAN) | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
@@ -259,62 +259,62 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 5.1 Plan — ALAN
 
-- [ ] **M1-LD-01 Commercials.** Get placeholder or final IDR prices, yearly discount and trial length from the project owner. *Done when:* recorded in §14.
+- [x] **M1-LD-01 Commercials.** Get placeholder or final IDR prices, yearly discount and trial length from the project owner. *Done when:* recorded in §14.
 - [x] **M1-LD-02 Copy.** Get marketing copy and approved Terms and Privacy text in both languages. *Done when:* REYKI needs no invented text. (2026-12-06: the project owner asked REYKI to write it; see §14.)
 - [x] **M1-LD-03 Board.** *Done when:* every M1 task is on the board with one owner. (HQ board `MSA`, 2026-12-05.)
 
 ### 5.2 Backend — ADIT and CARLO
 
-- [ ] **M1-BE-12 Onboarding schema.** _(ADIT)_ Onboarding step and completion, logo path and brand colours on `organizations`; `org-logos` bucket (PNG, JPEG, WebP, at most 1 MB) with per-org write rules. *Done when:* one org can't touch another's logos and bad values are refused by the database.
-- [ ] **M1-BE-13 First location.** _(ADIT)_ `locations` table with address, timezone, currency, tax and service charge in basis points, and a create function that enforces `max_locations`. M2-BE-01 adds management on top. *Done when:* a tenant never sees another tenant's locations and creating past the limit is refused.
-- [ ] **M1-BE-01 Public data.** _(CARLO)_ Active public packages and the demo link target, cached by tag. *Done when:* a package edit refreshes pricing immediately.
-- [ ] **M1-BE-02 Onboarding.** _(CARLO)_ Resumable steps, branding save, logo upload with type and size limits, plan choice, trial start. *Done when:* a failed step leaves no half-created restaurant.
-- [ ] **M1-BE-03 Setup progress.** _(CARLO)_ Derived status for menu, tables, QR print, staff invite and test order. *Done when:* items whose feature doesn't exist yet report not done.
-- [ ] **M1-BE-04 Tenants.** _(ADIT)_ Paginated search with plan, status, signup, locations and last activity. Detail with usage against limits, subscription history, owner contact, password-reset trigger and audit. *Done when:* only platform admins can read it.
-- [ ] **M1-BE-05 Tenant status.** _(ADIT)_ `admin_set_org_status` with a reason. *Done when:* suspension blocks the admin, hides the storefront and is audited.
-- [ ] **M1-BE-06 Package management.** _(ADIT)_ Create, edit, archive, limits, features, default. *Done when:* archiving doesn't affect existing tenants.
-- [ ] **M1-BE-07 Platform settings.** _(ADIT)_ Signup on or off, maintenance banner, currencies, tax presets. *Done when:* changes are audited and take effect on the server.
-- [ ] **M1-BE-08 Signup switch in Auth.** _(ADIT)_ Refuse signup in the Auth hook too. *Done when:* a direct call to Supabase `/signup` is refused while signup is off.
-- [ ] **M1-BE-09 Funnel.** _(CARLO)_ `signup_completed`, `onboarding_completed`, `trial_started` and a dashboard. *Done when:* events carry no personal data.
-- [ ] **M1-BE-10 Contracts.** _(ADIT)_ Packages, tenants, platform settings. *Done when:* published in `docs/contracts/`.
-- [ ] **M1-BE-14 Signup closed in the app.** _(CARLO)_ The signup action refuses with `signup_closed` while signup is off; invitations still work. *Done when:* no user is created while signup is off.
-- [ ] **M1-BE-11 Contracts.** _(CARLO)_ Public data, onboarding. *Done when:* published in `docs/contracts/`.
+- [x] **M1-BE-12 Onboarding schema.** _(ADIT)_ Onboarding step and completion, logo path and brand colours on `organizations`; `org-logos` bucket (PNG, JPEG, WebP, at most 1 MB) with per-org write rules. *Done when:* one org can't touch another's logos and bad values are refused by the database.
+- [x] **M1-BE-13 First location.** _(ADIT)_ `locations` table with address, timezone, currency, tax and service charge in basis points, and a create function that enforces `max_locations`. M2-BE-01 adds management on top. *Done when:* a tenant never sees another tenant's locations and creating past the limit is refused.
+- [x] **M1-BE-01 Public data.** _(CARLO)_ Active public packages and the demo link target, cached by tag. *Done when:* a package edit refreshes pricing immediately.
+- [x] **M1-BE-02 Onboarding.** _(CARLO)_ Resumable steps, branding save, logo upload with type and size limits, plan choice, trial start. *Done when:* a failed step leaves no half-created restaurant.
+- [x] **M1-BE-03 Setup progress.** _(CARLO)_ Derived status for menu, tables, QR print, staff invite and test order. *Done when:* items whose feature doesn't exist yet report not done.
+- [x] **M1-BE-04 Tenants.** _(ADIT)_ Paginated search with plan, status, signup, locations and last activity. Detail with usage against limits, subscription history, owner contact, password-reset trigger and audit. *Done when:* only platform admins can read it.
+- [x] **M1-BE-05 Tenant status.** _(ADIT)_ `admin_set_org_status` with a reason. *Done when:* suspension blocks the admin, hides the storefront and is audited.
+- [x] **M1-BE-06 Package management.** _(ADIT)_ Create, edit, archive, limits, features, default. *Done when:* archiving doesn't affect existing tenants.
+- [x] **M1-BE-07 Platform settings.** _(ADIT)_ Signup on or off, maintenance banner, currencies, tax presets. *Done when:* changes are audited and take effect on the server.
+- [x] **M1-BE-08 Signup switch in Auth.** _(ADIT)_ Refuse signup in the Auth hook too. *Done when:* a direct call to Supabase `/signup` is refused while signup is off.
+- [x] **M1-BE-09 Funnel.** _(CARLO)_ `signup_completed`, `onboarding_completed`, `trial_started` and a dashboard. *Done when:* events carry no personal data.
+- [x] **M1-BE-10 Contracts.** _(ADIT)_ Packages, tenants, platform settings. *Done when:* published in `docs/contracts/`.
+- [x] **M1-BE-14 Signup closed in the app.** _(CARLO)_ The signup action refuses with `signup_closed` while signup is off; invitations still work. *Done when:* no user is created while signup is off.
+- [x] **M1-BE-11 Contracts.** _(CARLO)_ Public data, onboarding. *Done when:* published in `docs/contracts/`.
 
 ### 5.3 Frontend — REYKI
 
-- [ ] **M1-FE-00 M0 bugs.** BUG-004 (prerender `Date.now()` warning) and BUG-005 (name cleared before hydration). *Done when:* neither reproduces.
-- [ ] **M1-FE-01 Marketing.** Home, Features, Demo, with hreflang and metadata. *Done when:* both languages are indexable.
-- [ ] **M1-FE-02 Pricing.** Cards and comparison from package data. *Done when:* no price is hard-coded.
-- [ ] **M1-FE-03 Legal.** Terms and Privacy. *Done when:* the approved text shows in both languages.
-- [ ] **M1-FE-04 Onboarding.** Account, web address, location, skippable branding, plan, with a step indicator. *Done when:* back and resume keep answers.
-- [ ] **M1-FE-05 Setup checklist.** Dashboard list with progress. *Done when:* it follows real progress and hides when complete.
-- [ ] **M1-FE-06 Tenants.** List, filters, detail, suspend and reactivate with a typed reason. *Done when:* usage and status are clear at a glance.
-- [ ] **M1-FE-07 Packages.** List, editor, archive confirmation. *Done when:* limits and features are editable.
-- [ ] **M1-FE-08 Settings and banner.** Settings form, maintenance banner, signup-closed page. *Done when:* each setting has a visible result.
-- [ ] **M1-FE-09 Locked features.** Reusable upgrade state. *Done when:* a locked feature is never hidden or broken.
+- [ ] **M1-FE-00 M0 bugs.** BUG-004 (prerender `Date.now()` warning) and BUG-005 (name cleared before hydration). *Done when:* neither reproduces. **Moved to M2 at M1 Close (2026-12-07):** #96 predates the root-layout move (MSA-T30) and must be rebased over it and retested; both bugs are S4 and dev only (§14).
+- [x] **M1-FE-01 Marketing.** Home, Features, Demo, with hreflang and metadata. *Done when:* both languages are indexable.
+- [x] **M1-FE-02 Pricing.** Cards and comparison from package data. *Done when:* no price is hard-coded.
+- [x] **M1-FE-03 Legal.** Terms and Privacy. *Done when:* the approved text shows in both languages.
+- [x] **M1-FE-04 Onboarding.** Account, web address, location, skippable branding, plan, with a step indicator. *Done when:* back and resume keep answers.
+- [x] **M1-FE-05 Setup checklist.** Dashboard list with progress. *Done when:* it follows real progress and hides when complete.
+- [x] **M1-FE-06 Tenants.** List, filters, detail, suspend and reactivate with a typed reason. *Done when:* usage and status are clear at a glance.
+- [x] **M1-FE-07 Packages.** List, editor, archive confirmation. *Done when:* limits and features are editable.
+- [x] **M1-FE-08 Settings and banner.** Settings form, maintenance banner, signup-closed page. *Done when:* each setting has a visible result.
+- [x] **M1-FE-09 Locked features.** Reusable upgrade state. *Done when:* a locked feature is never hidden or broken.
 
 ### 5.4 QA — DAVIN
 
-- [ ] **M1-QA-01 Onboarding.** Timed run, interrupted steps, duplicate slug, double submit. *Done when:* under 5 minutes with no partial tenant.
-- [ ] **M1-QA-02 Platform.** Admin-only access, package edits, suspension, signup switch, audit. *Done when:* tenant users are refused throughout.
-- [ ] **M1-QA-03 Public pages.** Both languages, accessibility, pricing match, funnel payloads. *Done when:* WCAG 2.1 AA passes.
-- [ ] **M1-QA-04 Sign-off.** *Done when:* `docs/qa/M1-signoff.md` covers each line below.
+- [x] **M1-QA-01 Onboarding.** Timed run, interrupted steps, duplicate slug, double submit. *Done when:* under 5 minutes with no partial tenant.
+- [x] **M1-QA-02 Platform.** Admin-only access, package edits, suspension, signup switch, audit. *Done when:* tenant users are refused throughout.
+- [x] **M1-QA-03 Public pages.** Both languages, accessibility, pricing match, funnel payloads. *Done when:* WCAG 2.1 AA passes.
+- [x] **M1-QA-04 Sign-off.** *Done when:* `docs/qa/M1-signoff.md` covers each line below.
 
 **Acceptance**
-- [ ] **5.1.1** List and search restaurants with plan, status, signup date, locations, last activity.
-- [ ] **5.1.2** Tenant detail: usage against plan limits, subscription history, owner contact.
-- [ ] **5.1.3** Suspend / reactivate a tenant (suspended tenants see a notice; their customer site shows "temporarily unavailable").
-- [ ] **5.1.4** Create and edit plans: name, monthly/yearly price, currency, trial days, limits, included features.
-- [ ] **5.1.5** Archive a plan without affecting tenants already on it.
-- [ ] **5.1.11** Every super admin action is recorded in an audit log.
-- [ ] **5.2.1** Whole flow completes in under 5 minutes.
-- [ ] **5.2.2** A failed step never leaves a half-created restaurant.
-- [ ] **5.2.3** Pricing page always matches the active packages in the super admin.
+- [x] **5.1.1** List and search restaurants with plan, status, signup date, locations, last activity.
+- [x] **5.1.2** Tenant detail: usage against plan limits, subscription history, owner contact.
+- [x] **5.1.3** Suspend / reactivate a tenant (suspended tenants see a notice; their customer site shows "temporarily unavailable").
+- [x] **5.1.4** Create and edit plans: name, monthly/yearly price, currency, trial days, limits, included features.
+- [x] **5.1.5** Archive a plan without affecting tenants already on it.
+- [x] **5.1.11** Every super admin action is recorded in an audit log.
+- [x] **5.2.1** Whole flow completes in under 5 minutes.
+- [x] **5.2.2** A failed step never leaves a half-created restaurant.
+- [x] **5.2.3** Pricing page always matches the active packages in the super admin.
 
 ### 5.5 Close — ALAN
 
-- [ ] **M1-CL-01 Review and merge.** *Done when:* all M1 PRs are merged and staging is checked.
-- [ ] **M1-CL-02 Close.** *Done when:* boxes and §1 are updated and M2 is named active.
+- [x] **M1-CL-01 Review and merge.** *Done when:* all M1 PRs are merged and staging is checked.
+- [x] **M1-CL-02 Close.** *Done when:* boxes and §1 are updated and M2 is named active.
 
 ---
 
@@ -836,13 +836,19 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-06 | Project owner answers after the HQ restart. Backlog B1-T04 and B1-T05 (lost in the restart) are deleted. Prices are in IDR; amounts, yearly discount and trial length are still to come (M1-LD-01 stays open). Copy: REYKI writes the marketing copy and the Terms and Privacy text in both languages (M1-FE-01, M1-FE-03). Legal pages stay marked as draft and `noindex` until the project owner approves the text. Vercel stays on Hobby: previews may stop at 100 deployments a day, so batch pushes and don't push only to retrigger CI. The first platform admin insert on staging is done. The manual staging checks passed: the slug-check limit, the invitation-resend limit and real invitation delivery | ALAN, with the project owner |
 | 2026-12-06 | The project owner approved REYKI's Terms and Privacy text (#111, M1-FE-03). The pages keep `LEGAL_DRAFT` on (draft notice, `noindex`, not in the sitemap) until the four placeholders (legal entity, address, contact email, governing law and court) are filled, so no page goes public with "to be confirmed" in it | ALAN, with the project owner |
 | 2026-12-06 | BUG-009 rated S2 (DAVIN filed S3): before hydration, a native submit of the login, signup, forgot-password, reset-password and create-restaurant forms was a GET, so typed values (passwords included) went into the URL, history, Referer and request logs, and were reflected in the page payload. M1's Frontend step paused for the hotfix B1-T13 (#122, `method="post"` on each form), verified by DAVIN locally on the exact commit (preview behind Vercel Authentication), merged 2026-12-06, step resumed. The project owner was asked to check staging logs for `password=`. Making the forms work before hydration is B1-T12 (M2) | ALAN, from DAVIN's finding |
+| 2026-12-07 | M1 Close merge: 40 PRs squash-merged one at a time to main (#84 to #133, then #99), each replayed onto main with `git rebase --onto` and checked unchanged by patch-id (or, where only context lines moved, by identical added and removed lines). Migrations reached staging in timestamp order (CARLO's #95 between ADIT's #92 and #97). CARLO replayed #98 to #106 and #117 after `database.types.ts` conflicted, regenerating it with `pnpm db:types` (rule §1.1). Branches holding merge commits already absorbed by main (#115, #126 to #128) were replayed as their own commits only. Two red stretches were merged back to back: the i18n key (#104 to #109) and the build from #120 (banner read during prerender) to #131. The product code on main equals the signed-off head f0c83ef | ALAN |
+| 2026-12-07 | M1 sign-off gaps accepted: 5.1.1 (locations, last activity) and 5.1.4 (editing limits, features, currency) rest on unit and backend tests; end-to-end tests are B1-T16 (M2). M1-FE-00 (#96, BUG-004 and BUG-005, S4, dev only) moves to M2. QA-03 found BUG-010, 011 and 012 (S3, WCAG reflow and titles), fixed in M1 by MSA-T32, T33 and T35; MSA-T34 makes the build independent of the database. The onboarding wizard's forms lack `method="post"` (B1-T17, S3, M2) | ALAN, from DAVIN's sign-off |
+| 2026-12-07 | M1-LD-01, on the project owner's instruction ("do as you proposed"): M1 keeps the placeholder plans already seeded and live on staging, Starter, Growth and Pro, at IDR 0 monthly and yearly (so no yearly discount yet), with a 14-day trial and the limits from PROJECT.md §6. Real amounts, the yearly discount and the final trial length are set in M6-LD-01, through the plan editor (no migration needed) | Project owner, via ALAN |
+| 2026-12-07 | Legal facts, on the project owner's instruction: the four facts (legal entity, registered address, contact email, governing law and court) move from M1 Close to M6, before public launch. Terms and Privacy keep `LEGAL_DRAFT` on, with the draft notice, until then | Project owner, via ALAN |
+| 2026-12-07 | BUG-009 log check, done by ALAN for the project owner: Supabase staging logs (last 24 h, all sources) and Vercel runtime logs (Hobby keeps 1 hour) have no `password=`. Anything from before the 2026-12-06 hotfix is past both retention windows, so there is nothing left to purge | ALAN |
+| 2026-12-07 | M1 closed. Staging check: CI on main 89461f7 green (Check, Database, E2E); Deploy DB (staging) applied every migration, and staging holds all 24 on main; public pages answer 200 in both languages with their titles; /pricing renders the live plans. Not checked by hand on staging: the signed-in flows (DAVIN's local QA covers them). The Before User Created hook still needs switching on in the staging dashboard (STAGING.md). M2 Plan is active | ALAN |
 
 ### Open
 
 | Decision | Settle in |
 |---|---|
-| Plan prices in IDR (amounts), yearly discount and trial length. Seeds keep placeholder prices until then | M1-LD-01, final in M6-LD-01 |
-| Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M1 Close for the four facts; the rest before public launch (M6) |
+| Plan prices in IDR (amounts), yearly discount and final trial length. Staging runs on the IDR 0 placeholders (§14, 2026-12-07) | M6-LD-01 |
+| Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M6, before public launch |
 | POS printers and cash drawers | M3-LD-02 |
 | Tipping at launch | M3-LD-02 |
 | Configurable or fixed KDS thresholds | M3-LD-03 |
@@ -857,7 +863,6 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | A sanctioned preview path for automated live rate-limit tests (e2e/live-rate-limit.e2e.ts stays skipped until then; manual staging checks cover it meanwhile) | M6 production readiness |
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
 | Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
-| Preview access for automated QA: Vercel Authentication blocks DAVIN's scripts on previews (bypass secret asked of the project owner 2026-12-06; otherwise M1 QA runs locally on exact commits, noted in the sign-off) | Before M1's QA step |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
 
 ### `instant = false` opt-outs
