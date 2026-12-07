@@ -292,6 +292,24 @@ describe("signup", () => {
     },
   );
 
+  it("refuses with signup_closed when Auth's hook turns signup away", async () => {
+    // HTTP 403, code "unknown", message "signup_closed": matched on the message.
+    world.auth.signUp = () => ({
+      data: {},
+      error: { code: "unknown", status: 403, name: "AuthApiError", message: "signup_closed" },
+    });
+    expect(await signup(input)).toEqual({ ok: false, error: { code: "signup_closed" } });
+    expect(trackSignupCompleted).not.toHaveBeenCalled();
+  });
+
+  it("does not take another 403 for a closed signup", async () => {
+    world.auth.signUp = () => ({
+      data: {},
+      error: { code: "unknown", status: 403, name: "AuthApiError", message: "something else" },
+    });
+    expect(await signup(input)).not.toEqual({ ok: false, error: { code: "signup_closed" } });
+  });
+
   it("maps Arcjet's email refusal (disposable address) to a validation key", async () => {
     world.protect = { allowed: false, reason: "email_rejected" };
     expect(await signup(input)).toEqual({

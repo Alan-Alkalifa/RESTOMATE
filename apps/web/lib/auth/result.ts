@@ -21,6 +21,7 @@ export type ActionErrorCode =
   | "invalid_credentials" // login: wrong email or password (the two are never told apart)
   | "email_not_confirmed" // login: right password, but the address is not confirmed yet
   | "invalid_token" // a confirmation or reset link that is wrong, expired or already used
+  | "signup_closed" // signup: the platform has switched public signup off (Auth hook, M1-BE-08)
   | "rate_limited"
   | "conflict"
   | "not_found"
