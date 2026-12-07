@@ -12,6 +12,7 @@ import {
   ok,
   type ActionResult,
 } from "../../auth";
+import { trackSignupCompleted } from "../../analytics/funnel";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -106,7 +107,11 @@ export async function signup(
     return ok({ status: "confirmation_sent" as const });
   }
   if (error) return authErrorResult(error);
-  const session = outcome.value.data.session;
+  const { user, session } = outcome.value.data;
+  // Only a new account: the response and its headers stay the same either way.
+  if (user && isNewAccount(user)) {
+    trackSignupCompleted({ userId: user.id, locale: locale ?? "en" });
+  }
   if (session) {
     // Only when the project has email confirmation switched off: sign in by writing the session
     // into the cookies through the normal client, then move on.
@@ -121,6 +126,24 @@ export async function signup(
   }
   return ok({ status: "confirmation_sent" as const });
 }
+
+/**
+ * Whether this sign-up created the account. For an address that already has one, Auth answers with
+ * a stand-in user that has no identity (confirmed), or with the old user and a new confirmation
+ * email (not yet confirmed). That second email can't come within a minute of the first (Auth's
+ * resend interval), so a larger gap since creation means a repeat.
+ */
+function isNewAccount(user: {
+  identities?: unknown[];
+  created_at?: string;
+  confirmation_sent_at?: string;
+}): boolean {
+  if (!user.identities?.length) return false;
+  if (!user.confirmation_sent_at) return true; // email confirmation is off
+  const gap = Date.parse(user.confirmation_sent_at) - Date.parse(user.created_at ?? "");
+  return gap < REPEAT_AFTER_MS;
+}
+const REPEAT_AFTER_MS = 30_000;
 
 /** GoTrue's codes for "this address is already registered" (the name changed between versions). */
 const ACCOUNT_EXISTS = new Set(["user_already_exists", "email_exists"]);

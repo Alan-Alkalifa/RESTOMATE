@@ -5,11 +5,19 @@ const updateTag = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), updateTag }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
+const funnel = vi.hoisted(() => ({
+  trackOnboardingStep: vi.fn(),
+  trackOnboardingCompleted: vi.fn(),
+}));
+vi.mock("../../analytics/funnel", () => funnel);
+
 import { PERMISSION_KEYS, packageTag } from "../../auth/keys";
 import type { OrgContext } from "../../auth/org";
 import { LOGO_MAX_BYTES } from "./schemas";
 
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const USER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const CREATED = "2026-12-05T00:00:00Z";
 const LOCATION = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const OLD_LOGO = `${ORG}/old.png`;
 
@@ -37,6 +45,7 @@ const world = {} as {
 const ctx = (permissions: readonly string[] = PERMISSION_KEYS) => ({
   ok: true,
   ctx: {
+    user: { id: USER },
     org: { id: ORG, slug: "warung", name: "Warung" },
     permissions: new Set(permissions),
     package: { package_key: "trial", subscription_status: "trialing", trial_ends_at: "2026-12-19" },
@@ -109,6 +118,7 @@ const form = (fields: Record<string, string | Blob>) => {
 const organizationRow = (over: Record<string, unknown> = {}): Answer => ({
   data: {
     onboarding_step: "branding",
+    created_at: CREATED,
     onboarding_completed_at: null,
     logo_path: OLD_LOGO,
     brand_primary: "#112233",
@@ -120,6 +130,8 @@ const organizationRow = (over: Record<string, unknown> = {}): Answer => ({
 
 beforeEach(() => {
   updateTag.mockClear();
+  funnel.trackOnboardingStep.mockClear();
+  funnel.trackOnboardingCompleted.mockClear();
   Object.assign(world, {
     org: ctx(),
     calls: [],
@@ -407,5 +419,72 @@ describe("completeOnboarding", () => {
     if (key) expect(JSON.stringify(result)).toContain(key);
     expect(JSON.stringify(result)).not.toContain("secret text");
     expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("funnel events: once per real move forward", () => {
+  const member = { userId: USER, orgId: ORG };
+  const at = (onboarding_step: string) => {
+    world.organization = organizationRow({ onboarding_step });
+  };
+  const location = () => saveOnboardingLocation({ orgId: ORG, name: "Pusat" });
+  const branding = () => saveOnboardingBranding(form({ skip: "true" }));
+  const plan = () => completeOnboarding({ orgId: ORG, packageKey: "big" });
+
+  it("reports the location and branding steps when they move", async () => {
+    at("location");
+    await location();
+    at("branding");
+    await branding();
+    expect(funnel.trackOnboardingStep.mock.calls).toEqual([
+      [member, "location", CREATED],
+      [member, "branding", CREATED],
+    ]);
+  });
+
+  it("reports the last step and completion", async () => {
+    at("plan");
+    await plan();
+    expect(funnel.trackOnboardingStep.mock.calls).toEqual([[member, "plan", CREATED]]);
+    expect(funnel.trackOnboardingCompleted.mock.calls).toEqual([
+      [
+        member,
+        {
+          packageKey: "big",
+          startedAt: CREATED,
+          completedAt: "2026-12-05",
+          trialEndsAt: "2027-01-01",
+        },
+      ],
+    ]);
+  });
+
+  it.each([
+    ["location saved again", "branding", location],
+    ["branding saved again", "plan", branding],
+    ["the plan chosen again", "done", plan],
+  ])("reports nothing for %s", async (_n, step, save) => {
+    at(step);
+    expect(await save()).toMatchObject({ ok: true });
+    expect(funnel.trackOnboardingStep).not.toHaveBeenCalled();
+    expect(funnel.trackOnboardingCompleted).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["location", "location", "onboarding_save_location", location],
+    ["branding", "branding", "onboarding_save_branding", branding],
+    ["plan", "plan", "onboarding_complete", plan],
+  ])("reports nothing when saving the %s step fails", async (_n, step, fn, save) => {
+    at(step);
+    world.rpc[fn] = lost;
+    expect(await save()).toMatchObject({ ok: false });
+    expect(funnel.trackOnboardingStep).not.toHaveBeenCalled();
+    expect(funnel.trackOnboardingCompleted).not.toHaveBeenCalled();
+  });
+
+  it("saves without an event when the step before can't be read", async () => {
+    world.organization = dbError("down");
+    expect(await plan()).toMatchObject({ ok: true });
+    expect(funnel.trackOnboardingCompleted).not.toHaveBeenCalled();
   });
 });
