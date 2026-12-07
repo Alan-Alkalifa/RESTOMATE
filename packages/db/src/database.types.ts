@@ -660,6 +660,9 @@ isOneToOne: false
 "create_staff_invitation":
 { Args: { "p_all_locations": boolean,"p_email": string,"p_location_ids": (string)[],"p_org_id": string,"p_role_id": string,"p_token_hash": string }; Returns: string
                            },
+"delete_modifier_group":
+{ Args: { "p_group_id": string,"p_org_id": string }; Returns: undefined
+                           },
 "delete_role":
 { Args: { "p_role_id": string }; Returns: undefined
                            },
@@ -715,6 +718,9 @@ isOneToOne: false
 "platform_tenant_staff_usage":
 { Args: { "p_org_id": string }; Returns: number
                            },
+"reorder_menu":
+{ Args: { "p_ids": (string)[],"p_kind": string,"p_org_id": string,"p_parent_id"?: string }; Returns: undefined
+                           },
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
                            },
@@ -723,6 +729,12 @@ isOneToOne: false
                            },
 "save_first_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
+                           },
+"save_menu_item":
+{ Args: { "p_category_id": string,"p_description": string,"p_dietary_tags": (string)[],"p_group_ids"?: (string)[],"p_is_published": boolean,"p_item_id": string,"p_name": string,"p_org_id": string,"p_price": number,"p_tax_bps": number,"p_variants"?: Json }; Returns: string
+                           },
+"save_modifier_group":
+{ Args: { "p_group_id": string,"p_max_select": number,"p_min_select": number,"p_modifiers"?: Json,"p_name": string,"p_org_id": string }; Returns: string
                            },
 "set_member_locations":
 { Args: { "p_location_ids": (string)[],"p_member_id": string }; Returns: undefined
