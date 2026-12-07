@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { createOrganizationAs, createUser, TEST_PASSWORD, unique } from "./support/users";
+import { submitLogin } from "./support/login";
+import { createOrganizationAs, createUser, unique } from "./support/users";
 
 // BUG-001 second case: the "choose a restaurant" screen (account with two or more restaurants).
 // It used to throw "Attempted to call buttonClasses() from the server".
@@ -17,11 +18,7 @@ test("an account with two restaurants gets a working chooser at /app", async ({ 
   page.on("pageerror", (e) => errors.push(e.message));
 
   await page.goto("/login");
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(TEST_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-
-  await page.waitForURL(/\/app/);
+  await submitLogin(page, email, /\/app/, "sign in with two restaurants");
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Choose a restaurant" })).toBeVisible();
   for (const slug of slugs) {
