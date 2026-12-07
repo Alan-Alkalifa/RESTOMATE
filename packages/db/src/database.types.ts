@@ -45,6 +45,64 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"item_modifier_groups": {
+                  Row: {
+                    "created_at": string,"group_id": string,"item_id": string,"org_id": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"item_id": string,"org_id": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"item_id"?: string,"org_id"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_modifier_groups_group_fkey"
+      columns: ["org_id","group_id"]
+isOneToOne: false
+      referencedRelation: "modifier_groups"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "item_modifier_groups_item_fkey"
+      columns: ["org_id","item_id"]
+isOneToOne: false
+      referencedRelation: "menu_items"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "item_modifier_groups_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"item_variants": {
+                  Row: {
+                    "created_at": string,"id": string,"is_default": boolean,"item_id": string,"name": string,"org_id": string,"price": number,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_default"?: boolean,"item_id": string,"name": string,"org_id": string,"price": number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_default"?: boolean,"item_id"?: string,"name"?: string,"org_id"?: string,"price"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_variants_item_fkey"
+      columns: ["org_id","item_id"]
+isOneToOne: false
+      referencedRelation: "menu_items"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "item_variants_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"location_staff": {
                   Row: {
                     "created_at": string,"location_id": string,"member_id": string,"org_id": string
@@ -85,6 +143,98 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "locations_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"menu_categories": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"org_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_categories_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"menu_items": {
+                  Row: {
+                    "archived_at": string | null,"category_id": string,"created_at": string,"description": string | null,"dietary_tags": (string)[],"id": string,"image_path": string | null,"is_published": boolean,"name": string,"org_id": string,"price": number,"sort_order": number,"tax_bps": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"description"?: string | null,"dietary_tags"?: (string)[],"id"?: string,"image_path"?: string | null,"is_published"?: boolean,"name": string,"org_id": string,"price": number,"sort_order"?: number,"tax_bps"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string | null,"dietary_tags"?: (string)[],"id"?: string,"image_path"?: string | null,"is_published"?: boolean,"name"?: string,"org_id"?: string,"price"?: number,"sort_order"?: number,"tax_bps"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menu_items_category_fkey"
+      columns: ["org_id","category_id"]
+isOneToOne: false
+      referencedRelation: "menu_categories"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "menu_items_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"modifier_groups": {
+                  Row: {
+                    "created_at": string,"id": string,"max_select": number,"min_select": number,"name": string,"org_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_select"?: number,"min_select"?: number,"name": string,"org_id": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_select"?: number,"min_select"?: number,"name"?: string,"org_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "modifier_groups_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"modifiers": {
+                  Row: {
+                    "created_at": string,"group_id": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"price_delta": number,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"price_delta"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"price_delta"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "modifiers_group_fkey"
+      columns: ["org_id","group_id"]
+isOneToOne: false
+      referencedRelation: "modifier_groups"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "modifiers_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organizations"
