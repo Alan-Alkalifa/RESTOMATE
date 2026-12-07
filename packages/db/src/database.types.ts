@@ -113,14 +113,14 @@ isOneToOne: true
                   ]
                 },"organization_members": {
                   Row: {
-                    "created_at": string,"deactivated_at": string | null,"id": string,"org_id": string,"role_id": string,"status": string,"updated_at": string,"user_id": string
+                    "all_locations": boolean,"created_at": string,"deactivated_at": string | null,"id": string,"org_id": string,"role_id": string,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deactivated_at"?: string | null,"id"?: string,"org_id": string,"role_id": string,"status"?: string,"updated_at"?: string,"user_id": string
+                    "all_locations"?: boolean,"created_at"?: string,"deactivated_at"?: string | null,"id"?: string,"org_id": string,"role_id": string,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"deactivated_at"?: string | null,"id"?: string,"org_id"?: string,"role_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "all_locations"?: boolean,"created_at"?: string,"deactivated_at"?: string | null,"id"?: string,"org_id"?: string,"role_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -465,6 +465,9 @@ isOneToOne: false
                            },
 "save_first_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
+                           },
+"set_member_all_locations":
+{ Args: { "p_member_id": string }; Returns: undefined
                            },
 "set_member_locations":
 { Args: { "p_location_ids": (string)[],"p_member_id": string }; Returns: undefined
