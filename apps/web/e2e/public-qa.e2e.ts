@@ -147,22 +147,11 @@ test.describe("accessibility: WCAG 2.1 A and AA on every public page, both langu
   }
 });
 
-// BUG-010: on the marketing header the language picker and "Get started" are 375 px wide together, so every
-// marketing page scrolls sideways on a phone narrower than 407 px. These are expected failures until it is fixed:
-// when it is, the test passes, Playwright reports "expected to fail", and the marker is removed.
-const MARKETING_PAGE = (name: string) =>
-  name === "/" || name.startsWith("/id") || MARKETING.some((p) => p === name);
-
-test.describe("reflow: no horizontal scroll at 320 px and at 375 px (WCAG 1.4.10)", () => {
-  for (const width of [320, 375]) {
+test.describe("reflow: no horizontal scroll at 320, 360, 375 and 390 px (WCAG 1.4.10)", () => {
+  for (const width of [320, 360, 375, 390]) {
     for (const t of targets) {
       test(`${t.name} [${t.lang}] at ${width} px`, async ({ page }) => {
         test.setTimeout(240_000);
-        // Measured: English fails at both widths; Indonesian (shorter picker label) fails at 320 px, and at 375 px only
-        // on /id/pricing (the comparison table). Every other combination fits and must stay passing.
-        const failsToday =
-          MARKETING_PAGE(t.name) && (t.lang === "en" || width === 320 || t.name === "/id/pricing");
-        test.fail(failsToday, "BUG-010: the marketing header does not fit a phone");
         await page.setViewportSize({ width, height: 800 });
         await t.go(page);
         const m = await page.evaluate(() => {
@@ -315,9 +304,7 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
     expect(titles.size, "marketing pages with distinct titles").toBe(MARKETING.length);
   });
 
-  // BUG-011: the sign-in screens all have the title "Restomate".
   test("each sign-in screen has its own title (WCAG 2.4.2)", async ({ page }) => {
-    test.fail(true, "BUG-011: signup, login and forgot-password share the title 'Restomate'");
     test.setTimeout(300_000);
     const titles = new Set<string>();
     for (const p of AUTH) titles.add(await titleOf(page, p));
