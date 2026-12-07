@@ -42,7 +42,7 @@ import {
  * `(_prev, formData) => login(formData)`.
  *
  * Email links are built by Supabase on the Site URL (never on the caller's host) and land on
- * `/auth/confirm` with a `token_hash` (see `app/auth/confirm/route.ts`).
+ * `/auth/confirm` with a `token_hash` (see `app/(app)/auth/confirm/route.ts`).
  */
 
 /** Sign in with email and password. Success redirects to a safe `next` (default `/app`). */

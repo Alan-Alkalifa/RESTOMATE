@@ -17,7 +17,7 @@ describe("button-variants", () => {
 
   // BUG-001: these are server components. A function imported from the "use client" button module
   // throws when a server component calls it, so they must import the classes from here.
-  it.each(["app/(marketing)/page.tsx", "app/(admin)/app/page.tsx"])(
+  it.each(["app/(app)/(marketing)/page.tsx", "app/(app)/(admin)/app/page.tsx"])(
     "%s is a server component that imports buttonClasses from button-variants",
     (file) => {
       const src = readFileSync(join(__dirname, "..", "..", file), "utf8");
