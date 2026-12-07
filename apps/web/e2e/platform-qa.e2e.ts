@@ -423,7 +423,31 @@ test("suspend and reactivate: a reason is required, the restaurant and its custo
 async function priceOnPricingPage(page: Page, amount: string) {
   await page.goto("/pricing", { timeout: 120_000 });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  // The plan cards stream in after the heading (they sit in a Suspense with a loading state). After an edit the cached
+  // copy is expired, so they are read from the database at request time and arrive later: wait for them, or the page
+  // is read half-loaded and the price looks missing (the one CI flake of this test, 2026-12-07, run 47739935578).
+  await expect(page.getByText("Starter").first()).toBeVisible({ timeout: 60_000 });
   return (await page.locator("body").innerText()).includes(amount);
+}
+
+/** Polls /pricing until the amount shows, and records how long it took. A stale cache would last minutes, so 20 s is a hard limit. */
+async function priceAppearsOnPricingPage(page: Page, amount: string) {
+  const started = Date.now();
+  let seen = false;
+  await expect
+    .poll(
+      async () => {
+        seen = await priceOnPricingPage(page, amount);
+        return seen;
+      },
+      { timeout: 20_000, intervals: [500, 1_000, 2_000] },
+    )
+    .toBe(true);
+  test.info().annotations.push({
+    type: "pricing refresh",
+    description: `${Date.now() - started} ms until the edited price showed`,
+  });
+  return seen;
 }
 
 async function editPackage(
@@ -484,7 +508,9 @@ test("packages: an edit shows on /pricing and on the plan screen at once, an arc
     expect(sql(`select price_monthly from public.packages where key = 'starter'`)).toBe(
       String(newPrice),
     );
-    expect(await priceOnPricingPage(visitor, shown), "/pricing shows the edited price").toBe(true);
+    expect(await priceAppearsOnPricingPage(visitor, shown), "/pricing shows the edited price").toBe(
+      true,
+    );
     const updated = auditRows("platform.package_updated");
     expect(updated.length).toBeGreaterThan(0);
     expect(updated[0].actor).toBe(world.adminId);

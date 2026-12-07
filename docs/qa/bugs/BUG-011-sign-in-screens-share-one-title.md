@@ -1,4 +1,4 @@
-# BUG-011 (S3): signup, login and forgot-password all have the page title "Restomate"
+# BUG-011 (S3, CLOSED 2026-12-07): signup, login and forgot-password all have the page title "Restomate"
 
 | | |
 |---|---|
@@ -28,3 +28,4 @@ Also noticed, not filed (S4): the English home page title is "Software for resta
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-07 | `e5f51e6` (fix: #130 `299ca15`) | **Fixed.** `/signup`, `/login`, `/forgot-password` are titled "Create your account · Restomate", "Log in · Restomate", "Reset your password · Restomate" (checked in the page source and by the test, both projects, 4 of 4). The English home title now ends in "· Restomate" (the S4 note). | the six marketing titles stay distinct and in both languages (16 of 16) |

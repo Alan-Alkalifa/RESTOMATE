@@ -1,4 +1,4 @@
-# BUG-012 (S3): the pricing page is still wider than a phone: the table's hidden "Included" labels escape the scroll wrapper
+# BUG-012 (S3, CLOSED 2026-12-07): the pricing page is still wider than a phone: the table's hidden "Included" labels escape the scroll wrapper
 
 | | |
 |---|---|
@@ -34,3 +34,4 @@ Failing tests: `public-qa.e2e.ts`, "reflow ..." for `/pricing [en]` and `/id/pri
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-07 | `e5f51e6` (fix: #132 `e5f51e6`) | **Fixed.** `/pricing` and `/id/pricing` fit the window at 320, 360, 375 and 390 px with the seeded plans, desktop and tablet (`public-qa` reflow, 144 of 144; the test would name any absolutely positioned element that escapes a scroller). | pricing matches the database (6 of 6), axe on both pricing pages at every width |
