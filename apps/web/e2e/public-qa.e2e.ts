@@ -156,15 +156,24 @@ test.describe("reflow: no horizontal scroll at 320, 360, 375 and 390 px (WCAG 1.
         await t.go(page);
         const m = await page.evaluate(() => {
           const w = window.innerWidth;
-          const scrolls = (el: Element | null): boolean => {
-            for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
-              const o = getComputedStyle(e).overflowX;
-              if (o === "auto" || o === "scroll" || o === "hidden") return true;
+          // Whether a scrolling ancestor clips this element. An absolutely positioned element is clipped only by a
+          // scroller that is its containing block or inside it: a `position: static` scroller does not clip it, so
+          // it still widens the page (BUG-012: the table's visually hidden "Included" labels).
+          const clipped = (el: Element): boolean => {
+            let escaped = ["absolute", "fixed"].includes(getComputedStyle(el).position);
+            for (
+              let e = el.parentElement;
+              e && e !== document.documentElement;
+              e = e.parentElement
+            ) {
+              const cs = getComputedStyle(e);
+              if (escaped && cs.position !== "static") escaped = false;
+              if (!escaped && ["auto", "scroll", "hidden"].includes(cs.overflowX)) return true;
             }
             return false;
           };
           const offenders = Array.from(document.querySelectorAll("body *"))
-            .filter((el) => el.getBoundingClientRect().right > w + 1 && !scrolls(el.parentElement))
+            .filter((el) => el.getBoundingClientRect().right > w + 1 && !clipped(el))
             .slice(0, 4)
             .map(
               (el) =>
@@ -192,7 +201,13 @@ test.describe("both languages: the same page in each, indexable, no leftovers", 
   for (const p of MARKETING) {
     test(`${p} and ${idPath(p)}`, async ({ page, baseURL }) => {
       test.setTimeout(300_000);
-      const origin = new URL(baseURL ?? "http://localhost:3000").origin;
+      // The site's own origin is the app URL's scheme with the ROOT DOMAIN (app/_marketing/_lib/seo.ts), which has no
+      // port in CI (`NEXT_PUBLIC_ROOT_DOMAIN=localhost`). It is not the address the test browser uses. Set
+      // E2E_SITE_ORIGIN, or export the same NEXT_PUBLIC_ROOT_DOMAIN the server was started with.
+      const base = new URL(baseURL ?? "http://localhost:3000");
+      const origin =
+        process.env.E2E_SITE_ORIGIN ??
+        `${base.protocol}//${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? base.host}`;
       const meta = async (lang: "en" | "id", url: string) => {
         await open(page, url, lang);
         return page.evaluate(() => {

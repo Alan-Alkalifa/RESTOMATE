@@ -40,7 +40,7 @@ test("4.9.2: a new restaurant has the five built-in roles, and custom roles are 
       `built-in role ${name}`,
     ).toBeVisible();
   }
-  await expect(page.getByText("Custom roles are locked")).toBeVisible();
+  await expect(page.getByText("Your plan doesn't include custom roles")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create role" }).first()).toBeDisabled();
 });
 
@@ -61,7 +61,7 @@ test("4.9.2: on a plan with custom roles an owner builds a role from the permiss
   await expect(page.getByRole("heading", { name: "Roles", exact: true })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(page.getByText("Custom roles are locked")).toHaveCount(0);
+  await expect(page.getByText("Your plan doesn't include custom roles")).toHaveCount(0);
   await page.getByRole("button", { name: "Create role" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Role name").fill("Floor Supervisor");
