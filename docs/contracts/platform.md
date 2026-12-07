@@ -141,6 +141,7 @@ type TenantDetail = {
   over the limit, not as an error. A meter must also cope with `limit: null` and `limit: 0`.
 - **`usage.staff.used` is what the staff limit counts:** active members plus open (not accepted, revoked
   or expired) invitations. Label it "staff and open invitations", not "active staff".
+- **`locationCount` and `usage.locations.used` count active locations**, as the location limit does.
 - **`tables.used` is always 0** until M2.
 - **Audit** entries are ids and an action name (such as `location.created`,
   `platform.org_suspended`, `platform.owner_password_reset_requested`). Show an unknown action name

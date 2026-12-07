@@ -21,6 +21,7 @@ const world = {
   /** Every service-role use, except the platform_admins lookup itself. */
   calls: [] as string[],
   inserts: [] as unknown[],
+  locationFilters: {} as Record<string, unknown>,
   rpcArgs: [] as unknown[],
   sent: [] as string[],
   sendError: null as null | { status: number },
@@ -43,6 +44,7 @@ vi.mock("../../../supabase/admin", () => ({
           return { data: filters.user_id === ADMIN ? { user_id: ADMIN } : null, error: null };
         }
         world.calls.push(table);
+        if (table === "locations") world.locationFilters = filters;
         return { data: null, error: null, ...world.tables[table] };
       };
       const query: Record<string, unknown> = {
@@ -310,6 +312,11 @@ describe("getTenant", () => {
     expect(await getTenant({ orgId: ORG })).toMatchObject({
       data: { usage: { locations: { limit: 0 }, staff: { limit: 0 }, tables: { limit: 0 } } },
     });
+  });
+
+  it("counts the organization's active locations only", async () => {
+    await getTenant({ orgId: ORG });
+    expect(world.locationFilters).toEqual({ org_id: ORG, is_active: true });
   });
 
   it("answers not_found for an unknown organization", async () => {
