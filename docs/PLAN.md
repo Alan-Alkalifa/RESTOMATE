@@ -16,7 +16,7 @@ Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
 | M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
-| M2 Venue and menu | Active | 2. Backend (ADIT and CARLO); plan handed off 2026-12-07; M2-LD-01 field notes wait on the project owner | — | — |
+| M2 Venue and menu | Active | 2. Backend (ADIT and CARLO); plan handed off 2026-12-07 | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
@@ -324,7 +324,7 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 6.1 Plan — ALAN
 
-- [ ] **M2-LD-01 Field research.** Watch a real service or interview staff about menu and table setup. *Done when:* pain points are written into the tasks. (Asked of the project owner 2026-12-07. Until notes arrive, tasks carry desk assumptions, marked as such.)
+- [x] **M2-LD-01 Field research.** Watch a real service or interview staff about menu and table setup. *Done when:* pain points are written into the tasks. (2026-12-07: the project owner chose to go ahead on the lead's desk assumptions, which the tasks carry; see §14.)
 - [x] **M2-LD-02 Rules.** Confirm table limits, image limits, dietary tags and sample menu. *Done when:* recorded in §14.
 - [x] **M2-LD-03 Board.** *Done when:* every M2 task is on the board with one owner. (HQ board `MVA`, 2026-12-07.)
 
@@ -848,6 +848,7 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-07 | M2 Plan. Board `MVA`. Order: ADIT BE-14, 01, 02, 03, 04, 05, 12; CARLO BE-06, 07, 08, 09, 10, 15, 11, 13; REYKI FE-00 (M1 leftovers), 01 to 09; DAVIN QA-01 (with B1-T09 and B1-T16 first) to QA-04. Added: M2-BE-14 (ADIT, `all_locations` on M0 tables) and M2-BE-15 (CARLO, exposes it in staff), which settle the Open item on all-locations invitations; locations are deactivated, never deleted, and deactivation is audited (M2-BE-01), which settles the Open item on deleting a location. Stations (ADIT) reference CARLO's `menu_categories` by foreign key only, and their migration must sort after CARLO's menu schema. Sample data runs once per org in CARLO's own table and creates tables through ADIT's venue functions. Second tasks while blocked: B1-T07 (ADIT), B1-T18 (CARLO). Backend starts before M2-LD-01's field notes: they refine the screens, not the schema | ALAN |
 | 2026-12-07 | M2-LD-02 rules (lead decision; none is on the owner-approval list, and the owner can change any of them). Tables: `max_tables` counts active tables across the org; labels 1–20 characters, unique per location; capacity 1–50; positions on a 0–1000 grid; shapes square, round, rect; rotation 0 or 90. Areas: names 1–60 characters, unique per location, at most 50 per location. Stations: at most 20 per location, one default. Images: JPEG, PNG or WebP up to 2 MB, checked by bytes, one per item, no SVG, `<org_id>/<item_id>/…`, archived items' images removed after 30 days. Dietary tags (fixed set): halal, vegetarian, vegan, spicy, contains_pork, contains_alcohol, contains_nuts, contains_seafood, gluten_free, dairy_free. Variants carry an absolute price; modifiers a price delta of 0 or more; min/max selections enforced. Sold out resets at the location's local midnight. Sample menu (en and id): Nasi Goreng, Mie Goreng, Sate Ayam, Es Teh Manis, Kopi Susu at placeholder IDR prices, and one area with tables T1 to T6, within the plan limit. QR payload `https://<slug>.<root domain>/t/<token>`, a token of at least 128 bits, rotation immediate | ALAN |
 | 2026-12-07 | Project owner switched on the Before User Created hook (`private.hook_before_user_created`) in the staging Supabase dashboard, and created the PostHog "Signup funnel (M1)" dashboard (STAGING.md). This finishes the staging setup left open at M1 Close. Recorded from the owner's confirmation in HQ; the lead has no dashboard access to verify either one | ALAN |
+| 2026-12-07 | Project owner, through HQ: "do as you proposed". M2-LD-02 rules (§14, same date) are confirmed as written. M2-LD-01: no field notes; M2 keeps the desk-assumption pain points in the tasks (tablet floor-plan setup, per-branch tax and service charge, sold out set during service). Real field research moves to M3-LD-01, where service flow matters most | ALAN |
 
 ### Open
 
