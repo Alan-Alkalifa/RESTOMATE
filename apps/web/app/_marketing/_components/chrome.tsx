@@ -30,7 +30,8 @@ export function MarketingHeader({ page }: { page: MarketingPage }) {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        {/* Wraps on a narrow phone: the picker, Log in and Get started are 375 px wide in one row. */}
+        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
           <MarketingLanguageSwitch page={page} />
           <Link href="/login" className={buttonClasses({ variant: "ghost" })}>
             {t("marketing.nav.login")}

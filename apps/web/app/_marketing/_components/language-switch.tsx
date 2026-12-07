@@ -30,7 +30,7 @@ export function MarketingLanguageSwitch({ page }: { page: MarketingPage }) {
       <select
         value={locale}
         onChange={(event) => choose(event.target.value as Locale)}
-        className="h-control-md min-h-touch rounded-md border border-border-control bg-surface px-3 text-body-sm text-text"
+        className="h-control-md min-h-touch max-w-full rounded-md border border-border-control bg-surface px-3 text-body-sm text-text"
       >
         {LOCALES.map((code) => (
           <option key={code} value={code} lang={code}>
