@@ -37,7 +37,7 @@ export async function createUser(email: string): Promise<{ id: string; email: st
   return { id: String(user.id), email };
 }
 
-async function accessToken(email: string): Promise<string> {
+export async function accessToken(email: string): Promise<string> {
   const res = await fetch(`${url()}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: anon(), "content-type": "application/json" },
