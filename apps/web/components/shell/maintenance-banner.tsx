@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getLocale } from "@/components/i18n/server";
 import { createTranslate } from "@/components/i18n/translate";
 import type { Locale } from "@/components/i18n/locale";
@@ -38,11 +39,20 @@ export function VisitorMaintenanceBanner() {
   );
 }
 
-/** For the pages with a fixed language. */
+/**
+ * The settings are read when a visitor asks, never while the site is built: `connection()` keeps this
+ * out of the build-time prerender, so the build needs no database and the page around it stays static.
+ */
+async function AtRequest({ locale }: { locale: Locale }) {
+  await connection();
+  return <MaintenanceBanner locale={locale} />;
+}
+
+/** For the pages with a fixed language. The page shell is static; only this boundary waits for the request. */
 export function FixedMaintenanceBanner({ locale }: { locale: Locale }) {
   return (
     <Suspense fallback={null}>
-      <MaintenanceBanner locale={locale} />
+      <AtRequest locale={locale} />
     </Suspense>
   );
 }
