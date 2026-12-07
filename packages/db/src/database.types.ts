@@ -466,6 +466,9 @@ isOneToOne: false
 "save_first_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
                            },
+"set_location_active":
+{ Args: { "p_active": boolean,"p_location_id": string,"p_org_id": string,"p_reason"?: string }; Returns: undefined
+                           },
 "set_member_all_locations":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
@@ -474,6 +477,9 @@ isOneToOne: false
                            },
 "set_member_status":
 { Args: { "p_member_id": string,"p_status": string }; Returns: string
+                           },
+"update_location":
+{ Args: { "p_address"?: string,"p_currency"?: string,"p_location_id": string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: undefined
                            },
 "update_role":
 { Args: { "p_description": string,"p_name": string,"p_permission_keys": (string)[],"p_role_id": string }; Returns: undefined
