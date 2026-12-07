@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { seededError, stubEnv, USER_A } from "./testing/helpers";
+import { seededError, stubEnv, USER_A, warmTestingLibrary } from "./testing/helpers";
+
+beforeAll(warmTestingLibrary, 120_000);
 
 afterEach(() => {
   vi.unstubAllEnvs();
