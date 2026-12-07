@@ -45,11 +45,22 @@ export function MarketingHeader({ page }: { page: MarketingPage }) {
 }
 
 export function MarketingFooter({ year }: { year: number }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-page py-6 text-body-sm text-text-secondary md:px-page-md lg:px-page-lg">
         <span>{t("marketing.footer.copy", { year })}</span>
+        <nav aria-label={t("marketing.footer.legal")} className="flex gap-4">
+          {(["terms", "privacy"] as const).map((item) => (
+            <Link
+              key={item}
+              href={pathFor(item, locale)}
+              className="underline-offset-2 hover:underline"
+            >
+              {t(`marketing.footer.${item}`)}
+            </Link>
+          ))}
+        </nav>
         <span>{t("marketing.footer.tagline")}</span>
       </div>
     </footer>
