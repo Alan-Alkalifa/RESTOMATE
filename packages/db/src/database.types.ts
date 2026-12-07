@@ -103,6 +103,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"location_menu_overrides": {
+                  Row: {
+                    "created_at": string,"id": string,"is_available": boolean,"item_id": string,"location_id": string,"org_id": string,"price_override": number | null,"sold_out_on": string | null,"updated_at": string,"variant_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_available"?: boolean,"item_id": string,"location_id": string,"org_id": string,"price_override"?: number | null,"sold_out_on"?: string | null,"updated_at"?: string,"variant_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_available"?: boolean,"item_id"?: string,"location_id"?: string,"org_id"?: string,"price_override"?: number | null,"sold_out_on"?: string | null,"updated_at"?: string,"variant_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "location_menu_overrides_item_fkey"
+      columns: ["org_id","item_id"]
+isOneToOne: false
+      referencedRelation: "menu_items"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "location_menu_overrides_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "location_menu_overrides_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "location_menu_overrides_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "location_menu_overrides_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "location_menu_overrides_variant_fkey"
+      columns: ["item_id","variant_id"]
+isOneToOne: false
+      referencedRelation: "item_variants"
+      referencedColumns: ["item_id","id"]
+    },{
+      foreignKeyName: "location_menu_overrides_variant_fkey"
+      columns: ["item_id","variant_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["item_id","variant_id"]
+    }
+                  ]
                 },"location_staff": {
                   Row: {
                     "created_at": string,"location_id": string,"member_id": string,"org_id": string
@@ -116,6 +172,18 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "location_staff_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "location_staff_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
       foreignKeyName: "location_staff_location_fkey"
       columns: ["org_id","location_id"]
 isOneToOne: false
@@ -453,6 +521,18 @@ isOneToOne: false
       foreignKeyName: "staff_invitation_locations_location_fkey"
       columns: ["org_id","location_id"]
 isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "staff_invitation_locations_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "staff_invitation_locations_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
       referencedRelation: "locations"
       referencedColumns: ["org_id","id"]
     }
@@ -512,7 +592,35 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "location_menu_items": {
+                  Row: {
+                    "category_id": string,"is_available": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "locations_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"location_menu_variants": {
+                  Row: {
+                    "is_available": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "locations_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "accept_invitation":
@@ -621,6 +729,12 @@ isOneToOne: false
                            },
 "set_member_status":
 { Args: { "p_member_id": string,"p_status": string }; Returns: string
+                           },
+"set_menu_override":
+{ Args: { "p_is_available"?: boolean,"p_item_id": string,"p_location_id": string,"p_price_override"?: number,"p_variant_id"?: string }; Returns: undefined
+                           },
+"set_menu_sold_out":
+{ Args: { "p_item_id": string,"p_location_id": string,"p_sold_out"?: boolean,"p_variant_id"?: string }; Returns: undefined
                            },
 "update_role":
 { Args: { "p_description": string,"p_name": string,"p_permission_keys": (string)[],"p_role_id": string }; Returns: undefined
