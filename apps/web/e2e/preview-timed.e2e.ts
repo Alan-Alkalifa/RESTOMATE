@@ -126,7 +126,9 @@ test("timed run on the preview: sign-up form to a working restaurant in under 5 
     type: "timed-run-preview",
     description: `${Math.round(elapsed / 1000)} s; marks (s): ${JSON.stringify(marks)}`,
   });
-  console.log(`PREVIEW TIMED RUN: ${Math.round(elapsed / 1000)} s ${JSON.stringify(marks)} slug=${slug}`);
+  console.log(
+    `PREVIEW TIMED RUN: ${Math.round(elapsed / 1000)} s ${JSON.stringify(marks)} slug=${slug}`,
+  );
   expect(elapsed, `took ${Math.round(elapsed / 1000)} s`).toBeLessThan(FIVE_MINUTES);
 
   // The restaurant is whole, read back over REST.
@@ -140,9 +142,7 @@ test("timed run on the preview: sign-up form to a working restaurant in under 5 
   });
   expect(org!.onboarding_completed_at).toBeTruthy();
   expect(String(org!.logo_path)).toMatch(/\.png$/);
-  const subs = await rest(
-    `subscriptions?org_id=eq.${org!.id}&select=status,packages(key)`,
-  );
+  const subs = await rest(`subscriptions?org_id=eq.${org!.id}&select=status,packages(key)`);
   expect(subs).toHaveLength(1);
   expect(subs[0]).toMatchObject({ status: "trialing", packages: { key: "growth" } });
   const members = await rest(`organization_members?org_id=eq.${org!.id}&select=status`);
