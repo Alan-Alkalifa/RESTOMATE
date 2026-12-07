@@ -10,6 +10,7 @@ Owner: DAVIN. Everything QA produces lives here; tests live in `supabase/tests/*
 | `bugs/` | One file per bug (BUG-001, BUG-003, BUG-004; BUG-002 was not needed) |
 | `M0-isolation-report.md`, `M0-abuse-report.md` | Reports for M0-QA-02 and M0-QA-03 |
 | `M0-signoff.md` | M0 sign-off (created by M0-QA-05) |
+| `M1-onboarding-report.md`, `M1-platform-report.md`, `M1-public-pages-report.md`, `M1-signoff.md` | Reports for M1-QA-01 to M1-QA-03 and the M1 sign-off (M1-QA-04) |
 
 ## Running the suites
 

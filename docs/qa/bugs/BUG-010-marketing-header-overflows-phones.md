@@ -1,4 +1,4 @@
-# BUG-010 (S3): the marketing header is wider than a phone, so every marketing page scrolls sideways and "Get started" is clipped
+# BUG-010 (S3, CLOSED 2026-12-07): the marketing header is wider than a phone, so every marketing page scrolls sideways and "Get started" is clipped
 
 | | |
 |---|---|
@@ -37,3 +37,4 @@ Failing tests (marked as expected failures until fixed): `public-qa.e2e.ts`, "re
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-07 | `e5f51e6` (fix: #129 `a27a620`) | **Fixed.** Header controls wrap on phones. No marketing page scrolls sideways at 320, 360, 375 or 390 px, in English and Indonesian, on desktop and tablet (`public-qa` reflow, 144 of 144, axe at each width). The pricing page needed a second fix, filed as BUG-012. | axe on all 18 public pages (36 of 36), canonical/hreflang and titles (16 of 16), pricing match (6 of 6) |
