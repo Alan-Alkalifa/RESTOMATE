@@ -29,61 +29,103 @@ const checkbox = z.preprocess(
   z.boolean({ error: "location.field.invalid" }),
 );
 
-export const locationSchema = z
+const id = (key: string) => z.string({ error: key }).regex(UUID, { error: key });
+
+const orgRef = {
+  // Which organization: exactly one of the two. Access comes from the signed-in membership.
+  orgId: z
+    .string({ error: "location.org.invalid" })
+    .regex(UUID, { error: "location.org.invalid" })
+    .optional(),
+  orgSlug: z
+    .string({ error: "location.org.invalid" })
+    .trim()
+    .min(1, { error: "location.org.invalid" })
+    .max(64, { error: "location.org.invalid" })
+    .optional(),
+};
+
+const oneOrg = (v: { orgId?: string; orgSlug?: string }) =>
+  (v.orgId === undefined) !== (v.orgSlug === undefined);
+const oneOrgError = { error: "location.org.invalid", path: ["orgId"] };
+
+const fields = {
+  name: z
+    .string({ error: "location.name.required" })
+    .trim()
+    .min(1, { error: "location.name.required" })
+    .max(NAME_MAX, { error: "location.name.too_long" }),
+  address: z.preprocess(
+    blankToUndefined,
+    z
+      .string({ error: "location.field.invalid" })
+      .trim()
+      .max(ADDRESS_MAX, { error: "location.address.too_long" })
+      .optional(),
+  ),
+  /** Blank keeps the stored one (a new location takes the organization's). */
+  timezone: z.preprocess(
+    blankToUndefined,
+    z
+      .string({ error: "location.timezone.invalid" })
+      .trim()
+      .refine(isValidTimezone, { error: "location.timezone.invalid" })
+      .optional(),
+  ),
+  /** As `timezone`. A three-letter code, upper-cased. */
+  currency: z.preprocess(
+    blankToUndefined,
+    z
+      .string({ error: "location.currency.invalid" })
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, { error: "location.currency.invalid" })
+      .optional(),
+  ),
+  taxBps: bps,
+  serviceChargeBps: bps,
+  taxOnService: checkbox,
+  taxInclusive: checkbox,
+};
+
+export const locationSchema = z.object({ ...orgRef, ...fields }).refine(oneOrg, oneOrgError);
+export type LocationInput = z.input<typeof locationSchema>;
+
+export const updateLocationSchema = z
+  .object({ ...orgRef, locationId: id("location.id.invalid"), ...fields })
+  .refine(oneOrg, oneOrgError);
+export type UpdateLocationInput = z.input<typeof updateLocationSchema>;
+
+export const REASON_MIN = 3;
+export const REASON_MAX = 500;
+
+export const setLocationActiveSchema = z
   .object({
-    // Which organization: exactly one of the two. Access comes from the signed-in membership.
-    orgId: z
-      .string({ error: "location.org.invalid" })
-      .regex(UUID, { error: "location.org.invalid" })
-      .optional(),
-    orgSlug: z
-      .string({ error: "location.org.invalid" })
-      .trim()
-      .min(1, { error: "location.org.invalid" })
-      .max(64, { error: "location.org.invalid" })
-      .optional(),
-    name: z
-      .string({ error: "location.name.required" })
-      .trim()
-      .min(1, { error: "location.name.required" })
-      .max(NAME_MAX, { error: "location.name.too_long" }),
-    address: z.preprocess(
+    ...orgRef,
+    locationId: id("location.id.invalid"),
+    active: z.preprocess(
+      (v) => (v === "true" ? true : v === "false" ? false : v),
+      z.boolean({ error: "location.field.invalid" }),
+    ),
+    /** Needed to deactivate; ignored when reactivating. Kept in the audit log. */
+    reason: z.preprocess(
       blankToUndefined,
       z
         .string({ error: "location.field.invalid" })
         .trim()
-        .max(ADDRESS_MAX, { error: "location.address.too_long" })
+        .min(REASON_MIN, { error: "location.reason.too_short" })
+        .max(REASON_MAX, { error: "location.reason.too_long" })
         .optional(),
     ),
-    /** Blank keeps the stored one (a new location takes the organization's). */
-    timezone: z.preprocess(
-      blankToUndefined,
-      z
-        .string({ error: "location.timezone.invalid" })
-        .trim()
-        .refine(isValidTimezone, { error: "location.timezone.invalid" })
-        .optional(),
-    ),
-    /** As `timezone`. A three-letter code, upper-cased. */
-    currency: z.preprocess(
-      blankToUndefined,
-      z
-        .string({ error: "location.currency.invalid" })
-        .trim()
-        .toUpperCase()
-        .regex(/^[A-Z]{3}$/, { error: "location.currency.invalid" })
-        .optional(),
-    ),
-    taxBps: bps,
-    serviceChargeBps: bps,
-    taxOnService: checkbox,
-    taxInclusive: checkbox,
   })
-  .refine((v) => (v.orgId === undefined) !== (v.orgSlug === undefined), {
-    error: "location.org.invalid",
-    path: ["orgId"],
+  .refine(oneOrg, oneOrgError)
+  .refine((v) => v.active || v.reason !== undefined, {
+    error: "location.reason.required",
+    path: ["reason"],
   });
-export type LocationInput = z.input<typeof locationSchema>;
+export type SetLocationActiveInput = z.input<typeof setLocationActiveSchema>;
+
+export const listManagedLocationsSchema = z.object(orgRef).refine(oneOrg, oneOrgError);
 
 /** Field name -> message keys. An unexpected Zod message becomes a generic key: no text, no value. */
 export function fieldErrorsOf(error: z.ZodError): Record<string, string[]> {
