@@ -128,7 +128,14 @@ function Comparison({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
       <h2 id="compare-title" className="mb-4 text-h2 text-text">
         {t("marketing.pricing.compare")}
       </h2>
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      {/* The table is wider than a phone, so it scrolls sideways in its own region. The region is named
+          by the heading and takes focus, so a keyboard user can scroll it with the arrow keys. */}
+      <div
+        role="region"
+        aria-labelledby="compare-title"
+        tabIndex={0}
+        className="overflow-x-auto rounded-lg border border-border bg-surface"
+      >
         <table className="w-full min-w-[40rem] border-collapse text-left text-body-sm">
           <thead>
             <tr className="border-b border-border">
