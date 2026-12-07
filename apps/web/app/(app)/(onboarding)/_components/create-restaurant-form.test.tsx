@@ -53,26 +53,16 @@ describe("create restaurant", () => {
     expect(await screen.findByText(messages.en["org.slug.taken"])).toBeTruthy();
   });
 
-  it("sends rates as basis points and ends on the dashboard", async () => {
+  it("creates the restaurant and goes on to the setup wizard", async () => {
     actions.createOrganization.mockResolvedValue({
       ok: true,
       data: { orgId: "o", slug: "warung" },
     });
     show();
     await userEvent.type(screen.getByLabelText(/restaurant name/i), "Warung");
-    const service = screen.getByLabelText(/^service charge/i);
-    await userEvent.clear(service);
-    await userEvent.type(service, "5,5");
     await userEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
-    expect(actions.createOrganization).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "Warung",
-        slug: "warung",
-        taxBps: "1100",
-        serviceChargeBps: "550",
-      }),
-    );
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/onboarding/warung"));
+    expect(actions.createOrganization).toHaveBeenCalledWith({ name: "Warung", slug: "warung" });
   });
 
   it("keeps everything typed when the server refuses", async () => {
@@ -82,11 +72,12 @@ describe("create restaurant", () => {
     });
     show();
     await userEvent.type(screen.getByLabelText(/restaurant name/i), "Warung");
-    await userEvent.type(screen.getByLabelText(/^address/i), "Jl. Merdeka 1");
     await userEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
     expect(await screen.findByText(messages.en["org.slug.taken"])).toBeTruthy();
     expect((screen.getByLabelText(/restaurant name/i) as HTMLInputElement).value).toBe("Warung");
-    expect((screen.getByLabelText(/^address/i) as HTMLTextAreaElement).value).toBe("Jl. Merdeka 1");
+    expect((screen.getByLabelText(/customer site address/i) as HTMLInputElement).value).toBe(
+      "warung",
+    );
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -99,17 +90,6 @@ describe("create restaurant", () => {
     await userEvent.type(screen.getByLabelText(/restaurant name/i), "Warung");
     await userEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
     expect(await screen.findByText(messages.en["org.cap_reached"])).toBeTruthy();
-  });
-
-  it("rejects a bad rate on the client", async () => {
-    show();
-    await userEvent.type(screen.getByLabelText(/restaurant name/i), "Warung");
-    const tax = screen.getByLabelText(/^tax/i);
-    await userEvent.clear(tax);
-    await userEvent.type(tax, "abc");
-    await userEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
-    expect(await screen.findByText(messages.en["org.bps.invalid"])).toBeTruthy();
-    expect(actions.createOrganization).not.toHaveBeenCalled();
   });
 });
 
