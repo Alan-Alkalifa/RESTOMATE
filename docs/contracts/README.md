@@ -3,12 +3,17 @@
 What the backend promises the frontend. One file per module, written for the frontend step (a
 screen can be built from these files without reading the server code).
 
-| Module                                                         | File                                 | Task               |
-| -------------------------------------------------------------- | ------------------------------------ | ------------------ |
-| Auth: actions, routes, email links, the access layer pages use | [auth.md](./auth.md)                 | M0-BE-20, M0-BE-15 |
-| Organization: check a slug, create a restaurant                | [organization.md](./organization.md) | M0-BE-21           |
-| Staff: invitations, members                                    | [staff.md](./staff.md)               | M0-BE-22, M0-BE-30 |
-| Roles: custom roles                                            | [roles.md](./roles.md)               | M0-BE-23           |
+| Module                                                         | File                                 | Task                |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------- |
+| Auth: actions, routes, email links, the access layer pages use | [auth.md](./auth.md)                 | M0-BE-20, M0-BE-15  |
+| Organization: check a slug, create a restaurant                | [organization.md](./organization.md) | M0-BE-21            |
+| Staff: invitations, members                                    | [staff.md](./staff.md)               | M0-BE-22, M0-BE-30  |
+| Roles: custom roles                                            | [roles.md](./roles.md)               | M0-BE-23            |
+| Onboarding: restaurant, location, branding, plan, setup list   | [onboarding.md](./onboarding.md)     | M1-BE-02, M1-BE-03  |
+| Locations: first and further locations                         | [locations.md](./locations.md)       | M1-BE-13            |
+| Public data: pricing packages, demo link                       | [public.md](./public.md)             | M1-BE-01            |
+| Platform admin: tenants, packages, platform settings (ADIT)    | [platform.md](./platform.md)         | M1-BE-04 to 07      |
+| Platform admin: tenant list and detail (ADIT)                  | [tenants.md](./tenants.md)           | M1-BE-04, M1-BE-04b |
 
 Names only: no secret or environment value is written in these files.
 
@@ -48,6 +53,7 @@ type ActionResult<T = void> =
 | `email_not_confirmed` | Login: right password, address not confirmed.                                                                                               | Offer to resend the confirmation.                                          |
 | `invalid_token`       | A link or token that is wrong, expired, used or revoked.                                                                                    | "This link no longer works", with a way to ask again.                      |
 | `conflict`            | The change clashes with the current state (a taken slug, an existing invitation, the last Owner, already active). `fieldErrors` says which. | Show the key.                                                              |
+| `signup_closed`       | Signup: the platform has turned public signup off. No account was made.                                                                     | "Signups are closed right now." Not a field error; do not retry.           |
 | `rate_limited`        | Too many tries.                                                                                                                             | "Try again in a few minutes." Never retry in a loop.                       |
 | `not_found`           | The thing does not exist.                                                                                                                   | 404 or "not found".                                                        |
 | `unavailable`         | Auth or the database could not be reached in time. Nothing was changed.                                                                     | Error state with retry. **Not** "signed out" and **not** "wrong password". |
@@ -58,5 +64,5 @@ write is one transaction.
 
 ### Message key families
 
-`auth.*`, `org.*`, `staff.*`, `role.*`, and the shared `validation` ones listed in each file. Keys
+`auth.*`, `org.*`, `staff.*`, `role.*`, `onboarding.*`, and the shared `validation` ones listed in each file. Keys
 are stable: a new key is added, an old one is never reused for another meaning.
