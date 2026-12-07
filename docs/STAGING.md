@@ -44,6 +44,11 @@ Where to copy it: Supabase dashboard -> the `Restomate-Dev` project -> **Connect
 - **URL Configuration:** Site URL `https://restomate-nine.vercel.app`; Redirect URLs `https://restomate-nine.vercel.app/**` and, for deployment, branch and PR preview URLs, `https://*-alan-alkalifas-projects.vercel.app/**` (scope slug `alan-alkalifas-projects`).
 - **Email templates:** the hosted project does **not** read `supabase/templates/*.html`. Paste `confirmation.html` into *Confirm sign up* and `recovery.html` into *Reset password*. Without them the confirmation and password-reset links do not work (the app's `/auth/confirm` needs the `token_hash` link they contain).
 - **SMTP:** the Resend SMTP settings from CLAUDE.md ("Email (Resend)"). The built-in mailer is rate limited to a handful of mails per hour.
+- **Signup switch hook (M1-BE-08, after its migration is applied):** the hosted project does **not** read the `[auth.hook.before_user_created]` block in `supabase/config.toml`, and the staging workflow only runs `db push`. **Until this step is done, turning signup off in `/admin` does not stop a direct `/auth/v1/signup` call on staging.**
+  1. Wait until the workflow has applied the migration that creates `private.hook_before_user_created`.
+  2. Authentication -> **Hooks** -> add **Before User Created** -> type **Postgres** -> schema `private`, function `hook_before_user_created` -> enable. (If the dashboard does not offer the `private` schema, stop and tell the lead; do not move the function.)
+  3. Check: turn signup off in `/admin`, call `/auth/v1/signup` with an uninvited test address, expect `403` with message `signup_closed`, then turn signup back on.
+  4. Production needs the same step, with the project owner's approval.
 
 ## Environment variables per Vercel environment
 
