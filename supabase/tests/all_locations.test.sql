@@ -1,6 +1,6 @@
 -- M2-BE-14: all-locations members.
 begin;
-select plan(21);
+select plan(23);
 
 create function pg_temp.uuid_of(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -98,10 +98,16 @@ select throws_ok($$select public.set_member_all_locations(gen_random_uuid())$$, 
 select lives_ok($$select public.set_member_all_locations(pg_temp.member(2))$$, 'an Owner gives the flag');
 select lives_ok($$select public.set_member_all_locations(pg_temp.member(2))$$, 'twice is fine');
 select is(pg_temp.sees(2), 'Later,One,Two', 'and the member reaches everything');
+select is((select count(*)::int from public.audit_logs
+    where action = 'staff_member.all_locations_granted' and entity_id = pg_temp.member(2)::text
+      and actor_id = pg_temp.uuid_of(1)), 1, 'granting is audited once, not on the repeat');
 
 select pg_temp.uid(1);
 select lives_ok($$select public.set_member_locations(pg_temp.member(2), array[pg_temp.loc('One')])$$, 'an Owner sets a list');
 select is(pg_temp.flag(2), false, 'a list turns the flag off');
+select is((select count(*)::int from public.audit_logs
+    where action = 'staff_member.all_locations_revoked' and entity_id = pg_temp.member(2)::text
+      and actor_id = pg_temp.uuid_of(1)), 1, 'and revoking is audited');
 select is(pg_temp.sees(2), 'One', 'and narrows the access');
 
 -- Reactivation takes the new invitation's flag

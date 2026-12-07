@@ -152,3 +152,6 @@ has the flag. Execute is granted to `authenticated` only.
 | `UNAUTHENTICATED`  | `28000`  | No signed-in user.                                                             |
 | `FORBIDDEN`        | `42501`  | A permission rule above, or a member that is unknown or in another org.        |
 | `LOCATION_INVALID` | `P0001`  | An invitation (create, resend) with `all_locations` from a caller who may not. |
+
+**Audit:** `staff_member.all_locations_granted` and `staff_member.all_locations_revoked`, written
+only when the flag actually changes through these functions. Ids only.
