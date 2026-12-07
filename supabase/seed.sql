@@ -80,9 +80,9 @@ on conflict (user_id) do nothing;
 -- Organizations. The subscription goes in before locations and members: plan limits read it.
 -- Demo Restaurant is on Growth (room for two locations and five staff), Kopi Kedua on Starter.
 -- ---------------------------------------------------------------------------------------------
-insert into public.organizations (id, name, slug) values
-  ('d0000000-0000-4000-8000-000000000201', 'Demo Restaurant', 'demo'),
-  ('d0000000-0000-4000-8000-000000000202', 'Kopi Kedua', 'kopi-kedua')
+insert into public.organizations (id, name, slug, onboarding_step, onboarding_completed_at) values
+  ('d0000000-0000-4000-8000-000000000201', 'Demo Restaurant', 'demo', 'done', now()),
+  ('d0000000-0000-4000-8000-000000000202', 'Kopi Kedua', 'kopi-kedua', 'done', now())
 on conflict (slug) do nothing;
 
 insert into public.subscriptions (id, org_id, package_id, status, trial_ends_at, current_period_start, current_period_end)
