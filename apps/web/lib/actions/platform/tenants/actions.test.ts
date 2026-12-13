@@ -21,6 +21,8 @@ const world = {
   /** Every service-role use, except the platform_admins lookup itself. */
   calls: [] as string[],
   inserts: [] as unknown[],
+  locationFilters: {} as Record<string, unknown>,
+  tableFilters: {} as Record<string, unknown>,
   rpcArgs: [] as unknown[],
   sent: [] as string[],
   sendError: null as null | { status: number },
@@ -43,6 +45,8 @@ vi.mock("../../../supabase/admin", () => ({
           return { data: filters.user_id === ADMIN ? { user_id: ADMIN } : null, error: null };
         }
         world.calls.push(table);
+        if (table === "locations") world.locationFilters = filters;
+        if (table === "tables") world.tableFilters = filters;
         return { data: null, error: null, ...world.tables[table] };
       };
       const query: Record<string, unknown> = {
@@ -127,6 +131,7 @@ function tenantTables(subscriptions = [subscription("active")]): Record<string, 
       },
     },
     locations: { count: 2 },
+    tables: { count: 7 },
     organization_members: { data: [{ user_id: OWNER }] },
     subscriptions: { data: subscriptions },
     audit_logs: { data: [] },
@@ -260,7 +265,7 @@ describe("getTenant", () => {
         usage: {
           locations: { used: 2, limit: 3 },
           staff: { used: 7, limit: 25 },
-          tables: { used: 0, limit: null },
+          tables: { used: 7, limit: null },
         },
         owners: [{ userId: OWNER, fullName: "Owner", email: "owner@example.test" }],
       },
@@ -312,21 +317,31 @@ describe("getTenant", () => {
     });
   });
 
+  it("counts the organization's active locations and tables only", async () => {
+    await getTenant({ orgId: ORG });
+    expect(world.tableFilters).toEqual({ org_id: ORG, is_active: true });
+    expect(world.locationFilters).toEqual({ org_id: ORG, is_active: true });
+  });
+
   it("answers not_found for an unknown organization", async () => {
     world.tables.organizations = { data: null };
     expect(await getTenant({ orgId: ORG })).toEqual({ ok: false, error: { code: "not_found" } });
   });
 
-  it.each(["locations", "organization_members", "subscriptions", "audit_logs", "profiles"])(
-    "answers unavailable when %s can't be read",
-    async (table) => {
-      world.tables[table] = { ...world.tables[table], error: { code: "XX000" } };
-      expect(await getTenant({ orgId: ORG })).toEqual({
-        ok: false,
-        error: { code: "unavailable" },
-      });
-    },
-  );
+  it.each([
+    "locations",
+    "tables",
+    "organization_members",
+    "subscriptions",
+    "audit_logs",
+    "profiles",
+  ])("answers unavailable when %s can't be read", async (table) => {
+    world.tables[table] = { ...world.tables[table], error: { code: "XX000" } };
+    expect(await getTenant({ orgId: ORG })).toEqual({
+      ok: false,
+      error: { code: "unavailable" },
+    });
+  });
 });
 
 describe("sendOwnerPasswordReset", () => {
