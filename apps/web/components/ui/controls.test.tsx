@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./button";
-import { Field, Input, Switch } from "./field";
+import { Checkbox, Field, Input, Radio, Switch } from "./field";
 import { BACK_ONLINE_MS, OfflineBar } from "./offline-bar";
 import { ToastProvider, useToast, TOAST_DURATION_MS } from "./toast";
 
@@ -64,6 +64,27 @@ describe("Field", () => {
       </Field>,
     );
     expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("a checkbox, radio or switch inside a Field keeps its own id and its own single label (B1-T10)", () => {
+    const { container } = render(
+      <Field label="Options" error="Pick one">
+        <Checkbox label="Dine-in" />
+        <Radio label="Takeaway" name="mode" />
+        <Switch label="Open" />
+      </Field>,
+    );
+    const ids = [...container.querySelectorAll("input")].map((input) => input.id);
+    expect(new Set(ids).size).toBe(3);
+    for (const input of container.querySelectorAll("input")) {
+      expect(container.querySelectorAll(`label[for="${input.id}"]`)).toHaveLength(1);
+      // The Field's error still describes it.
+      expect(input.getAttribute("aria-describedby")).toContain("-error");
+    }
+    expect(screen.getByRole("checkbox", { name: "Dine-in" })).toBeTruthy();
+    // The Field's own label no longer points at any control.
+    const fieldLabel = screen.getByText("Options").closest("label")!;
+    expect(container.querySelector(`#${CSS.escape(fieldLabel.htmlFor)}`)).toBeNull();
   });
 
   it("a switch toggles with Space", async () => {
