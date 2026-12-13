@@ -201,10 +201,10 @@ Migration `20261205123420_onboarding_schema.sql`. This is the database shape tha
 | MIME types  | `image/png`, `image/jpeg`, `image/webp`, enforced by Storage. No SVG.                                                                                                   |
 | Object name | `<org id, lower case>/<file>.<png\|jpg\|jpeg\|webp>`, lower-case extension, no sub-folders (same `<file>` rule as above)                                                |
 
-| Operation through the Storage API with the user's session      | Allowed for                                                    |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
+| Operation through the Storage API with the user's session      | Allowed for                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------- |
 | List, upload, replace (upsert), move, copy, delete, signed URL | Active members with `settings.branding`, in their own org folder |
-| Any of the above, signed out                                   | Nobody                                                         |
+| Any of the above, signed out                                   | Nobody                                                           |
 
 - A suspended organization or a deactivated member can't list or write. Reads by path keep working.
 - **Upload with the user's session client**, so these rules apply. `service_role` bypasses them: code
