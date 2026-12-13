@@ -1,7 +1,8 @@
 # Locations contract
 
 Save the first location during onboarding, then add, edit, deactivate and list them. Result and code conventions are in
-[README.md](./README.md).
+[README.md](./README.md). Areas, tables, QR codes and kitchen stations of a location are in
+[venue.md](./venue.md), with the message keys to add.
 
 Import from `@/lib/actions/locations/actions`; the schema and input type from
 `@/lib/actions/locations/schemas` (safe in a client component). Reading locations is
@@ -76,7 +77,8 @@ slot and a name no active location uses. The last active location can't be deact
 
 ## `listManagedLocations({ orgId | orgSlug })`
 
-For the management screen: every location, active ones first, then by name.
+For the management screen: every location, active ones first, then by name. Pickers and the location
+switcher use `listLocations` instead, which returns **active** locations only.
 
 **Output:** `ok({ locations: ManagedLocation[] })` with `id`, `name`, `address`, `timezone`,
 `currency`, `taxBps`, `serviceChargeBps`, `taxOnService`, `taxInclusive`, `isActive`.
@@ -182,6 +184,9 @@ organization.
 - **Plan limit:** counts the organization's active locations.
 
 ## All-locations members (M2-BE-14)
+
+From the app, set it with `allLocations` in `inviteStaff` and `setMemberLocations`
+([staff.md](./staff.md)); what follows is the database behind them.
 
 `organization_members.all_locations` and `staff_invitations.all_locations` (boolean, not null,
 default false). A member with the flag reaches every **active** location of the organization,
