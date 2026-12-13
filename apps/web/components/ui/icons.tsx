@@ -7,6 +7,18 @@ import type { SVGProps } from "react";
  */
 const PATHS = {
   spinner: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+  chevronUp: <path d="m18 15-6-6-6 6" />,
+  chevronDown: <path d="m6 9 6 6 6-6" />,
+  grip: (
+    <>
+      <circle cx="9" cy="6" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="9" cy="18" r="1" />
+      <circle cx="15" cy="6" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="15" cy="18" r="1" />
+    </>
+  ),
   close: (
     <>
       <path d="M18 6 6 18" />

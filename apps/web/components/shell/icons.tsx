@@ -28,6 +28,14 @@ const PATHS = {
       <circle cx="12" cy="10" r="3" />
     </>
   ),
+  venue: (
+    <>
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </>
+  ),
   menu: (
     <>
       <path d="M4 6h16" />
