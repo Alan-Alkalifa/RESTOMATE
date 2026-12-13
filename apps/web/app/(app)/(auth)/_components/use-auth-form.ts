@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  useTransition,
-  type FormEvent,
-} from "react";
+import { useCallback, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import type { ZodType } from "zod";
 import type { ActionErrorCode, ActionResult } from "@/lib/auth";
 import { useI18n } from "@/components/i18n/provider";
@@ -53,25 +46,32 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
   const [values, setValues] = useState<V>(initial);
   const [error, setError] = useState<FormError | null>(null);
   const [pending, startTransition] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
-  const defaults = useRef(initial);
+  const [defaults] = useState(initial);
   // Until React has taken over, nothing handles a submit: the button stays disabled (which also stops
   // Enter from submitting natively) and the fields keep what the user types (B1-T12, BUG-005).
   const ready = useHydrated();
 
-  // Before any other render: take over what was typed into the server's HTML.
-  useLayoutEffect(() => {
-    const form = formRef.current;
-    if (!form) return;
-    const typed: Record<string, string> = {};
-    for (const key of Object.keys(defaults.current)) {
-      const control = form.elements.namedItem(key);
-      if (control instanceof HTMLInputElement && control.value !== defaults.current[key]) {
-        typed[key] = control.value;
+  // A callback ref runs when the form mounts, before any other render: take over what was typed into
+  // the server's HTML.
+  const captureTyped = useCallback(
+    (form: HTMLFormElement | null) => {
+      if (!form) return;
+      const typed: Record<string, string> = {};
+      for (const key of Object.keys(defaults)) {
+        const control = form.elements.namedItem(key);
+        if (control instanceof HTMLInputElement && control.value !== defaults[key]) {
+          typed[key] = control.value;
+        }
       }
-    }
-    if (Object.keys(typed).length > 0) setValues((all) => ({ ...all, ...typed }));
-  }, []);
+      // A no-op when the state already holds them, so a ref that runs on every render settles.
+      setValues((all) =>
+        Object.entries(typed).every(([key, value]) => all[key] === value)
+          ? all
+          : { ...all, ...typed },
+      );
+    },
+    [defaults],
+  );
 
   function setValue<K extends keyof V>(name: K, value: V[K]) {
     setValues((all) => ({ ...all, [name]: value }));
@@ -122,5 +122,16 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
     return key ? t(key) : undefined;
   }
 
-  return { values, setValue, error, setError, pending, ready, formRef, onSubmit, run, fieldError };
+  return {
+    values,
+    setValue,
+    error,
+    setError,
+    pending,
+    ready,
+    captureTyped,
+    onSubmit,
+    run,
+    fieldError,
+  };
 }

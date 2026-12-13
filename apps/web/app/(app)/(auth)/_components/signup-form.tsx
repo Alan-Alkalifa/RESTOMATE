@@ -41,7 +41,7 @@ export function SignupForm({ next }: { next?: string }) {
         subtitle={t("auth.screen.signup.subtitle")}
       />
       <form
-        ref={form.formRef}
+        ref={(el) => form.captureTyped(el)}
         method="post"
         onSubmit={form.onSubmit}
         noValidate

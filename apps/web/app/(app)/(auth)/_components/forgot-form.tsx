@@ -51,7 +51,7 @@ export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavai
         </div>
       ) : null}
       <form
-        ref={form.formRef}
+        ref={(el) => form.captureTyped(el)}
         method="post"
         onSubmit={form.onSubmit}
         noValidate

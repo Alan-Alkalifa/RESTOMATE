@@ -32,7 +32,7 @@ export function ResetForm() {
         subtitle={t("auth.screen.reset.subtitle")}
       />
       <form
-        ref={form.formRef}
+        ref={(el) => form.captureTyped(el)}
         method="post"
         onSubmit={form.onSubmit}
         noValidate

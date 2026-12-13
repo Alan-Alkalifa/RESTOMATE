@@ -65,7 +65,7 @@ export function LoginForm({
         </div>
       ) : null}
       <form
-        ref={form.formRef}
+        ref={(el) => form.captureTyped(el)}
         method="post"
         onSubmit={form.onSubmit}
         noValidate
