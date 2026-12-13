@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input, Select } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { inviteStaff } from "@/lib/actions/staff/actions";
 import { inviteSchema } from "@/lib/actions/staff/schemas";
@@ -127,16 +127,12 @@ export function InviteDialog({
             ))}
           </Select>
         </Field>
-        <Checkbox
-          label={t("staff.screen.locations.all")}
-          checked={allLocations}
-          onChange={(e) => setAllLocations(e.target.checked)}
-        />
         <LocationsPicker
           locations={locations}
           selected={locationIds}
           onChange={setLocationIds}
-          disabled={allLocations}
+          all={allLocations}
+          onAllChange={setAllLocations}
           error={errors.locationIds}
         />
       </form>

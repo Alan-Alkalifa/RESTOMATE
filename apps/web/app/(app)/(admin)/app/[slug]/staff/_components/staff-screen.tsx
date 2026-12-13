@@ -105,7 +105,8 @@ function StaffContent({
   }
 
   function locationsText(m: MemberRow): string {
-    if (reachesAllLocations(m.roleKey)) return t("staff.screen.locations.all");
+    // The flag (Owners always), or a role that reaches every location.
+    if (m.allLocations || reachesAllLocations(m.roleKey)) return t("staff.screen.locations.all");
     const names = m.locationIds.map(locationName).filter(Boolean);
     return names.length ? names.join(", ") : t("staff.screen.locations.none");
   }
