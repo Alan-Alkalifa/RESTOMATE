@@ -5,19 +5,24 @@ import { type ActionResult, fail, ok } from "../../auth";
 import { readInput } from "../organization/schemas";
 import { venueAccess } from "./access";
 import { venueErrorResult } from "./errors";
-import { areasTag } from "./keys";
-import { type Area, loadAreas } from "./read";
+import { areasTag, tablesTag } from "./keys";
+import { type Area, type FloorTable, loadAreas, loadTables } from "./read";
 import {
   createAreaSchema,
+  createTableSchema,
   fieldErrorsOf,
   listAreasSchema,
+  listTablesSchema,
   renameAreaSchema,
   reorderAreasSchema,
+  saveTablePositionsSchema,
   setAreaActiveSchema,
+  setTableActiveSchema,
+  updateTableSchema,
 } from "./schemas";
 
 /*
- * Floor plan (M2-BE-02). Each action: parse with the shared schema, `venueAccess` (permission and
+ * Floor plan (M2-BE-02, M2-BE-03). Each action: parse with the shared schema, `venueAccess` (permission and
  * location), then one database function that runs as the caller and checks again.
  */
 
@@ -97,5 +102,98 @@ export async function setAreaActive(input: unknown): Promise<ActionResult> {
   });
   if (error) return venueErrorResult(error);
   updateTag(areasTag(access.data.locationId));
+  return ok();
+}
+
+/** Every table of a location, inactive ones too. Needs `tables.view`. */
+export async function listTables(input: unknown): Promise<ActionResult<{ tables: FloorTable[] }>> {
+  const parsed = listTablesSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const access = await venueAccess(parsed.data, "tables.view");
+  if (!access.ok) return access;
+  try {
+    return ok({ tables: await loadTables(access.data.orgId, access.data.locationId) });
+  } catch {
+    return fail("unavailable");
+  }
+}
+
+/** Add a table to an area. Not idempotent. */
+export async function createTable(input: unknown): Promise<ActionResult<{ tableId: string }>> {
+  const parsed = createTableSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const v = parsed.data;
+  const access = await venueAccess(v, "tables.manage");
+  if (!access.ok) return access;
+
+  const { data, error } = await access.data.supabase.rpc("create_table", {
+    p_location_id: access.data.locationId,
+    p_area_id: v.areaId,
+    p_label: v.label,
+    p_capacity: v.capacity,
+    p_x: v.x,
+    p_y: v.y,
+    p_shape: v.shape,
+    p_rotation: v.rotation,
+  });
+  if (error) return venueErrorResult(error);
+  if (!data) return fail("unknown");
+  updateTag(tablesTag(access.data.locationId));
+  return ok({ tableId: data });
+}
+
+/** Change a table's area, label and capacity. */
+export async function updateTable(input: unknown): Promise<ActionResult> {
+  const parsed = updateTableSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const v = parsed.data;
+  const access = await venueAccess(v, "tables.manage");
+  if (!access.ok) return access;
+
+  const { error } = await access.data.supabase.rpc("update_table", {
+    p_location_id: access.data.locationId,
+    p_table_id: v.tableId,
+    p_area_id: v.areaId,
+    p_label: v.label,
+    p_capacity: v.capacity,
+  });
+  if (error) return venueErrorResult(error);
+  updateTag(tablesTag(access.data.locationId));
+  return ok();
+}
+
+/** Save positions for tables of one area, all or nothing. Send a plain object. */
+export async function saveTablePositions(input: unknown): Promise<ActionResult> {
+  const parsed = saveTablePositionsSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const v = parsed.data;
+  const access = await venueAccess(v, "tables.manage");
+  if (!access.ok) return access;
+
+  const { error } = await access.data.supabase.rpc("save_table_positions", {
+    p_location_id: access.data.locationId,
+    p_area_id: v.areaId,
+    p_positions: v.positions.map(({ tableId, ...rest }) => ({ id: tableId, ...rest })),
+  });
+  if (error) return venueErrorResult(error);
+  updateTag(tablesTag(access.data.locationId));
+  return ok();
+}
+
+/** Deactivate or reactivate. Reactivating needs a free plan slot. */
+export async function setTableActive(input: unknown): Promise<ActionResult> {
+  const parsed = setTableActiveSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const v = parsed.data;
+  const access = await venueAccess(v, "tables.manage");
+  if (!access.ok) return access;
+
+  const { error } = await access.data.supabase.rpc("set_table_active", {
+    p_location_id: access.data.locationId,
+    p_table_id: v.tableId,
+    p_active: v.active,
+  });
+  if (error) return venueErrorResult(error);
+  updateTag(tablesTag(access.data.locationId));
   return ok();
 }

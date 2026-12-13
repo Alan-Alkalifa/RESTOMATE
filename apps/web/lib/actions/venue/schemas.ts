@@ -45,6 +45,76 @@ export const setAreaActiveSchema = z.object({
   ),
 });
 
+export const TABLE_LABEL_MAX = 20;
+export const CAPACITY_MAX = 50;
+export const GRID_MAX = 1000;
+export const TABLE_SHAPES = ["square", "round", "rect"] as const;
+export const POSITIONS_PER_SAVE = 500;
+
+const int = (key: string, min: number, max: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v),
+    z.number({ error: key }).int({ error: key }).min(min, { error: key }).max(max, { error: key }),
+  );
+
+const position = {
+  x: int("venue.table.position.invalid", 0, GRID_MAX),
+  y: int("venue.table.position.invalid", 0, GRID_MAX),
+  shape: z.enum(TABLE_SHAPES, { error: "venue.table.position.invalid" }),
+  rotation: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v),
+    z.union([z.literal(0), z.literal(90)], { error: "venue.table.position.invalid" }),
+  ),
+};
+
+const tableFields = {
+  areaId: id("venue.area.invalid"),
+  label: z
+    .string({ error: "venue.table.label.required" })
+    .trim()
+    .min(1, { error: "venue.table.label.required" })
+    .max(TABLE_LABEL_MAX, { error: "venue.table.label.too_long" }),
+  capacity: int("venue.table.capacity.invalid", 1, CAPACITY_MAX),
+};
+
+export const listTablesSchema = z.object(venue);
+export const createTableSchema = z.object({
+  ...venue,
+  ...tableFields,
+  x: position.x.default(0),
+  y: position.y.default(0),
+  shape: position.shape.default("square"),
+  rotation: position.rotation.default(0),
+});
+export const updateTableSchema = z.object({
+  ...venue,
+  tableId: id("venue.table.invalid"),
+  ...tableFields,
+});
+export const saveTablePositionsSchema = z.object({
+  ...venue,
+  areaId: id("venue.area.invalid"),
+  positions: z
+    .array(z.object({ tableId: id("venue.table.invalid"), ...position }), {
+      error: "venue.table.position.invalid",
+    })
+    .min(1, { error: "venue.table.position.invalid" })
+    .max(POSITIONS_PER_SAVE, { error: "venue.table.position.invalid" }),
+});
+export const setTableActiveSchema = z.object({
+  ...venue,
+  tableId: id("venue.table.invalid"),
+  active: z.preprocess(
+    (v) => (v === "true" ? true : v === "false" ? false : v),
+    z.boolean({ error: "venue.field.invalid" }),
+  ),
+});
+
+export type CreateTableInput = z.input<typeof createTableSchema>;
+export type UpdateTableInput = z.input<typeof updateTableSchema>;
+export type SaveTablePositionsInput = z.input<typeof saveTablePositionsSchema>;
+export type SetTableActiveInput = z.input<typeof setTableActiveSchema>;
+
 export type CreateAreaInput = z.input<typeof createAreaSchema>;
 export type RenameAreaInput = z.input<typeof renameAreaSchema>;
 export type ReorderAreasInput = z.input<typeof reorderAreasSchema>;

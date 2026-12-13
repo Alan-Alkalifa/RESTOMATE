@@ -21,6 +21,22 @@ export function venueErrorResult(error: DbError): ReturnType<typeof fail> {
     case "ORDER_INVALID":
       // The list on screen is out of date: reload and try again.
       return fail("conflict", { form: ["venue.area.order.stale"] });
+    case "AREA_INVALID":
+      return fail("validation", { areaId: ["venue.area.invalid"] });
+    case "LABEL_INVALID":
+      return fail("validation", { label: ["venue.table.label.required"] });
+    case "CAPACITY_INVALID":
+      return fail("validation", { capacity: ["venue.table.capacity.invalid"] });
+    case "POSITION_INVALID":
+      return fail("validation", { positions: ["venue.table.position.invalid"] });
+    case "TABLE_INVALID":
+      // A table moved or the plan on screen is out of date: reload and try again.
+      return fail("conflict", { form: ["venue.table.position.stale"] });
+    case "PLAN_LIMIT:tables":
+      return fail("feature_unavailable", { form: ["venue.table.limit"] });
+  }
+  if (code === "23505" && message.includes("tables_location_label_key")) {
+    return fail("conflict", { label: ["venue.table.label.taken"] });
   }
   if (code === "23505" && message.includes("areas_location_name_key")) {
     return fail("conflict", { name: ["venue.area.name.taken"] });

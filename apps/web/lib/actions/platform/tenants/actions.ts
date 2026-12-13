@@ -122,10 +122,15 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
   const { status } = org.data;
   if (status !== "active" && status !== "suspended") return fail("unavailable");
 
-  const [locations, staff, subscriptions, audit, ownerIds] = await Promise.all([
+  const [locations, tables, staff, subscriptions, audit, ownerIds] = await Promise.all([
     // Active ones, as the location limit counts.
     db
       .from("locations")
+      .select("id", { count: "exact", head: true })
+      .eq("org_id", orgId)
+      .eq("is_active", true),
+    db
+      .from("tables")
       .select("id", { count: "exact", head: true })
       .eq("org_id", orgId)
       .eq("is_active", true),
@@ -146,10 +151,19 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
       .limit(TENANT_AUDIT_LIMIT),
     activeOwnerIds(db, orgId),
   ]);
-  if (locations.error || staff.error || subscriptions.error || audit.error || !ownerIds) {
+  if (
+    locations.error ||
+    tables.error ||
+    staff.error ||
+    subscriptions.error ||
+    audit.error ||
+    !ownerIds
+  ) {
     return fail("unavailable");
   }
-  if (locations.count === null || typeof staff.data !== "number") return fail("unavailable");
+  if (locations.count === null || tables.count === null || typeof staff.data !== "number") {
+    return fail("unavailable");
+  }
 
   const profiles = ownerIds.length
     ? await db.from("profiles").select("id, full_name, email").in("id", ownerIds)
@@ -178,7 +192,7 @@ export async function getTenant(input: unknown): Promise<ActionResult<TenantDeta
     usage: {
       locations: usage(locations.count, "max_locations"),
       staff: usage(staff.data, "max_staff"),
-      tables: usage(0, "max_tables"), // no tables table until M2
+      tables: usage(tables.count, "max_tables"),
     },
     subscriptions: subscriptions.data.map((s) => ({
       id: s.id,

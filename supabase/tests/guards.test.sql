@@ -90,7 +90,7 @@ select lives_ok($$select pg_temp.add_member((select free from ctx), g, 'cashier'
 select lives_ok($$select pg_temp.invite((select free from ctx), 'u' || g || '@example.test', 'cashier') from generate_series(1, 6) g$$, 'unlimited invitations');
 
 -- reusable function and its lock
-select throws_ok($$select private.check_plan_limit((select lim from ctx), 'tables', 6)$$, '0A000', null, 'tables usage is not available until M2');
+select throws_ok($$select private.check_plan_limit((select lim from ctx), 'tables', 6)$$, 'P0001', 'PLAN_LIMIT:tables', 'tables are counted against the limit');
 select throws_ok($$select private.check_plan_limit((select lim from ctx), 'bananas')$$, '22023', null, 'unknown key raises');
 select ok(pg_get_functiondef('private.check_plan_limit(uuid,text,integer,boolean)'::regprocedure) like '%for no key update%', 'check_plan_limit locks the org row (concurrent inserts are serialized)');
 select ok(not has_function_privilege('authenticated', 'private.check_plan_limit(uuid,text,integer,boolean)', 'execute'), 'API roles cannot run the limit check');

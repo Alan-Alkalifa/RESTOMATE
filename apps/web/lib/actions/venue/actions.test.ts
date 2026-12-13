@@ -42,9 +42,19 @@ vi.mock("../../supabase/server", () => ({
     };
   },
 }));
-vi.mock("./read", () => ({ loadAreas: async () => [] }));
+vi.mock("./read", () => ({ loadAreas: async () => [], loadTables: async () => [] }));
 
-import { createArea, listAreas, renameArea, reorderAreas, setAreaActive } from "./actions";
+import {
+  createArea,
+  createTable,
+  listAreas,
+  renameArea,
+  reorderAreas,
+  saveTablePositions,
+  setAreaActive,
+  setTableActive,
+  updateTable,
+} from "./actions";
 
 const venue = { orgId: ORG, locationId: LOCATION };
 const writes = [
@@ -109,5 +119,62 @@ describe("floor plan answers", () => {
       error: { code: "conflict", fieldErrors },
     });
     expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+const table = { ...venue, areaId: AREA, label: " T1 ", capacity: "4" };
+const spot = { tableId: AREA, x: 10, y: "20", shape: "round", rotation: "90" };
+
+describe.each([
+  ["create_table", () => createTable(table)],
+  ["update_table", () => updateTable({ ...table, tableId: AREA })],
+  ["save_table_positions", () => saveTablePositions({ ...venue, areaId: AREA, positions: [spot] })],
+  ["set_table_active", () => setTableActive({ ...venue, tableId: AREA, active: true })],
+] as const)("%s", (rpc, run) => {
+  it("calls the function and refreshes the tables tag", async () => {
+    expect(await run()).toMatchObject({ ok: true });
+    expect(world.calls.map((c) => c.fn)).toEqual([rpc]);
+    expect(updateTag).toHaveBeenCalledWith(`location:${LOCATION}:tables`);
+  });
+
+  it("is forbidden without tables.manage", async () => {
+    world.permissions = ["tables.view"];
+    expect(await run()).toMatchObject({ error: { code: "forbidden" } });
+    expect(world.calls).toEqual([]);
+  });
+});
+
+describe("table input and errors", () => {
+  it("sends positions with the table id as id, and numbers as numbers", async () => {
+    await saveTablePositions({ ...venue, areaId: AREA, positions: [spot] });
+    expect(world.calls[0].args).toMatchObject({
+      p_positions: [{ id: AREA, x: 10, y: 20, shape: "round", rotation: 90 }],
+    });
+  });
+
+  it.each([
+    ["capacity", { capacity: 51 }, "venue.table.capacity.invalid"],
+    ["label", { label: "x".repeat(21) }, "venue.table.label.too_long"],
+    ["x", { x: 1001 }, "venue.table.position.invalid"],
+    ["rotation", { rotation: 45 }, "venue.table.position.invalid"],
+  ])("refuses a bad %s before the database", async (field, bad, key) => {
+    expect(await createTable({ ...table, ...bad })).toMatchObject({
+      error: { code: "validation", fieldErrors: { [field]: [key] } },
+    });
+    expect(world.calls).toEqual([]);
+  });
+
+  it.each([
+    ["PLAN_LIMIT:tables", "P0001", "feature_unavailable", { form: ["venue.table.limit"] }],
+    ["TABLE_INVALID", "P0001", "conflict", { form: ["venue.table.position.stale"] }],
+    [
+      'duplicate key value violates unique constraint "tables_location_label_key"',
+      "23505",
+      "conflict",
+      { label: ["venue.table.label.taken"] },
+    ],
+  ])("maps %s", async (message, code, expected, fieldErrors) => {
+    world.answer = { data: null, error: { code, message } };
+    expect(await createTable(table)).toMatchObject({ error: { code: expected, fieldErrors } });
   });
 });
