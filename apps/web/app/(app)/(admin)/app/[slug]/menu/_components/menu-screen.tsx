@@ -12,9 +12,10 @@ import { Modal } from "@/components/ui/modal";
 import { OfflineBar } from "@/components/ui/offline-bar";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { reorderMenu, setMenuItemArchived, setMenuItemPublished } from "@/lib/actions/menu/actions";
-import type { MenuData, MenuItem } from "@/lib/actions/menu/read";
+import type { MenuCategory, MenuData, MenuItem } from "@/lib/actions/menu/read";
 import { moveItem, sameOrder } from "../../venue/_lib/order";
 import { groupMenu, inOrder, LONG_MENU, type StatusFilter } from "../_lib/list";
+import { CategoryDialog } from "./category-dialog";
 import { CategorySection, ItemRow, type ItemActions } from "./menu-rows";
 import { useMenuLive } from "./use-menu-live";
 
@@ -67,6 +68,8 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
   const [busy, setBusy] = useState<string | null>(null);
   const [archiving, setArchiving] = useState<MenuItem | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // The category being edited; `"new"` adds one.
+  const [editing, setEditing] = useState<MenuCategory | "new" | null>(null);
   const refocus = useRef<string | null>(null);
 
   // A new menu from the server is the truth, unless our own order is still being saved.
@@ -271,6 +274,7 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
             return next;
           })
         }
+        onEdit={canManage ? () => setEditing(category) : undefined}
         onMove={(by) => moveCategory(category.id, category.name, by)}
         onDragEnd={() => {
           const served = menu.categories.map((c) => c.id);
@@ -295,15 +299,27 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
         offlineMessage={t("menu.list.reconnecting")}
         backOnlineMessage={t("common.offline.back_online")}
       />
-      <header className="flex flex-col gap-1">
-        <h1 className="text-h1 text-text">{t("menu.list.title")}</h1>
-        <p className="text-body text-text-secondary">{t("menu.list.subtitle")}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-h1 text-text">{t("menu.list.title")}</h1>
+          <p className="text-body text-text-secondary">{t("menu.list.subtitle")}</p>
+        </div>
+        {canManage && menu.categories.length > 0 && (
+          <Button variant="outline" onClick={() => setEditing("new")}>
+            {t("menu.category.add")}
+          </Button>
+        )}
       </header>
 
       {menu.categories.length === 0 ? (
         <EmptyState
           title={t("menu.list.empty.title")}
           description={t("menu.list.empty.description")}
+          action={
+            canManage ? (
+              <Button onClick={() => setEditing("new")}>{t("menu.category.add_first")}</Button>
+            ) : undefined
+          }
         />
       ) : (
         <>
@@ -374,6 +390,29 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
+
+      {editing && (
+        <CategoryDialog
+          orgId={orgId}
+          category={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(id) => {
+            const added = editing === "new";
+            if (added) setOpen((current) => new Set(current).add(id));
+            setEditing(null);
+            toast.show({
+              tone: "success",
+              title: t(added ? "menu.category.created" : "menu.category.saved"),
+            });
+            router.refresh();
+          }}
+          onDeleted={() => {
+            setEditing(null);
+            toast.show({ tone: "success", title: t("menu.category.deleted") });
+            router.refresh();
+          }}
+        />
+      )}
 
       {archiving && (
         <ArchiveDialog

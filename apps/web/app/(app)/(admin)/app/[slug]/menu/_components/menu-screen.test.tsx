@@ -12,6 +12,8 @@ const actions = vi.hoisted(() => ({
   reorderMenu: vi.fn(),
   setMenuItemPublished: vi.fn(),
   setMenuItemArchived: vi.fn(),
+  saveCategory: vi.fn(),
+  deleteCategory: vi.fn(),
 }));
 const nav = vi.hoisted(() => ({ refresh: vi.fn() }));
 const live = vi.hoisted(() => ({
@@ -37,9 +39,11 @@ vi.mock("@/lib/supabase/menu-realtime", () => ({
 
 import { MenuScreen } from "./menu-screen";
 
+const ORG = "99999999-9999-4999-8999-999999999999";
+const FOOD = "00000001-0000-4000-8000-000000000001";
 const item = (id: string, name: string, over: Partial<MenuItem> = {}): MenuItem => ({
   id,
-  categoryId: "c1",
+  categoryId: FOOD,
   name,
   description: null,
   imagePath: null,
@@ -55,7 +59,7 @@ const item = (id: string, name: string, over: Partial<MenuItem> = {}): MenuItem 
 });
 const menu: MenuData = {
   categories: [
-    { id: "c1", name: "Food", description: null, isActive: true, sortOrder: 0 },
+    { id: FOOD, name: "Food", description: null, isActive: true, sortOrder: 0 },
     { id: "c2", name: "Drinks", description: null, isActive: false, sortOrder: 1 },
   ],
   items: [
@@ -70,7 +74,7 @@ const show = (data = menu, canManage = true) =>
   render(
     <MotionProvider>
       <I18nProvider locale="en" messages={messages.en}>
-        <MenuScreen orgId="org" locationId="loc" menu={data} images={{}} canManage={canManage} />
+        <MenuScreen orgId={ORG} locationId="loc" menu={data} images={{}} canManage={canManage} />
       </I18nProvider>
     </MotionProvider>,
   );
@@ -102,7 +106,7 @@ describe("MenuScreen", () => {
 
     expect(rows("Food")).toEqual(["Mie Goreng", "Nasi Goreng"]);
     expect(actions.reorderMenu).toHaveBeenCalledWith({
-      orgId: "org",
+      orgId: ORG,
       kind: "items",
       ids: ["i2", "i1"],
     });
@@ -123,7 +127,7 @@ describe("MenuScreen", () => {
     fireEvent.pointerUp(window);
     expect(actions.reorderMenu).toHaveBeenCalledTimes(1);
     expect(actions.reorderMenu).toHaveBeenCalledWith({
-      orgId: "org",
+      orgId: ORG,
       kind: "items",
       ids: ["i2", "i1"],
     });
@@ -135,9 +139,9 @@ describe("MenuScreen", () => {
     button("Move Drinks up").focus();
     await user.keyboard("{Enter}");
     expect(actions.reorderMenu).toHaveBeenCalledWith({
-      orgId: "org",
+      orgId: ORG,
       kind: "categories",
-      ids: ["c2", "c1"],
+      ids: ["c2", FOOD],
     });
     expect(screen.getAllByRole("heading", { level: 2 })[0].textContent).toContain("Drinks");
   });
@@ -173,7 +177,7 @@ describe("MenuScreen", () => {
 
   it("starts a long menu folded to its first category", () => {
     const many = Array.from({ length: 61 }, (_, i) =>
-      item(`x${i}`, `Dish ${i}`, { categoryId: i < 30 ? "c1" : "c2" }),
+      item(`x${i}`, `Dish ${i}`, { categoryId: i < 30 ? FOOD : "c2" }),
     );
     show({ ...menu, items: many });
     expect(screen.getByText("Dish 0")).toBeTruthy();
@@ -185,7 +189,7 @@ describe("MenuScreen", () => {
     show();
     await user.click(button("Publish Mie Goreng"));
     expect(actions.setMenuItemPublished).toHaveBeenCalledWith({
-      orgId: "org",
+      orgId: ORG,
       id: "i2",
       published: true,
     });
@@ -199,15 +203,76 @@ describe("MenuScreen", () => {
     expect(actions.setMenuItemArchived).not.toHaveBeenCalled();
     await user.click(button("Archive item"));
     expect(actions.setMenuItemArchived).toHaveBeenCalledWith({
-      orgId: "org",
+      orgId: ORG,
       id: "i3",
       archived: true,
     });
   });
 
+  it("adds the first category from the empty menu, checking the name first", async () => {
+    actions.saveCategory.mockResolvedValue({ ok: true, data: { id: "c9" } });
+    const user = userEvent.setup();
+    show({ categories: [], items: [], groups: [] });
+    await user.click(button("Add your first category"));
+    await user.click(button("Save category"));
+    expect(screen.getByText(messages.en["menu.name.required"])).toBeTruthy();
+    expect(actions.saveCategory).not.toHaveBeenCalled();
+
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Food");
+    await user.type(screen.getByRole("textbox", { name: "Description" }), "Mains");
+    await user.click(button("Save category"));
+    expect(actions.saveCategory).toHaveBeenCalledWith({
+      orgId: ORG,
+      name: "Food",
+      description: "Mains",
+      isActive: true,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("renames and hides a category, keeping the input when saving fails", async () => {
+    actions.saveCategory.mockRejectedValue(new Error("offline"));
+    const user = userEvent.setup();
+    show();
+    await user.click(button("Edit category Food"));
+    const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+    await user.clear(name);
+    await user.type(name, "Meals");
+    await user.click(screen.getByRole("checkbox", { name: "Active" }));
+    await user.click(button("Save category"));
+    expect(actions.saveCategory).toHaveBeenCalledWith({
+      orgId: ORG,
+      id: FOOD,
+      name: "Meals",
+      description: "",
+      isActive: false,
+    });
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(name.value).toBe("Meals");
+  });
+
+  it("asks before deleting and explains a category that still has items", async () => {
+    actions.deleteCategory.mockResolvedValue({
+      ok: false,
+      error: { code: "conflict", fieldErrors: { form: ["menu.in_use"] } },
+    });
+    const user = userEvent.setup();
+    show();
+    await user.click(button("Edit category Food"));
+    await user.click(button("Delete category"));
+    expect(actions.deleteCategory).not.toHaveBeenCalled();
+    await user.click(button("Delete category"));
+    expect(actions.deleteCategory).toHaveBeenCalledWith({ orgId: ORG, id: FOOD });
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      messages.en["menu.category.in_use"],
+    );
+  });
+
   it("is read-only without menu.manage", () => {
     show(menu, false);
-    expect(screen.queryByRole("button", { name: /^(Move|Publish|Unpublish|Archive) / })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(Add|Edit|Move|Publish|Unpublish|Archive) / }),
+    ).toBeNull();
   });
 
   it("reads again once per burst of changes, and says when it is reconnecting", async () => {

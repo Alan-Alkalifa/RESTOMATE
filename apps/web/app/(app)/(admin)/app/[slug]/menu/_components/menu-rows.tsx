@@ -5,7 +5,7 @@ import { memo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { formatMoney } from "@/components/i18n/format";
 import { useI18n } from "@/components/i18n/provider";
 import { Badge } from "@/components/ui/badge";
-import { IconButton } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { buttonClasses, type ButtonVariant } from "@/components/ui/button-variants";
 import { cn } from "@/components/ui/cn";
 import { Icon } from "@/components/ui/icons";
@@ -237,6 +237,7 @@ export function CategorySection({
   last,
   canReorder,
   onToggle,
+  onEdit,
   onMove,
   onDragEnd,
   children,
@@ -248,6 +249,8 @@ export function CategorySection({
   last: boolean;
   canReorder: boolean;
   onToggle: () => void;
+  /** Absent for a member who can't change the menu. */
+  onEdit?: () => void;
   onMove: (by: -1 | 1) => void;
   onDragEnd: () => void;
   children: ReactNode;
@@ -280,6 +283,15 @@ export function CategorySection({
           </button>
         </h2>
         {!category.isActive && <Badge tone="neutral-muted">{t("menu.list.category_hidden")}</Badge>}
+        {onEdit && (
+          <Button
+            variant="ghost"
+            aria-label={t("menu.category.edit_label", { name: category.name })}
+            onClick={onEdit}
+          >
+            {t("menu.category.edit_short")}
+          </Button>
+        )}
         {canReorder && (
           <MoveButtons
             id={category.id}
