@@ -6,7 +6,7 @@ import { useI18n } from "@/components/i18n/provider";
 import { LOCATION_PARAM } from "@/components/shell/location-param";
 import { cn } from "@/components/ui/cn";
 
-/** Areas, Floor plan and QR codes, side by side. The chosen location stays in the link. */
+/** Areas, Floor plan, Stations and QR codes, side by side. The chosen location stays in the link. */
 export function VenueNav({ slug, showQr = false }: { slug: string; showQr?: boolean }) {
   const { t } = useI18n();
   const pathname = usePathname();
@@ -16,6 +16,7 @@ export function VenueNav({ slug, showQr = false }: { slug: string; showQr?: bool
   const items = [
     { href: base, label: t("venue.nav.areas") },
     { href: `${base}/floor`, label: t("venue.nav.floor") },
+    { href: `${base}/stations`, label: t("venue.nav.stations") },
     // Only for `tables.manage`: the codes are secret links.
     ...(showQr ? [{ href: `${base}/qr`, label: t("venue.nav.qr") }] : []),
   ];

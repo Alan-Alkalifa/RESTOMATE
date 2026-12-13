@@ -61,6 +61,13 @@ export const ADMIN_NAV: NavSection[] = [
         permission: "tables.view",
       },
       {
+        id: "stations",
+        path: "/venue/stations",
+        labelKey: "admin.nav.stations",
+        icon: "venue",
+        permission: "menu.manage",
+      },
+      {
         id: "menu",
         path: "/menu",
         labelKey: "admin.nav.menu",

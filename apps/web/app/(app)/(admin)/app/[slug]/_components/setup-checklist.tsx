@@ -1,16 +1,44 @@
 import Link from "next/link";
 import { getTranslate } from "@/components/i18n/server";
+import { LOCATION_PARAM } from "@/components/shell/location-param";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { getSetupProgress } from "@/lib/actions/onboarding/setup-progress";
 import type { SetupItemKey } from "@/lib/actions/onboarding/setup-progress-keys";
+import { listLocations } from "@/lib/actions/organization/actions";
+import { listCategoryStations } from "@/lib/actions/venue/stations";
+import { getOrgContext } from "@/lib/auth";
 import { SetupError } from "./setup-error";
 
 /** Where an item that can be done today leads. An item with no entry has no screen yet. */
 const ITEM_HREF: Partial<Record<SetupItemKey, (slug: string) => string>> = {
   invite_staff: (slug) => `/app/${encodeURIComponent(slug)}/staff`,
 };
+
+/**
+ * Per location, how many categories have no route and so go to its default station. Only for
+ * `menu.manage`; a location with none, or with no station yet, is left out. A failed read leaves
+ * the line out rather than breaking the checklist.
+ */
+async function unassignedByLocation(orgId: string) {
+  const access = await getOrgContext({ orgId });
+  if (!access.ok || !access.ctx.permissions.has("menu.manage")) return [];
+  const locations = await listLocations({ orgId });
+  if (!locations.ok) return [];
+  const all = await Promise.all(
+    locations.data.locations.map(async ({ id, name }) => {
+      const routes = await listCategoryStations({ orgId, locationId: id });
+      const count = routes.ok
+        ? routes.data.categories.filter((c) => c.routedStationId === null && c.stationId !== null)
+            .length
+        : 0;
+      return { id, name, count };
+    }),
+  );
+  const several = locations.data.locations.length > 1;
+  return all.filter((l) => l.count > 0).map((l) => ({ ...l, name: several ? l.name : null }));
+}
 
 /**
  * The dashboard's setup checklist. It reads `getSetupProgress` on every render, so it follows real
@@ -37,7 +65,7 @@ export async function SetupChecklist({ orgId, slug }: { orgId: string; slug: str
   const { items, complete } = result.data;
   if (complete) return null;
 
-  const { t } = await getTranslate();
+  const [{ t }, unassigned] = await Promise.all([getTranslate(), unassignedByLocation(orgId)]);
   const done = items.filter((item) => item.done).length;
   const total = items.length;
   return (
@@ -103,6 +131,19 @@ export async function SetupChecklist({ orgId, slug }: { orgId: string; slug: str
           );
         })}
       </ul>
+      {unassigned.map(({ id, name, count }) => (
+        <p key={id} className="text-body-sm">
+          <Link
+            href={`/app/${encodeURIComponent(slug)}/venue/stations?${LOCATION_PARAM}=${id}`}
+            className="inline-flex min-h-11 items-center font-medium"
+          >
+            {name ? `${name}: ` : ""}
+            {count === 1
+              ? t("setup.unassigned_category_one")
+              : t("setup.unassigned_categories", { count })}
+          </Link>
+        </p>
+      ))}
     </Card>
   );
 }

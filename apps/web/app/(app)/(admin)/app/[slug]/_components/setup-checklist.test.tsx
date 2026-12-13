@@ -6,6 +6,14 @@ import { messages } from "@/messages";
 
 const progress = vi.hoisted(() => ({ getSetupProgress: vi.fn() }));
 vi.mock("@/lib/actions/onboarding/setup-progress", () => progress);
+const venue = vi.hoisted(() => ({
+  getOrgContext: vi.fn(),
+  listLocations: vi.fn(),
+  listCategoryStations: vi.fn(),
+}));
+vi.mock("@/lib/auth", () => venue);
+vi.mock("@/lib/actions/organization/actions", () => venue);
+vi.mock("@/lib/actions/venue/stations", () => venue);
 vi.mock("@/components/i18n/server", () => ({
   getTranslate: async () => ({ locale: "en", t: createTranslate("en", messages.en) }),
 }));
@@ -23,7 +31,21 @@ const items = (invited: boolean) => [
 ];
 const show = async () => render(await SetupChecklist({ orgId: ORG, slug: "warung" }));
 
-beforeEach(() => vi.clearAllMocks());
+const member = (...permissions: string[]) => ({
+  ok: true,
+  ctx: { permissions: new Set(permissions) },
+});
+const route = (stationId: string | null, routedStationId: string | null = null) => ({
+  categoryId: "c",
+  stationId,
+  routedStationId,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  venue.getOrgContext.mockResolvedValue(member("menu.manage"));
+  venue.listLocations.mockResolvedValue({ ok: true, data: { locations: [] } });
+});
 afterEach(cleanup);
 
 describe("setup checklist", () => {
@@ -73,5 +95,47 @@ describe("setup checklist", () => {
     progress.getSetupProgress.mockResolvedValue({ ok: false, error: { code: "unavailable" } });
     await show();
     expect(screen.getByText("setup-error")).toBeTruthy();
+  });
+
+  describe("categories on the default station", () => {
+    const two = {
+      ok: true,
+      data: {
+        locations: [
+          { id: "l1", name: "Central" },
+          { id: "l2", name: "Harbor" },
+        ],
+      },
+    };
+    beforeEach(() => {
+      progress.getSetupProgress.mockResolvedValue({
+        ok: true,
+        data: { items: items(true), complete: false },
+      });
+      venue.listLocations.mockResolvedValue(two);
+      venue.listCategoryStations.mockImplementation(async ({ locationId }) => ({
+        ok: true,
+        data: {
+          categories:
+            locationId === "l1"
+              ? [route("kitchen"), route("kitchen"), route("bar", "bar")]
+              : [route(null)],
+        },
+      }));
+    });
+
+    it("counts them per location and links to the stations page, leaving out zero", async () => {
+      await show();
+      const link = screen.getByRole("link", { name: /go to the default station/ });
+      expect(link.textContent).toBe("Central: 2 categories go to the default station");
+      expect(link.getAttribute("href")).toBe("/app/warung/venue/stations?location=l1");
+    });
+
+    it("is only for menu.manage", async () => {
+      venue.getOrgContext.mockResolvedValue(member("staff.manage"));
+      await show();
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(venue.listCategoryStations).not.toHaveBeenCalled();
+    });
   });
 });

@@ -23,8 +23,12 @@ describe("visibleNav", () => {
       "/app/demo/venue/floor",
     ]);
   });
-  it("adds Menu for menu.manage", () => {
-    expect(hrefs(["menu.manage"])).toEqual(["/app/demo", "/app/demo/menu"]);
+  it("adds Stations and Menu for menu.manage", () => {
+    expect(hrefs(["menu.manage"])).toEqual([
+      "/app/demo",
+      "/app/demo/venue/stations",
+      "/app/demo/menu",
+    ]);
   });
   it("gives a cashier the sold-out page without the menu editor", () => {
     expect(hrefs(["pos.use"])).toEqual(["/app/demo", "/app/demo/menu/availability"]);
