@@ -6,8 +6,8 @@ import { useI18n } from "@/components/i18n/provider";
 import { LOCATION_PARAM } from "@/components/shell/location-param";
 import { cn } from "@/components/ui/cn";
 
-/** Areas and Floor plan, side by side. The chosen location stays in the link. */
-export function VenueNav({ slug }: { slug: string }) {
+/** Areas, Floor plan and QR codes, side by side. The chosen location stays in the link. */
+export function VenueNav({ slug, showQr = false }: { slug: string; showQr?: boolean }) {
   const { t } = useI18n();
   const pathname = usePathname();
   const location = useSearchParams().get(LOCATION_PARAM);
@@ -16,9 +16,11 @@ export function VenueNav({ slug }: { slug: string }) {
   const items = [
     { href: base, label: t("venue.nav.areas") },
     { href: `${base}/floor`, label: t("venue.nav.floor") },
+    // Only for `tables.manage`: the codes are secret links.
+    ...(showQr ? [{ href: `${base}/qr`, label: t("venue.nav.qr") }] : []),
   ];
   return (
-    <nav aria-label={t("venue.nav.label")} className="flex gap-2">
+    <nav aria-label={t("venue.nav.label")} className="flex flex-wrap gap-2">
       {items.map((item) => {
         const active = pathname === item.href;
         return (

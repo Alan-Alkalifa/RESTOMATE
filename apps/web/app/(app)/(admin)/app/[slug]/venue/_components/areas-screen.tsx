@@ -87,7 +87,7 @@ function AreasContent({
         )}
       </header>
 
-      <VenueNav slug={slug} />
+      <VenueNav slug={slug} showQr={canManage} />
 
       {canManage ? (
         <AddAreaForm

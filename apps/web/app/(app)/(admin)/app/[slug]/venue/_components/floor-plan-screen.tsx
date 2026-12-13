@@ -233,7 +233,7 @@ function FloorPlanContent({
         )}
       </header>
 
-      <VenueNav slug={slug} />
+      <VenueNav slug={slug} showQr={canManage} />
 
       {areas.length === 0 || !area ? (
         <EmptyState
