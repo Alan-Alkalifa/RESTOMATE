@@ -3,7 +3,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { seededError, stubEnv, USER_A, warmTestingLibrary } from "./testing/helpers";
 
-beforeAll(warmTestingLibrary, 120_000);
+// Load the heavy modules once, outside any test's own time limit: the first load is slow on a busy
+// machine. (`resetModules` below still gives each test a fresh client.)
+beforeAll(async () => {
+  await warmTestingLibrary();
+  await import("./client");
+}, 120_000);
 
 afterEach(() => {
   vi.unstubAllEnvs();
