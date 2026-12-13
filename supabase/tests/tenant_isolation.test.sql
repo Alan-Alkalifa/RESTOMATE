@@ -12,7 +12,11 @@
 -- an error such as a NOT NULL violation: that means a write path now exists, and it needs its own isolation
 -- test with real values before this file is changed to accept it.
 begin;
-select plan(186);
+-- The plan follows the tables: 114 checks that do not depend on how many tables exist (the fixture check, 88
+-- tenant-isolation checks over the 11 tenant tables, the outsider checks, the positive controls and profiles), plus
+-- the 4 anon checks (select, insert, update, delete) for every table in `public`. A new table adds its 4 checks and
+-- the plan moves with it. If a loop skips a table, the count no longer matches and the test fails (no no_plan()).
+select plan(114 + 4 * (select count(*)::int from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')));
 
 -- ---------------------------------------------------------------------------------------------
 -- Helpers (run as the invoking role, so they test what that role can do)
@@ -101,7 +105,7 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------------------------
--- 1. anon: nothing, anywhere (72 = 18 tables x 4 operations)
+-- 1. anon: nothing, anywhere (4 operations x every table in public)
 -- ---------------------------------------------------------------------------------------------
 set local role anon;
 
