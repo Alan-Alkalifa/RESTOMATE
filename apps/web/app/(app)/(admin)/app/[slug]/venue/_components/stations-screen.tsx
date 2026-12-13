@@ -73,9 +73,7 @@ function Content({
   const atLimit = stations.length >= STATIONS_PER_LOCATION;
 
   // A new list from the server (after any change) starts the list afresh.
-  const signature = stations
-    .map((s) => `${s.id}:${s.name}:${s.isActive}:${s.isDefault}`)
-    .join("|");
+  const signature = stations.map((s) => `${s.id}:${s.name}:${s.isActive}:${s.isDefault}`).join("|");
   const routing = categories.map((category) => ({
     category,
     route: routingOf(
@@ -513,9 +511,7 @@ function StationList({
           fallback={fallback}
           categories={categories
             .filter((c) =>
-              routes.some(
-                (r) => r.categoryId === c.id && r.routedStationId === dialog.station.id,
-              ),
+              routes.some((r) => r.categoryId === c.id && r.routedStationId === dialog.station.id),
             )
             .map((c) => c.name)}
           onClose={() => setDialog(null)}
@@ -637,7 +633,9 @@ function StationRow({
               )}
               onClick={station.isActive ? onDeactivate : onActivate}
             >
-              {t(station.isActive ? "venue.stations.deactivate.short" : "venue.stations.reactivate")}
+              {t(
+                station.isActive ? "venue.stations.deactivate.short" : "venue.stations.reactivate",
+              )}
             </Button>
           )}
         </div>

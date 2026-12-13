@@ -10,7 +10,11 @@ const station = (id: string, more: Partial<Station> = {}): Station => ({
   isActive: true,
   ...more,
 });
-const stations = [station("kitchen", { isDefault: true }), station("bar"), station("grill", { isActive: false })];
+const stations = [
+  station("kitchen", { isDefault: true }),
+  station("bar"),
+  station("grill", { isActive: false }),
+];
 const route = (routedStationId: string | null) => ({
   categoryId: "c",
   stationId: "x",
@@ -19,7 +23,10 @@ const route = (routedStationId: string | null) => ({
 
 describe("routingOf", () => {
   it("follows a route, and the default without one", () => {
-    expect(routingOf(route("bar"), stations)).toMatchObject({ kind: "routed", station: { id: "bar" } });
+    expect(routingOf(route("bar"), stations)).toMatchObject({
+      kind: "routed",
+      station: { id: "bar" },
+    });
     expect(routingOf(route(null), stations)).toMatchObject({
       kind: "unassigned",
       fallback: { id: "kitchen" },
