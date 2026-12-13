@@ -9,12 +9,12 @@ import { createClient } from "../../supabase/server";
  */
 export async function venueAccess(
   input: { orgId: string; locationId: string },
-  permission: PermissionKey,
+  permission: PermissionKey | readonly PermissionKey[], // any one of them
 ) {
   const access = await getOrgContext({ orgId: input.orgId });
   if (!access.ok) return fail(access.reason);
-  const denied = requirePermission(access.ctx, permission);
-  if (!denied.ok) return denied;
+  const checks = [permission].flat().map((key) => requirePermission(access.ctx, key));
+  if (!checks.some((check) => check.ok)) return fail("forbidden");
 
   const supabase = await createClient();
   const { data, error } = await supabase

@@ -123,6 +123,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"kitchen_stations": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"is_default": boolean,"location_id": string,"name": string,"org_id": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"is_default"?: boolean,"location_id": string,"name": string,"org_id": string,"sort_order": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"is_default"?: boolean,"location_id"?: string,"name"?: string,"org_id"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_stations_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"location_staff": {
                   Row: {
                     "created_at": string,"location_id": string,"member_id": string,"org_id": string
@@ -595,6 +615,9 @@ isOneToOne: false
 "create_staff_invitation":
 { Args: { "p_all_locations": boolean,"p_email": string,"p_location_ids": (string)[],"p_org_id": string,"p_role_id": string,"p_token_hash": string }; Returns: string
                            },
+"create_station":
+{ Args: { "p_location_id": string,"p_name": string }; Returns: string
+                           },
 "create_table":
 { Args: { "p_area_id": string,"p_capacity": number,"p_label": string,"p_location_id": string,"p_rotation"?: number,"p_shape"?: string,"p_x"?: number,"p_y"?: number }; Returns: string
                            },
@@ -656,8 +679,14 @@ isOneToOne: false
 "rename_area":
 { Args: { "p_area_id": string,"p_location_id": string,"p_name": string }; Returns: undefined
                            },
+"rename_station":
+{ Args: { "p_location_id": string,"p_name": string,"p_station_id": string }; Returns: undefined
+                           },
 "reorder_areas":
 { Args: { "p_area_ids": (string)[],"p_location_id": string }; Returns: undefined
+                           },
+"reorder_stations":
+{ Args: { "p_location_id": string,"p_station_ids": (string)[] }; Returns: undefined
                            },
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
@@ -680,6 +709,9 @@ isOneToOne: false
 "set_area_active":
 { Args: { "p_active": boolean,"p_area_id": string,"p_location_id": string }; Returns: undefined
                            },
+"set_default_station":
+{ Args: { "p_location_id": string,"p_station_id": string }; Returns: undefined
+                           },
 "set_location_active":
 { Args: { "p_active": boolean,"p_location_id": string,"p_org_id": string,"p_reason"?: string }; Returns: undefined
                            },
@@ -691,6 +723,9 @@ isOneToOne: false
                            },
 "set_member_status":
 { Args: { "p_member_id": string,"p_status": string }; Returns: string
+                           },
+"set_station_active":
+{ Args: { "p_active": boolean,"p_location_id": string,"p_station_id": string }; Returns: undefined
                            },
 "set_table_active":
 { Args: { "p_active": boolean,"p_location_id": string,"p_table_id": string }; Returns: undefined

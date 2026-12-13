@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "../../supabase/admin";
-import { areasTag, tablesTag } from "./keys";
+import { areasTag, stationsTag, tablesTag } from "./keys";
 
 export type Area = { id: string; name: string; sortOrder: number; isActive: boolean };
 
@@ -76,4 +76,33 @@ export async function loadTableTokens(orgId: string, locationId: string) {
     .order("label", { ascending: true });
   if (error) throw new Error("tables_unavailable");
   return data.map((t) => ({ id: t.id, areaId: t.area_id, label: t.label, token: t.qr_token }));
+}
+
+export type Station = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  isDefault: boolean;
+  isActive: boolean;
+};
+
+/** A location's kitchen stations in order. Same rule as `loadAreas`: only after `venueAccess`. */
+export async function loadStations(orgId: string, locationId: string): Promise<Station[]> {
+  "use cache";
+  cacheTag(stationsTag(locationId));
+  cacheLife("minutes");
+  const { data, error } = await createAdminClient()
+    .from("kitchen_stations")
+    .select("id, name, sort_order, is_default, is_active")
+    .eq("org_id", orgId)
+    .eq("location_id", locationId)
+    .order("sort_order", { ascending: true });
+  if (error) throw new Error("stations_unavailable");
+  return data.map((s) => ({
+    id: s.id,
+    name: s.name,
+    sortOrder: s.sort_order,
+    isDefault: s.is_default,
+    isActive: s.is_active,
+  }));
 }

@@ -49,6 +49,7 @@ vi.mock("../../supabase/server", () => ({
 vi.mock("./read", () => ({
   loadAreas: async () => [],
   loadTables: async () => [],
+  loadStations: async () => [],
   loadTableTokens: async () => [{ id: AREA, areaId: AREA, label: "T1", token: world.token }],
 }));
 // The database's resolver: only the current token answers.
@@ -78,6 +79,14 @@ import {
   updateTable,
 } from "./actions";
 import { resolveTableQr } from "./qr";
+import {
+  createStation,
+  listStations,
+  renameStation,
+  reorderStations,
+  setDefaultStation,
+  setStationActive,
+} from "./stations";
 
 const venue = { orgId: ORG, locationId: LOCATION };
 const writes = [
@@ -237,5 +246,42 @@ describe("QR codes", () => {
 
   it("answers nothing for a malformed token", async () => {
     expect(await resolveTableQr("../admin")).toBeNull();
+  });
+});
+
+const station = { ...venue, stationId: AREA };
+
+describe.each([
+  ["create_station", () => createStation({ ...venue, name: " Grill " })],
+  ["rename_station", () => renameStation({ ...station, name: "Bar" })],
+  ["reorder_stations", () => reorderStations({ ...venue, stationIds: [AREA] })],
+  ["set_default_station", () => setDefaultStation(station)],
+  ["set_station_active", () => setStationActive({ ...station, active: false })],
+] as const)("%s", (rpc, run) => {
+  it.each(["menu.manage", "settings.manage"])("is allowed with %s alone", async (permission) => {
+    world.permissions = [permission];
+    expect(await run()).toMatchObject({ ok: true });
+    expect(world.calls.map((c) => c.fn)).toEqual([rpc]);
+    expect(updateTag).toHaveBeenCalledWith(`location:${LOCATION}:stations`);
+  });
+
+  it("is forbidden to someone who may only see the kitchen", async () => {
+    world.permissions = ["kitchen.view", "tables.manage"];
+    expect(await run()).toMatchObject({ error: { code: "forbidden" } });
+    expect(world.calls).toEqual([]);
+  });
+});
+
+describe("station answers", () => {
+  it("lists with kitchen.view", async () => {
+    world.permissions = ["kitchen.view"];
+    expect(await listStations(venue)).toEqual({ ok: true, data: { stations: [] } });
+  });
+
+  it("says why the default can't be deactivated", async () => {
+    world.answer = { data: null, error: { code: "P0001", message: "STATION_DEFAULT" } };
+    expect(await setStationActive({ ...station, active: false })).toMatchObject({
+      error: { code: "conflict", fieldErrors: { form: ["venue.station.default_required"] } },
+    });
   });
 });

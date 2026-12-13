@@ -45,6 +45,42 @@ export const setAreaActiveSchema = z.object({
   ),
 });
 
+export const STATION_NAME_MAX = 40;
+export const STATIONS_PER_LOCATION = 20;
+
+const stationName = z
+  .string({ error: "venue.station.name.required" })
+  .trim()
+  .min(1, { error: "venue.station.name.required" })
+  .max(STATION_NAME_MAX, { error: "venue.station.name.too_long" });
+
+export const listStationsSchema = z.object(venue);
+export const createStationSchema = z.object({ ...venue, name: stationName });
+export const renameStationSchema = z.object({
+  ...venue,
+  stationId: id("venue.station.invalid"),
+  name: stationName,
+});
+export const reorderStationsSchema = z.object({
+  ...venue,
+  stationIds: z
+    .array(id("venue.station.invalid"), { error: "venue.station.order.invalid" })
+    .min(1, { error: "venue.station.order.invalid" })
+    .max(STATIONS_PER_LOCATION, { error: "venue.station.order.invalid" }),
+});
+export const setDefaultStationSchema = z.object({
+  ...venue,
+  stationId: id("venue.station.invalid"),
+});
+export const setStationActiveSchema = z.object({
+  ...venue,
+  stationId: id("venue.station.invalid"),
+  active: z.preprocess(
+    (v) => (v === "true" ? true : v === "false" ? false : v),
+    z.boolean({ error: "venue.field.invalid" }),
+  ),
+});
+
 export const TABLE_LABEL_MAX = 20;
 export const CAPACITY_MAX = 50;
 export const GRID_MAX = 1000;
