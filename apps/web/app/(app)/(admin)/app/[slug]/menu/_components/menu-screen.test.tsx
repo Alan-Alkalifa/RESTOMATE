@@ -297,6 +297,8 @@ describe("MenuScreen", () => {
   });
 
   it("reads again once per burst of changes, and says when it is reconnecting", async () => {
+    // Wait for this screen's own channel, not one an earlier test left behind.
+    live.change = undefined;
     const view = show();
     await waitFor(() => expect(live.change).toBeDefined());
     act(() => {
@@ -307,6 +309,6 @@ describe("MenuScreen", () => {
     expect(screen.getByText(/^Reconnecting/)).toBeTruthy();
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(1));
     view.unmount();
-    expect(live.unsubscribe).toHaveBeenCalled();
+    await waitFor(() => expect(live.unsubscribe).toHaveBeenCalled());
   });
 });

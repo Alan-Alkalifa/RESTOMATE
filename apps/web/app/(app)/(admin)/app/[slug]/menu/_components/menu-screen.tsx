@@ -309,14 +309,21 @@ function MenuContent({ slug, orgId, locationId, menu, images, canManage }: MenuS
           <h1 className="text-h1 text-text">{t("menu.list.title")}</h1>
           <p className="text-body text-text-secondary">{t("menu.list.subtitle")}</p>
         </div>
-        {canManage && menu.categories.length > 0 && (
+        {menu.categories.length > 0 && (
           <div className="flex flex-wrap gap-3">
-            <Button variant="outline" onClick={() => setEditing("new")}>
-              {t("menu.category.add")}
-            </Button>
-            <Link href={`${base}/items/new`} className={buttonClasses()}>
-              {t("menu.list.add_item")}
+            <Link href={`${base}/availability`} className={buttonClasses({ variant: "outline" })}>
+              {t("menu.here.title")}
             </Link>
+            {canManage && (
+              <>
+                <Button variant="outline" onClick={() => setEditing("new")}>
+                  {t("menu.category.add")}
+                </Button>
+                <Link href={`${base}/items/new`} className={buttonClasses()}>
+                  {t("menu.list.add_item")}
+                </Link>
+              </>
+            )}
           </div>
         )}
       </header>

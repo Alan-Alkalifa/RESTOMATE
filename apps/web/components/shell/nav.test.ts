@@ -26,8 +26,11 @@ describe("visibleNav", () => {
   it("adds Menu for menu.manage", () => {
     expect(hrefs(["menu.manage"])).toEqual(["/app/demo", "/app/demo/menu"]);
   });
+  it("gives a cashier the sold-out page without the menu editor", () => {
+    expect(hrefs(["pos.use"])).toEqual(["/app/demo", "/app/demo/menu/availability"]);
+  });
   it("ignores permissions the nav does not use", () => {
-    expect(hrefs(["pos.use", "orders.view"])).toEqual(["/app/demo"]);
+    expect(hrefs(["orders.view"])).toEqual(["/app/demo"]);
   });
   it("drops sections that end up empty", () => {
     expect(visibleNav("demo", () => false).map((s) => s.id)).toEqual(["main"]);

@@ -6,7 +6,16 @@ import { createClient } from "@/lib/supabase/browser";
 import { subscribeToMenu, type MenuSubscription } from "@/lib/supabase/menu-realtime";
 
 /** Several messages can arrive for one change: read once per burst. */
-export const REFETCH_AFTER_MS = 300;
+export const REFETCH_AFTER_MS = 150;
+
+/**
+ * Joins and leaves run one after another. Supabase hands out the same channel for the same topic,
+ * so leaving late (a screen left, the next one opened) would close the new screen's channel.
+ */
+let turn: Promise<unknown> = Promise.resolve();
+const inTurn = (step: () => Promise<unknown>) => {
+  turn = turn.then(step).catch(() => {});
+};
 
 /**
  * Keeps the list current: any change on the location's menu channel, and the `resync` after a
@@ -27,17 +36,16 @@ export function useMenuLive(locationId: string | null): boolean {
       timer = setTimeout(() => router.refresh(), REFETCH_AFTER_MS);
     };
     // Without a channel the page still works from its normal reads, so a failure stays quiet.
-    void (async () => {
-      const made = await subscribeToMenu(createClient(), locationId, refetch, (status) => {
+    inTurn(async () => {
+      if (stopped) return;
+      subscription = await subscribeToMenu(createClient(), locationId, refetch, (status) => {
         if (!stopped) setReconnecting(status === "reconnecting");
       });
-      if (stopped) await made.unsubscribe();
-      else subscription = made;
-    })().catch(() => {});
+    });
     return () => {
       stopped = true;
       clearTimeout(timer);
-      void subscription?.unsubscribe();
+      inTurn(async () => subscription?.unsubscribe());
     };
   }, [locationId, router]);
 

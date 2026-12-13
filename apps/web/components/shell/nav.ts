@@ -67,6 +67,13 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "food",
         permission: "menu.manage",
       },
+      {
+        id: "availability",
+        path: "/menu/availability",
+        labelKey: "admin.nav.availability",
+        icon: "food",
+        permission: "pos.use",
+      },
     ],
   },
   {
