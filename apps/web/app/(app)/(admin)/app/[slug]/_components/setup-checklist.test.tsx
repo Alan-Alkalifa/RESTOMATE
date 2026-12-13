@@ -14,6 +14,11 @@ const venue = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => venue);
 vi.mock("@/lib/actions/organization/actions", () => venue);
 vi.mock("@/lib/actions/venue/stations", () => venue);
+const menu = vi.hoisted(() => ({ getMenu: vi.fn() }));
+vi.mock("@/lib/actions/menu/read", () => menu);
+vi.mock("./sample-data", () => ({
+  SampleData: ({ offer }: { offer: boolean }) => <p>{offer ? "sample-offer" : "sample-none"}</p>,
+}));
 vi.mock("@/components/i18n/server", () => ({
   getTranslate: async () => ({ locale: "en", t: createTranslate("en", messages.en) }),
 }));
@@ -45,11 +50,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   venue.getOrgContext.mockResolvedValue(member("menu.manage"));
   venue.listLocations.mockResolvedValue({ ok: true, data: { locations: [] } });
+  menu.getMenu.mockResolvedValue({ ok: true, data: { categories: [] } });
 });
 afterEach(cleanup);
 
 describe("setup checklist", () => {
-  it("lists the items with real progress and a link for the one that can be done", async () => {
+  it("lists the items with real progress and a link to each screen that exists", async () => {
     progress.getSetupProgress.mockResolvedValue({
       ok: true,
       data: { items: items(false), complete: false },
@@ -59,12 +65,18 @@ describe("setup checklist", () => {
     const bar = screen.getByRole("progressbar");
     expect(bar.getAttribute("aria-valuenow")).toBe("0");
     expect(bar.getAttribute("aria-valuemax")).toBe("5");
-    expect(screen.getAllByText(messages.en["setup.coming_soon"])).toHaveLength(4);
-    expect(
-      screen
-        .getByRole("link", { name: messages.en["setup.item.invite_staff.action"] })
-        .getAttribute("href"),
-    ).toBe("/app/warung/staff");
+    // Only the test order has no screen yet.
+    expect(screen.getAllByText(messages.en["setup.coming_soon"])).toHaveLength(1);
+    const links = [
+      ["menu", "/app/warung/menu"],
+      ["tables", "/app/warung/venue"],
+      ["qr_codes", "/app/warung/venue/qr"],
+      ["invite_staff", "/app/warung/staff"],
+    ] as const;
+    for (const [key, href] of links) {
+      const link = screen.getByRole("link", { name: messages.en[`setup.item.${key}.action`] });
+      expect(link.getAttribute("href")).toBe(href);
+    }
   });
 
   it("follows the data: a done item is ticked and has no action", async () => {
@@ -75,7 +87,27 @@ describe("setup checklist", () => {
     await show();
     expect(screen.getByText("1 of 5 done")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: messages.en["setup.item.invite_staff.action"] }),
+    ).toBeNull();
+  });
+
+  it("offers samples while the menu is empty, to menu and table managers only", async () => {
+    progress.getSetupProgress.mockResolvedValue({
+      ok: true,
+      data: { items: items(false), complete: false },
+    });
+    venue.getOrgContext.mockResolvedValue(member("menu.manage", "tables.manage"));
+    await show();
+    expect(screen.getByText("sample-offer")).toBeTruthy();
+    cleanup();
+    menu.getMenu.mockResolvedValue({ ok: true, data: { categories: [{ id: "c" }] } });
+    await show();
+    expect(screen.getByText("sample-none")).toBeTruthy();
+    cleanup();
+    venue.getOrgContext.mockResolvedValue(member("menu.manage"));
+    await show();
+    expect(screen.queryByText(/sample-/)).toBeNull();
   });
 
   it("hides when everything is done", async () => {
@@ -134,7 +166,7 @@ describe("setup checklist", () => {
     it("is only for menu.manage", async () => {
       venue.getOrgContext.mockResolvedValue(member("staff.manage"));
       await show();
-      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.queryByRole("link", { name: /default station/ })).toBeNull();
       expect(venue.listCategoryStations).not.toHaveBeenCalled();
     });
   });
