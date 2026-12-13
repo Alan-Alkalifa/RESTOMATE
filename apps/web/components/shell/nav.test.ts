@@ -17,7 +17,11 @@ describe("visibleNav", () => {
     expect(hrefs(["staff.manage"])).not.toContain("/app/demo/locations");
   });
   it("adds Areas for tables.view", () => {
-    expect(hrefs(["tables.view"])).toEqual(["/app/demo", "/app/demo/venue"]);
+    expect(hrefs(["tables.view"])).toEqual([
+      "/app/demo",
+      "/app/demo/venue",
+      "/app/demo/venue/floor",
+    ]);
   });
   it("ignores permissions the nav does not use", () => {
     expect(hrefs(["pos.use", "orders.view"])).toEqual(["/app/demo"]);

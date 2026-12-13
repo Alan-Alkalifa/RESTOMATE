@@ -53,6 +53,13 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "venue",
         permission: "tables.view",
       },
+      {
+        id: "floor",
+        path: "/venue/floor",
+        labelKey: "admin.nav.floor",
+        icon: "venue",
+        permission: "tables.view",
+      },
     ],
   },
   {

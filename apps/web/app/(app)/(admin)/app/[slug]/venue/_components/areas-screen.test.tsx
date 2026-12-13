@@ -15,7 +15,16 @@ const actions = vi.hoisted(() => ({
 }));
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("@/lib/actions/venue/actions", () => actions);
-vi.mock("next/navigation", () => ({ useRouter: () => nav, usePathname: () => "/app/demo/venue" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => nav,
+  usePathname: () => "/app/demo/venue",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
 
 import { AreasScreen } from "./areas-screen";
 
@@ -36,6 +45,7 @@ const show = (areas: Area[], canManage = true) =>
     <MotionProvider>
       <I18nProvider locale="en" messages={messages.en}>
         <AreasScreen
+          slug="demo"
           orgId={ORG}
           locationId={LOC}
           locationName="Pusat"

@@ -1,16 +1,15 @@
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
-import { LOCATION_PARAM } from "@/components/shell/location-param";
 import { listAreas } from "@/lib/actions/venue/actions";
-import { listLocations } from "@/lib/actions/organization/actions";
 import { getOrgContext } from "@/lib/auth";
 import { AreasScreen } from "./_components/areas-screen";
 import { NoLocation } from "./_components/no-location";
+import { resolveVenueLocation, type VenueSearch } from "./_lib/location";
 import { VenueLoading, VenueUnavailable } from "./_components/states";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<VenueSearch>;
 };
 
 /** Areas of one location: the one in the URL (the shell's switcher sets it), else the first. */
@@ -24,11 +23,9 @@ async function Venue({ params, searchParams }: Props) {
   const { ctx } = result;
   if (!ctx.permissions.has("tables.view")) return <NoAccess />;
 
-  const locations = await listLocations({ orgId: ctx.org.id });
-  if (!locations.ok) return <VenueUnavailable />;
-  const reachable = locations.data.locations.map(({ id, name }) => ({ id, name }));
-  const wanted = query[LOCATION_PARAM];
-  const current = reachable.find((l) => l.id === wanted) ?? reachable[0];
+  const resolved = await resolveVenueLocation(ctx.org.id, query);
+  if (!resolved.ok) return <VenueUnavailable />;
+  const { reachable, current } = resolved;
   if (!current) return <NoLocation />;
 
   const areas = await listAreas({ orgId: ctx.org.id, locationId: current.id });
@@ -36,6 +33,7 @@ async function Venue({ params, searchParams }: Props) {
 
   return (
     <AreasScreen
+      slug={ctx.org.slug}
       orgId={ctx.org.id}
       locationId={current.id}
       locationName={current.name}

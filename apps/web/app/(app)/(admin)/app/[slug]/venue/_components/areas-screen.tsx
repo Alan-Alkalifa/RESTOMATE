@@ -16,10 +16,12 @@ import { createArea, reorderAreas, setAreaActive } from "@/lib/actions/venue/act
 import type { Area } from "@/lib/actions/venue/read";
 import { AREAS_PER_LOCATION, createAreaSchema } from "@/lib/actions/venue/schemas";
 import { messages } from "@/messages";
+import { VenueNav } from "./venue-nav";
 import { moveItem, sameOrder } from "../_lib/order";
 import { DisableAreaDialog, RenameAreaDialog } from "./area-dialogs";
 
 export type AreasScreenProps = {
+  slug: string;
   orgId: string;
   locationId: string;
   locationName: string;
@@ -40,6 +42,7 @@ export function AreasScreen(props: AreasScreenProps) {
 }
 
 function AreasContent({
+  slug,
   orgId,
   locationId,
   locationName,
@@ -83,6 +86,8 @@ function AreasContent({
           </div>
         )}
       </header>
+
+      <VenueNav slug={slug} />
 
       {canManage ? (
         <AddAreaForm
