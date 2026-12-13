@@ -64,6 +64,7 @@ afterEach(() => {
   Reflect.deleteProperty(globalThis, REQUEST_CONTEXT);
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("funnel events", () => {
@@ -119,15 +120,39 @@ describe("funnel events", () => {
   });
 
   it("give a repeat the same event ID, and another transition another one", async () => {
+    // A fixed clock: the duration is the same for every call, so nothing here can straddle a second.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-01T00:05:00Z"));
     const funnel = await import("./funnel");
     funnel.trackOnboardingStep(member, "location", CREATED);
     funnel.trackOnboardingStep(member, "location", CREATED);
     funnel.trackOnboardingStep(member, "branding", CREATED);
 
-    const ids = (await events()).map((e) => e.uuid);
-    expect(ids[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
-    expect(ids[1]).toBe(ids[0]);
-    expect(ids[2]).not.toBe(ids[0]);
+    // Three sends can reach the network in any order, so look an ID up by what it is for.
+    const sentEvents = await events();
+    const ids = (step: string) =>
+      sentEvents.filter((e) => e.properties.step === step).map((e) => e.uuid);
+    expect(sentEvents).toHaveLength(3);
+    expect(ids("location")).toHaveLength(2);
+    expect(ids("branding")).toHaveLength(1);
+    const [first, second] = ids("location");
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(second).toBe(first);
+    expect(ids("branding")[0]).not.toBe(first);
+  });
+
+  it("make the event ID from the member and step alone, never from the clock", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const funnel = await import("./funnel");
+    vi.setSystemTime(new Date("2026-12-01T00:05:00Z"));
+    funnel.trackOnboardingStep(member, "location", CREATED);
+    vi.setSystemTime(new Date("2026-12-01T00:05:07Z")); // another second, so another duration
+    funnel.trackOnboardingStep(member, "location", CREATED);
+
+    const sentEvents = await events();
+    expect(sentEvents.map((e) => e.properties.duration_seconds).sort()).toEqual([300, 307]);
+    const [first, second] = sentEvents.map((e) => e.uuid);
+    expect(second).toBe(first);
   });
 
   it.each([null, "2026-11-30T00:00:00Z"])(
