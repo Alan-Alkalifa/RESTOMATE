@@ -11,16 +11,20 @@ import {
   requirePermission,
 } from "../../auth";
 import { trackOnboardingCompleted, trackOnboardingStep } from "../../analytics/funnel";
+import { updateTag } from "next/cache";
 import { createClient } from "../../supabase/server";
+import { menuTag } from "../menu/tags";
 import { locationErrorResult } from "../locations/errors";
 import { fieldErrorsOf as locationFieldErrors, locationSchema } from "../locations/schemas";
 import { onboardingErrorResult } from "./errors";
+import { setupProgressTag } from "./setup-progress-keys";
 import { logoPath, sniffLogoType } from "./logo";
 import {
   type OnboardingStep,
   ONBOARDING_STEPS,
   brandingSchema,
   completeSchema,
+  sampleDataSchema,
   fieldErrorsOf,
   orgRefSchema,
   readOnboardingInput,
@@ -321,5 +325,63 @@ export async function completeOnboarding(
     packageKey: row.chosen_package_key,
     trialEndsAt: row.trial_end,
     completedAt: row.completed_at,
+  });
+}
+
+/**
+ * The optional quick start (M2-BE-11): a sample menu and up to six tables in the owner's language.
+ * Once per organization: a second call changes nothing and answers `alreadyDone: true`. It follows
+ * the plan: with a `max_tables` below 6 it makes what fits and reports how many. All or nothing.
+ * It goes in the organization's first active location. Needs `menu.manage` and `tables.manage`.
+ * Everything it makes is ordinary data the owner can edit or archive.
+ */
+export async function createSampleData(input: unknown): Promise<
+  ActionResult<{
+    alreadyDone: boolean;
+    itemsCreated: number;
+    tablesRequested: number;
+    tablesCreated: number;
+  }>
+> {
+  const parsed = sampleDataSchema.safeParse(readOnboardingInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const v = parsed.data;
+  const menu = await access(v, "menu.manage");
+  if (!menu.ok) return menu.result;
+  const tables = requirePermission(menu.ctx, "tables.manage");
+  if (!tables.ok) return tables;
+  const orgId = menu.ctx.org.id;
+
+  const supabase = await createClient();
+  const location = await supabase
+    .from("locations")
+    .select("id")
+    .eq("org_id", orgId)
+    .eq("is_active", true)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1);
+  if (location.error) return fail("unavailable");
+  const first = location.data?.[0];
+  if (!first) return fail("not_found", { form: ["onboarding.sample.location_not_found"] });
+
+  const { data, error } = await supabase.rpc("create_sample_data", {
+    p_org_id: orgId,
+    p_location_id: first.id,
+    p_language: v.language,
+  });
+  if (error) return onboardingErrorResult(error);
+  const row = data?.[0];
+  if (!row) return fail("unknown");
+
+  if (!row.already_done) {
+    updateTag(menuTag(orgId));
+    updateTag(setupProgressTag(orgId));
+  }
+  return ok({
+    alreadyDone: row.already_done,
+    itemsCreated: row.items_created,
+    tablesRequested: row.tables_requested,
+    tablesCreated: row.tables_created,
   });
 }

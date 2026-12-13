@@ -531,6 +531,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sample_data_runs": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"language": string,"location_id": string,"org_id": string,"tables_created": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"language": string,"location_id": string,"org_id": string,"tables_created"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"language"?: string,"location_id"?: string,"org_id"?: string,"tables_created"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sample_data_runs_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "sample_data_runs_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "sample_data_runs_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "sample_data_runs_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: true
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_invitation_locations": {
                   Row: {
                     "created_at": string,"invitation_id": string,"location_id": string,"org_id": string
@@ -714,6 +752,11 @@ isOneToOne: false
                            },
 "create_role":
 { Args: { "p_description": string,"p_name": string,"p_org_id": string,"p_permission_keys": (string)[] }; Returns: string
+                           },
+"create_sample_data":
+{ Args: { "p_language": string,"p_location_id": string,"p_org_id": string }; Returns: {
+              "already_done": boolean,"items_created": number,"tables_created": number,"tables_requested": number
+            }[]
                            },
 "create_staff_invitation":
 { Args: { "p_all_locations": boolean,"p_email": string,"p_location_ids": (string)[],"p_org_id": string,"p_role_id": string,"p_token_hash": string }; Returns: string
