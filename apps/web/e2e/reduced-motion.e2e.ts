@@ -41,6 +41,39 @@ async function sample(
   return sampler;
 }
 
+/**
+ * The transform at five points of each transform animation on the open dialog, read by seeking the
+ * animation itself. Empty when the dialog has none.
+ */
+async function seekDialogTransforms(page: Page): Promise<Sample[]> {
+  return page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]");
+    const moving = (dialog?.getAnimations() ?? []).filter((animation) =>
+      (animation.effect as KeyframeEffect).getKeyframes().some((frame) => "transform" in frame),
+    );
+    return moving.flatMap((animation, index) => {
+      const duration = Number(animation.effect!.getComputedTiming().duration);
+      return [0, 0.25, 0.5, 0.75, 1].map((point) => {
+        animation.currentTime = duration * point;
+        const style = getComputedStyle(dialog!);
+        return { key: `${index}`, transform: style.transform, opacity: style.opacity };
+      });
+    });
+  });
+}
+
+async function waitForFrames(page: Page, count: number): Promise<void> {
+  await page.evaluate(
+    (frames) =>
+      new Promise<void>((resolve) => {
+        let left = frames;
+        const tick = () => (--left > 0 ? requestAnimationFrame(tick) : resolve());
+        requestAnimationFrame(tick);
+      }),
+    count,
+  );
+}
+
 /** For a failure message: which elements changed transform, and a few of the values. */
 function movingDetail(samples: Sample[]): string {
   const seen = new Map<string, Set<string>>();
@@ -120,10 +153,7 @@ async function lenisTakesOverWheel(page: Page): Promise<boolean> {
 test.describe("reduced motion off (control)", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  // Time is Playwright's fake clock, stepped one frame at a time, so a slow runner cannot drop the frames the
-  // control needs to see, or change the order of mount and click.
   test("the modal moves when motion is allowed", async ({ page }) => {
-    await page.clock.install();
     await page.goto("/dev");
     const button = page.getByRole("button", { name: "Open modal" });
     await expect(button).toBeVisible({ timeout: 60_000 });
@@ -137,33 +167,27 @@ test.describe("reduced motion off (control)", () => {
         },
       )
       .toBe(true);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-    // The closed dialog runs its own "out" animation when it mounts. It has to finish before the click:
-    // a click that beats it gets the dialog closed again by that late completion (a DialogShell bug), and
-    // the modal then never reopens.
-    await page.clock.runFor(1_000);
+    // The closed dialog finishes its own "out" state just after it mounts. That has to happen before the
+    // click: on `next dev` a click that beats it gets the dialog closed again by the late completion
+    // (BUG-013), and the modal then never reopens.
+    await waitForFrames(page, 30);
+
+    // Freeze animation time (Chrome DevTools), so the enter animation waits at its start however slow the
+    // runner is, and can be read from the animation itself instead of by catching frames.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
 
     await button.click();
-    const dialog = page.locator("dialog[open]");
-    await expect(dialog).toBeAttached();
-    // One sample per frame until the dialog is at its resting place: the end of its enter animation.
-    const samples: Sample[] = [];
-    let settled = false;
-    for (let frame = 0; frame < 120 && !settled; frame += 1) {
-      const { transform, opacity } = await dialog.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { transform: style.transform, opacity: style.opacity };
-      });
-      samples.push({ key: "modal", transform, opacity });
-      settled = opacity === "1" && transform === "none";
-      if (!settled) await page.clock.runFor(16);
-    }
-    expect(settled, `the modal never came to rest: ${JSON.stringify(samples.slice(-3))}`).toBe(
-      true,
-    );
+    let samples: Sample[] = [];
+    await expect
+      .poll(async () => (samples = await seekDialogTransforms(page)).length, {
+        message: "the open dialog has no transform animation",
+      })
+      .toBeGreaterThan(0);
     expect(
       moves(samples),
-      `the control saw no movement, so the check cannot tell: ${JSON.stringify(samples.slice(0, 6))}`,
+      `the control saw no movement, so the check cannot tell: ${JSON.stringify(samples)}`,
     ).toBe(true);
   });
 
