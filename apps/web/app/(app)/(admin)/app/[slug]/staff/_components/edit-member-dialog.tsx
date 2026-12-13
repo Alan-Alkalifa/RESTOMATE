@@ -46,25 +46,30 @@ export function EditMemberDialog({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      if (roleId !== member.roleId) {
-        const result = await changeMemberRole({ orgId, memberId: member.memberId, roleId });
-        if (!result.ok) return setError(t(errorMessageKey(result.error)));
+      try {
+        if (roleId !== member.roleId) {
+          const result = await changeMemberRole({ orgId, memberId: member.memberId, roleId });
+          if (!result.ok) return setError(t(errorMessageKey(result.error)));
+        }
+        const choice = (all: boolean, ids: string[]) => (all ? "all" : [...ids].sort().join(","));
+        // An Owner is listed as "all" whatever is stored, so leaving that role saves what is shown.
+        const changed =
+          (member.roleKey === "owner" && roleId !== member.roleId) ||
+          choice(allLocations, locationIds) !== choice(member.allLocations, member.locationIds);
+        if (!allReach && changed) {
+          // A flag or a list, never both.
+          const result = await setMemberLocations({
+            orgId,
+            memberId: member.memberId,
+            ...(allLocations ? { allLocations: true } : { locationIds }),
+          });
+          if (!result.ok) return setError(t(errorMessageKey(result.error)));
+        }
+        onDone();
+      } catch {
+        // Offline or a dropped request: keep the dialog and what was chosen.
+        setError(t("error.unavailable"));
       }
-      const choice = (all: boolean, ids: string[]) => (all ? "all" : [...ids].sort().join(","));
-      // An Owner is listed as "all" whatever is stored, so leaving that role saves what is shown.
-      const changed =
-        (member.roleKey === "owner" && roleId !== member.roleId) ||
-        choice(allLocations, locationIds) !== choice(member.allLocations, member.locationIds);
-      if (!allReach && changed) {
-        // A flag or a list, never both.
-        const result = await setMemberLocations({
-          orgId,
-          memberId: member.memberId,
-          ...(allLocations ? { allLocations: true } : { locationIds }),
-        });
-        if (!result.ok) return setError(t(errorMessageKey(result.error)));
-      }
-      onDone();
     });
   }
 

@@ -85,8 +85,15 @@ function StaffContent({
   ) {
     setBusyId(id);
     startTransition(async () => {
-      const result = await action();
-      setBusyId(null);
+      let result: Awaited<ReturnType<typeof action>>;
+      try {
+        result = await action();
+      } catch {
+        toast.show({ tone: "error", title: t("error.unavailable") });
+        return;
+      } finally {
+        setBusyId(null);
+      }
       if (!result.ok) {
         toast.show({ tone: "error", title: t(errorMessageKey(result.error)) });
         // The data may have moved on (already closed, already active): show what is true now.

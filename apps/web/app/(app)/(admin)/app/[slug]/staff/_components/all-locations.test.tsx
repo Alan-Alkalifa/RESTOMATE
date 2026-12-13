@@ -152,4 +152,14 @@ describe("all locations", () => {
     });
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(true));
   });
+
+  it("keeps the choice when the request never reaches the server", async () => {
+    actions.setMemberLocations.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { user, onDone } = edit(member());
+    await user.click(box(ALL));
+    await user.click(save());
+    expect((await screen.findByRole("alert")).textContent).toBe(messages.en["error.unavailable"]);
+    expect(box(ALL).checked).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
+  });
 });

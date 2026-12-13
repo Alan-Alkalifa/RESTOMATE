@@ -65,19 +65,23 @@ export function InviteDialog({
     }
     setErrors({});
     startTransition(async () => {
-      const result = await inviteStaff(input);
-      if (result.ok) {
-        onDone(result.data.emailSent);
-        return;
+      try {
+        const result = await inviteStaff(input);
+        if (result.ok) {
+          onDone(result.data.emailSent);
+          return;
+        }
+        const next: Record<string, string> = {};
+        for (const field of ["email", "roleId", "locationIds"]) {
+          const key = fieldMessageKey(result.error, field);
+          if (key) next[field] = t(key);
+        }
+        setErrors(next);
+        if (Object.keys(next).length === 0) setFormError(t(errorMessageKey(result.error)));
+        else if (result.error.fieldErrors?.form) setFormError(t(errorMessageKey(result.error)));
+      } catch {
+        setFormError(t("error.unavailable"));
       }
-      const next: Record<string, string> = {};
-      for (const field of ["email", "roleId", "locationIds"]) {
-        const key = fieldMessageKey(result.error, field);
-        if (key) next[field] = t(key);
-      }
-      setErrors(next);
-      if (Object.keys(next).length === 0) setFormError(t(errorMessageKey(result.error)));
-      else if (result.error.fieldErrors?.form) setFormError(t(errorMessageKey(result.error)));
     });
   }
 
