@@ -273,7 +273,6 @@
   "roles.screen.created": "Peran dibuat.",
   "roles.screen.updated": "Peran diperbarui.",
   "roles.screen.deleted": "Peran dihapus.",
-  "roles.screen.locked.title": "Peran kustom terkunci",
   "roles.screen.locked.description": "Peran bawaan tetap berfungsi. Anda bisa melihatnya dan menghapus peran kustom yang sudah ada.",
   "roles.group.menu": "Menu",
   "roles.group.orders": "Pesanan dan POS",

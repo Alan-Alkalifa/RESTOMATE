@@ -273,7 +273,6 @@
   "roles.screen.created": "Role created.",
   "roles.screen.updated": "Role updated.",
   "roles.screen.deleted": "Role deleted.",
-  "roles.screen.locked.title": "Custom roles are locked",
   "roles.screen.locked.description": "Built-in roles still work. You can view them and delete custom roles you already have.",
   "roles.group.menu": "Menu",
   "roles.group.orders": "Orders and POS",
