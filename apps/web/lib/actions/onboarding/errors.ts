@@ -32,6 +32,8 @@ export function onboardingErrorResult(error: DbError): ReturnType<typeof fail> {
       return fail("feature_unavailable", { form: ["org.plan_limit.locations"] });
     case "PLAN_LIMIT:staff":
       return fail("feature_unavailable", { form: ["org.plan_limit.staff"] });
+    case "PLAN_LIMIT:tables": // active tables (M2-BE-18)
+      return fail("feature_unavailable", { form: ["org.plan_limit.tables"] });
   }
   if (code === "23514" || code === "22001")
     return fail("validation", { form: ["onboarding.field.invalid"] });
