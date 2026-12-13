@@ -12,6 +12,10 @@ describe("visibleNav", () => {
   it("adds the team pages for staff.manage", () => {
     expect(hrefs(["staff.manage"])).toEqual(["/app/demo", "/app/demo/staff", "/app/demo/roles"]);
   });
+  it("adds Locations for locations.manage only", () => {
+    expect(hrefs(["locations.manage"])).toEqual(["/app/demo", "/app/demo/locations"]);
+    expect(hrefs(["staff.manage"])).not.toContain("/app/demo/locations");
+  });
   it("ignores permissions the nav does not use", () => {
     expect(hrefs(["pos.use", "orders.view"])).toEqual(["/app/demo"]);
   });

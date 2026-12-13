@@ -8,7 +8,7 @@ import type { MessageKey } from "@/messages";
  * Add an entry here in the task that builds its page, never before: a link to a page that does not
  * exist is a dead end. `permission: null` means any active member.
  */
-export type NavIcon = "dashboard" | "staff" | "roles";
+export type NavIcon = "dashboard" | "staff" | "roles" | "locations";
 
 export type NavEntry = {
   id: string;
@@ -32,6 +32,19 @@ export const ADMIN_NAV: NavSection[] = [
         labelKey: "admin.nav.dashboard",
         icon: "dashboard",
         permission: null,
+      },
+    ],
+  },
+  {
+    id: "venue",
+    titleKey: "admin.nav.section.venue",
+    entries: [
+      {
+        id: "locations",
+        path: "/locations",
+        labelKey: "admin.nav.locations",
+        icon: "locations",
+        permission: "locations.manage",
       },
     ],
   },
