@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), updateTag: vi.fn() }));
@@ -17,13 +17,17 @@ const world = {
   location: { id: LOCATION } as { id: string } | null,
   calls: [] as { fn: string; args: unknown }[],
   answer: { data: AREA, error: null } as { data: unknown; error: unknown },
+  token: "aaaaaaaaaaaaaaaaaaaaaa",
 };
 
 vi.mock("../../auth/org", async (original) => ({
   ...(await original<typeof import("../../auth/org")>()),
   getOrgContext: async () => ({
     ok: true,
-    ctx: { org: { id: ORG }, permissions: new Set(world.permissions) } as unknown as OrgContext,
+    ctx: {
+      org: { id: ORG, slug: "warung" },
+      permissions: new Set(world.permissions),
+    } as unknown as OrgContext,
   }),
 }));
 vi.mock("../../supabase/server", () => ({
@@ -42,19 +46,38 @@ vi.mock("../../supabase/server", () => ({
     };
   },
 }));
-vi.mock("./read", () => ({ loadAreas: async () => [], loadTables: async () => [] }));
+vi.mock("./read", () => ({
+  loadAreas: async () => [],
+  loadTables: async () => [],
+  loadTableTokens: async () => [{ id: AREA, areaId: AREA, label: "T1", token: world.token }],
+}));
+// The database's resolver: only the current token answers.
+vi.mock("../../supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: async (_fn: string, { p_token }: { p_token: string }) => ({
+      data:
+        p_token === world.token
+          ? { slug: "warung", location_name: "Hall", table_id: AREA, table_label: "T1" }
+          : null,
+      error: null,
+    }),
+  }),
+}));
 
 import {
   createArea,
   createTable,
   listAreas,
+  listTableQrCodes,
   renameArea,
   reorderAreas,
+  rotateTableQr,
   saveTablePositions,
   setAreaActive,
   setTableActive,
   updateTable,
 } from "./actions";
+import { resolveTableQr } from "./qr";
 
 const venue = { orgId: ORG, locationId: LOCATION };
 const writes = [
@@ -130,6 +153,7 @@ describe.each([
   ["update_table", () => updateTable({ ...table, tableId: AREA })],
   ["save_table_positions", () => saveTablePositions({ ...venue, areaId: AREA, positions: [spot] })],
   ["set_table_active", () => setTableActive({ ...venue, tableId: AREA, active: true })],
+  ["rotate_table_qr", () => rotateTableQr({ ...venue, tableId: AREA })],
 ] as const)("%s", (rpc, run) => {
   it("calls the function and refreshes the tables tag", async () => {
     expect(await run()).toMatchObject({ ok: true });
@@ -176,5 +200,42 @@ describe("table input and errors", () => {
   ])("maps %s", async (message, code, expected, fieldErrors) => {
     world.answer = { data: null, error: { code, message } };
     expect(await createTable(table)).toMatchObject({ error: { code: expected, fieldErrors } });
+  });
+});
+
+describe("QR codes", () => {
+  beforeEach(() => {
+    world.token = "aaaaaaaaaaaaaaaaaaaaaa";
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "example.test");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const printed = async () => {
+    const result = await listTableQrCodes(venue);
+    if (!result.ok) throw new Error(result.error.code);
+    return result.data.codes[0].url;
+  };
+
+  it("builds the URL on the organization's host from configuration", async () => {
+    expect(await printed()).toBe("https://warung.example.test/t/aaaaaaaaaaaaaaaaaaaaaa");
+  });
+
+  it("needs tables.manage", async () => {
+    world.permissions = ["tables.view"];
+    expect(await listTableQrCodes(venue)).toMatchObject({ error: { code: "forbidden" } });
+  });
+
+  it("stops resolving the old token once rotated", async () => {
+    const old = world.token;
+    expect(await resolveTableQr(old)).toMatchObject({ tableLabel: "T1" });
+    await rotateTableQr({ ...venue, tableId: AREA });
+    world.token = "bbbbbbbbbbbbbbbbbbbbbb"; // what the database function does
+    expect(await resolveTableQr(old)).toBeNull();
+    expect(await printed()).toContain("/t/bbbbbbbbbbbbbbbbbbbbbb");
+  });
+
+  it("answers nothing for a malformed token", async () => {
+    expect(await resolveTableQr("../admin")).toBeNull();
   });
 });

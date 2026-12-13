@@ -78,6 +78,8 @@ const tableFields = {
 };
 
 export const listTablesSchema = z.object(venue);
+export const listTableQrSchema = z.object(venue);
+export const rotateTableQrSchema = z.object({ ...venue, tableId: id("venue.table.invalid") });
 export const createTableSchema = z.object({
   ...venue,
   ...tableFields,

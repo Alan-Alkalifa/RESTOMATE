@@ -381,14 +381,14 @@ isOneToOne: false
                   ]
                 },"tables": {
                   Row: {
-                    "area_id": string,"capacity": number,"created_at": string,"id": string,"is_active": boolean,"label": string,"location_id": string,"org_id": string,"pos_x": number,"pos_y": number,"qr_token": string | null,"rotation": number,"shape": string,"updated_at": string
+                    "area_id": string,"capacity": number,"created_at": string,"id": string,"is_active": boolean,"label": string,"location_id": string,"org_id": string,"pos_x": number,"pos_y": number,"qr_token": string,"rotation": number,"shape": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_id": string,"capacity": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label": string,"location_id": string,"org_id": string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string | null,"rotation"?: number,"shape"?: string,"updated_at"?: string
+                    "area_id": string,"capacity": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label": string,"location_id": string,"org_id": string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"shape"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "area_id"?: string,"capacity"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label"?: string,"location_id"?: string,"org_id"?: string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string | null,"rotation"?: number,"shape"?: string,"updated_at"?: string
+                    "area_id"?: string,"capacity"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label"?: string,"location_id"?: string,"org_id"?: string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"shape"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -512,8 +512,14 @@ isOneToOne: false
 "resend_staff_invitation":
 { Args: { "p_invitation_id": string,"p_new_token_hash": string }; Returns: string
                            },
+"resolve_table_qr":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "revoke_staff_invitation":
 { Args: { "p_invitation_id": string }; Returns: undefined
+                           },
+"rotate_table_qr":
+{ Args: { "p_location_id": string,"p_table_id": string }; Returns: undefined
                            },
 "save_first_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string

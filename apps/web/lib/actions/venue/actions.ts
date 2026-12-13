@@ -6,15 +6,18 @@ import { readInput } from "../organization/schemas";
 import { venueAccess } from "./access";
 import { venueErrorResult } from "./errors";
 import { areasTag, tablesTag } from "./keys";
-import { type Area, type FloorTable, loadAreas, loadTables } from "./read";
+import { tableQrUrl } from "./qr";
+import { type Area, type FloorTable, loadAreas, loadTableTokens, loadTables } from "./read";
 import {
   createAreaSchema,
   createTableSchema,
   fieldErrorsOf,
   listAreasSchema,
+  listTableQrSchema,
   listTablesSchema,
   renameAreaSchema,
   reorderAreasSchema,
+  rotateTableQrSchema,
   saveTablePositionsSchema,
   setAreaActiveSchema,
   setTableActiveSchema,
@@ -22,7 +25,7 @@ import {
 } from "./schemas";
 
 /*
- * Floor plan (M2-BE-02, M2-BE-03). Each action: parse with the shared schema, `venueAccess` (permission and
+ * Floor plan (M2-BE-02 to M2-BE-04). Each action: parse with the shared schema, `venueAccess` (permission and
  * location), then one database function that runs as the caller and checks again.
  */
 
@@ -192,6 +195,48 @@ export async function setTableActive(input: unknown): Promise<ActionResult> {
     p_location_id: access.data.locationId,
     p_table_id: v.tableId,
     p_active: v.active,
+  });
+  if (error) return venueErrorResult(error);
+  updateTag(tablesTag(access.data.locationId));
+  return ok();
+}
+
+export type TableQrCode = { tableId: string; areaId: string; label: string; url: string };
+
+/** What to print: every active table of a location with its code's URL. Needs `tables.manage`. */
+export async function listTableQrCodes(
+  input: unknown,
+): Promise<ActionResult<{ codes: TableQrCode[] }>> {
+  const parsed = listTableQrSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const access = await venueAccess(parsed.data, "tables.manage");
+  if (!access.ok) return access;
+  const { orgId, orgSlug, locationId } = access.data;
+  try {
+    const tables = await loadTableTokens(orgId, locationId);
+    return ok({
+      codes: tables.map(({ id, areaId, label, token }) => ({
+        tableId: id,
+        areaId,
+        label,
+        url: tableQrUrl(orgSlug, token),
+      })),
+    });
+  } catch {
+    return fail("unavailable");
+  }
+}
+
+/** Give a table a new code. The printed one stops working at once. */
+export async function rotateTableQr(input: unknown): Promise<ActionResult> {
+  const parsed = rotateTableQrSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const access = await venueAccess(parsed.data, "tables.manage");
+  if (!access.ok) return access;
+
+  const { error } = await access.data.supabase.rpc("rotate_table_qr", {
+    p_location_id: access.data.locationId,
+    p_table_id: parsed.data.tableId,
   });
   if (error) return venueErrorResult(error);
   updateTag(tablesTag(access.data.locationId));

@@ -25,5 +25,10 @@ export async function venueAccess(
     .maybeSingle();
   if (error) return fail("unavailable");
   if (!data) return fail("forbidden");
-  return ok({ orgId: access.ctx.org.id, locationId: data.id, supabase });
+  return ok({
+    orgId: access.ctx.org.id,
+    orgSlug: access.ctx.org.slug,
+    locationId: data.id,
+    supabase,
+  });
 }

@@ -64,3 +64,16 @@ export async function loadTables(orgId: string, locationId: string): Promise<Flo
     isActive: t.is_active,
   }));
 }
+
+/** The active tables of a location with their QR tokens. Never cached. Only after `venueAccess`. */
+export async function loadTableTokens(orgId: string, locationId: string) {
+  const { data, error } = await createAdminClient()
+    .from("tables")
+    .select("id, area_id, label, qr_token")
+    .eq("org_id", orgId)
+    .eq("location_id", locationId)
+    .eq("is_active", true)
+    .order("label", { ascending: true });
+  if (error) throw new Error("tables_unavailable");
+  return data.map((t) => ({ id: t.id, areaId: t.area_id, label: t.label, token: t.qr_token }));
+}
