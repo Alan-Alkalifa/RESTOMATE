@@ -14,6 +14,7 @@ const actions = vi.hoisted(() => ({
   setMenuItemImage: vi.fn(),
   removeMenuItemImage: vi.fn(),
   saveModifierGroup: vi.fn(),
+  deleteModifierGroup: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({
@@ -27,11 +28,24 @@ const RICE = "00000001-0000-4000-8000-000000000002";
 const SPICE = "00000001-0000-4000-8000-000000000003";
 const NEW_ID = "00000001-0000-4000-8000-000000000004";
 
+const HOT = "00000001-0000-4000-8000-000000000005";
+const MILD = "00000001-0000-4000-8000-000000000006";
+
 const categories: MenuCategory[] = [
   { id: FOOD, name: "Food", description: null, sortOrder: 0, isActive: true },
 ];
 const groups: MenuGroup[] = [
-  { id: SPICE, name: "Spice level", minSelect: 1, maxSelect: 1, sortOrder: 0, modifiers: [] },
+  {
+    id: SPICE,
+    name: "Spice level",
+    minSelect: 1,
+    maxSelect: 1,
+    sortOrder: 0,
+    modifiers: [
+      { id: HOT, name: "Hot", priceDelta: 0, isActive: true, sortOrder: 0 },
+      { id: MILD, name: "Mild", priceDelta: 0, isActive: true, sortOrder: 1 },
+    ],
+  },
 ];
 const rice: MenuItem = {
   id: RICE,
@@ -73,6 +87,7 @@ function show(item: MenuItem | null = null, options?: Parameters<typeof userEven
           categoryId={FOOD}
           categories={categories}
           groups={groups}
+          groupUsage={{ [SPICE]: 3 }}
           imageUrl={null}
         />
       </I18nProvider>
@@ -90,6 +105,10 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.type(box("Price"), "25000");
   await user.upload(screen.getByLabelText("Choose an image"), photo());
 }
+
+/** The alert can render a moment before the button takes clicks again. */
+const settled = (name: string) =>
+  waitFor(() => expect(button(name).getAttribute("aria-busy")).toBeNull());
 
 /** Everything typed and chosen is still there. */
 function expectKept() {
@@ -164,6 +183,7 @@ describe("ItemEditor", () => {
       messages.en["menu.editor.image_failed"],
     );
     expectKept();
+    await settled("Save item");
     await user.click(button("Save item"));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     expect(actions.saveMenuItem.mock.calls[1][0]).toMatchObject({ id: NEW_ID });
@@ -202,7 +222,7 @@ describe("ItemEditor", () => {
     await user.click(button("Move variant 2 up"));
     await user.selectOptions(screen.getByRole("combobox", { name: "Existing group" }), SPICE);
     await user.click(button("Attach"));
-    expect(screen.getByText("Guests choose exactly 1.")).toBeTruthy();
+    expect(screen.getByText(/Guests choose exactly 1\./)).toBeTruthy();
     await user.click(button("Save item"));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     expect(actions.saveMenuItem).toHaveBeenCalledWith({
@@ -243,5 +263,52 @@ describe("ItemEditor", () => {
     await user.click(dialog.getByRole("button", { name: "Create and attach" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(button("Detach Size")).toBeTruthy();
+  });
+
+  it("edits a shared group, keeping modifier ids and leaving out the removed ones", async () => {
+    actions.saveModifierGroup.mockResolvedValue({ ok: true, data: { id: SPICE } });
+    const user = show({ ...rice, groupIds: [SPICE] });
+    await user.click(button("Edit group Spice level"));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("Used by 3 items; changes apply to all of them.")).toBeTruthy();
+    const first = dialog.getByRole("textbox", { name: "Choice 1 name" });
+    await user.clear(first);
+    await user.type(first, "Very hot");
+    await user.type(dialog.getByRole("textbox", { name: "Choice 1 extra price" }), "2000");
+    await user.click(dialog.getByRole("button", { name: "Remove choice 2" }));
+    await user.click(dialog.getByRole("button", { name: "Add choice" }));
+    await user.type(dialog.getByRole("textbox", { name: "Choice 2 name" }), "None");
+    await user.click(dialog.getByRole("button", { name: "Save group" }));
+    expect(actions.saveModifierGroup).toHaveBeenCalledWith({
+      orgId: ORG,
+      id: SPICE,
+      name: "Spice level",
+      minSelect: 1,
+      maxSelect: 1,
+      modifiers: [
+        { id: HOT, name: "Very hot", priceDelta: "2000", isActive: true },
+        { name: "None", priceDelta: "", isActive: true },
+      ],
+    });
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  it("explains a group in use, and deletes one that isn't", async () => {
+    actions.deleteModifierGroup.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "conflict", fieldErrors: { form: ["menu.in_use"] } },
+    });
+    actions.deleteModifierGroup.mockResolvedValue({ ok: true });
+    const user = show({ ...rice, groupIds: [SPICE] });
+    await user.click(button("Edit group Spice level"));
+    await user.click(button("Delete group"));
+    expect(actions.deleteModifierGroup).not.toHaveBeenCalled();
+    await user.click(button("Delete group"));
+    expect((await screen.findByRole("alert")).textContent).toBe(messages.en["menu.group.in_use"]);
+    await settled("Delete group");
+    await user.click(button("Delete group"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(actions.deleteModifierGroup).toHaveBeenLastCalledWith({ orgId: ORG, id: SPICE });
+    expect(screen.queryByText("Spice level")).toBeNull();
   });
 });

@@ -36,6 +36,9 @@ export async function EditorPage({
         .publicUrl
     : null;
 
+  const groupUsage: Record<string, number> = {};
+  for (const id of items.flatMap((i) => i.groupIds)) groupUsage[id] = (groupUsage[id] ?? 0) + 1;
+
   return (
     <ItemEditor
       key={item?.id ?? "new"}
@@ -45,6 +48,7 @@ export async function EditorPage({
       categoryId={categories.find((c) => c.id === categoryId)?.id ?? categories[0].id}
       categories={categories}
       groups={groups}
+      groupUsage={groupUsage}
       imageUrl={imageUrl}
     />
   );

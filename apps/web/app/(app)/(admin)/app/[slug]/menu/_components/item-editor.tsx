@@ -37,6 +37,8 @@ export type ItemEditorProps = {
   categoryId: string;
   categories: MenuCategory[];
   groups: MenuGroup[];
+  /** By group id: how many saved items have it. */
+  groupUsage: Record<string, number>;
   imageUrl: string | null;
 };
 
@@ -47,6 +49,7 @@ export function ItemEditor({
   categoryId,
   categories,
   groups,
+  groupUsage,
   imageUrl,
 }: ItemEditorProps) {
   const { t, number } = useI18n();
@@ -65,11 +68,16 @@ export function ItemEditor({
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [created, setCreated] = useState<MenuGroup[]>([]);
-  const [groupDialog, setGroupDialog] = useState(false);
+  // The group open in the dialog; `"new"` creates one.
+  const [groupDialog, setGroupDialog] = useState<MenuGroup | "new" | null>(null);
+  const [deleted, setDeleted] = useState<string[]>([]);
   const [attach, setAttach] = useState("");
   const [nextKey, setNextKey] = useState(1);
 
-  const allGroups = [...groups, ...created.filter((c) => !groups.some((g) => g.id === c.id))];
+  const allGroups = [
+    ...groups,
+    ...created.filter((c) => !groups.some((g) => g.id === c.id)),
+  ].filter((g) => !deleted.includes(g.id));
   const attached = draft.groupIds.flatMap((id) => allGroups.find((g) => g.id === id) ?? []);
   const unattached = allGroups.filter((g) => !draft.groupIds.includes(g.id));
   const shownImage = preview ?? (removeImage ? null : imageUrl);
@@ -463,6 +471,13 @@ export function ItemEditor({
                         ` · ${group.modifiers.map((m) => m.name).join(", ")}`}
                     </p>
                   </div>
+                  <Button
+                    variant="outline"
+                    aria-label={t("menu.editor.group_edit_label", { name: group.name })}
+                    onClick={() => setGroupDialog(group)}
+                  >
+                    {t("menu.editor.group_edit")}
+                  </Button>
                   <IconButton
                     label={t("menu.editor.group_up", { name: group.name })}
                     icon={<Icon name="chevronUp" />}
@@ -513,9 +528,17 @@ export function ItemEditor({
                 >
                   {t("menu.editor.group_attach")}
                 </Button>
+                {/* A group no item has any more is edited, or deleted, from here. */}
+                <Button
+                  variant="ghost"
+                  disabled={!attach}
+                  onClick={() => setGroupDialog(unattached.find((g) => g.id === attach) ?? null)}
+                >
+                  {t("menu.editor.group_edit_chosen")}
+                </Button>
               </>
             )}
-            <Button variant="outline" onClick={() => setGroupDialog(true)}>
+            <Button variant="outline" onClick={() => setGroupDialog("new")}>
               {t("menu.group.new")}
             </Button>
           </div>
@@ -549,11 +572,29 @@ export function ItemEditor({
       {groupDialog && (
         <GroupDialog
           orgId={orgId}
-          onClose={() => setGroupDialog(false)}
-          onCreated={(group) => {
-            setCreated((all) => [...all, group]);
-            set({ groupIds: [...draft.groupIds, group.id] });
-            setGroupDialog(false);
+          group={groupDialog === "new" ? null : groupDialog}
+          usedBy={groupDialog === "new" ? 0 : (groupUsage[groupDialog.id] ?? 0)}
+          onClose={() => setGroupDialog(null)}
+          onSaved={(group) => {
+            if (groupDialog === "new") {
+              setCreated((all) => [...all, group]);
+              set({ groupIds: [...draft.groupIds, group.id] });
+            } else {
+              // The new names and modifier ids come from the server.
+              router.refresh();
+            }
+            setGroupDialog(null);
+          }}
+          onDeleted={() => {
+            if (groupDialog === "new") return;
+            const { id } = groupDialog;
+            setDeleted((all) => [...all, id]);
+            if (draft.groupIds.includes(id)) {
+              set({ groupIds: draft.groupIds.filter((x) => x !== id) });
+            }
+            setAttach("");
+            setGroupDialog(null);
+            router.refresh();
           }}
         />
       )}
