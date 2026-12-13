@@ -50,7 +50,13 @@ export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavai
           </p>
         </div>
       ) : null}
-      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={form.formRef}
+        method="post"
+        onSubmit={form.onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <EmailField
           value={form.values.email}
           onChange={(v) => form.setValue("email", v)}
@@ -58,7 +64,9 @@ export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavai
           autoFocus
         />
         <FormErrorBanner error={form.error} onRetry={form.run} retrying={form.pending} />
-        <SubmitButton pending={form.pending}>{t("auth.screen.forgot.submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} ready={form.ready}>
+          {t("auth.screen.forgot.submit")}
+        </SubmitButton>
       </form>
       <Link
         href={LOGIN_PATH}

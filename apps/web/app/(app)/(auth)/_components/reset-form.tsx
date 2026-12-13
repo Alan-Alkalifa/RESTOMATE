@@ -31,7 +31,13 @@ export function ResetForm() {
         title={t("auth.screen.reset.title")}
         subtitle={t("auth.screen.reset.subtitle")}
       />
-      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={form.formRef}
+        method="post"
+        onSubmit={form.onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <PasswordField
           name="password"
           label={t("auth.screen.field.new_password")}
@@ -50,7 +56,9 @@ export function ResetForm() {
           error={form.fieldError("confirmPassword")}
         />
         <FormErrorBanner error={form.error} onRetry={form.run} retrying={form.pending} />
-        <SubmitButton pending={form.pending}>{t("auth.screen.reset.submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} ready={form.ready}>
+          {t("auth.screen.reset.submit")}
+        </SubmitButton>
       </form>
     </Card>
   );

@@ -103,9 +103,18 @@ export function AuthHeading({ title, subtitle }: { title: ReactNode; subtitle?: 
   );
 }
 
-export function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
+export function SubmitButton({
+  pending,
+  ready = true,
+  children,
+}: {
+  pending: boolean;
+  /** False until the page's script has loaded: a submit before then would do nothing useful. */
+  ready?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Button type="submit" size="lg" loading={pending} className="w-full">
+    <Button type="submit" size="lg" loading={pending} disabled={!ready} className="w-full">
       {children}
     </Button>
   );

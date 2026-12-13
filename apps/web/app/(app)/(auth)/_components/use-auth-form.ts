@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
 import type { ZodType } from "zod";
 import type { ActionErrorCode, ActionResult } from "@/lib/auth";
 import { useI18n } from "@/components/i18n/provider";
@@ -24,6 +31,17 @@ type Options<V extends Record<string, string>, D> = {
   onSuccess?: (data: D, values: V) => void;
 };
 
+const subscribeNever = () => () => {};
+
+/** False in the server's HTML and while React hydrates it, true from the first client render after. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+}
+
 export function useAuthForm<V extends Record<string, string>, D = void>({
   initial,
   schema,
@@ -35,6 +53,25 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
   const [values, setValues] = useState<V>(initial);
   const [error, setError] = useState<FormError | null>(null);
   const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const defaults = useRef(initial);
+  // Until React has taken over, nothing handles a submit: the button stays disabled (which also stops
+  // Enter from submitting natively) and the fields keep what the user types (B1-T12, BUG-005).
+  const ready = useHydrated();
+
+  // Before any other render: take over what was typed into the server's HTML.
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const typed: Record<string, string> = {};
+    for (const key of Object.keys(defaults.current)) {
+      const control = form.elements.namedItem(key);
+      if (control instanceof HTMLInputElement && control.value !== defaults.current[key]) {
+        typed[key] = control.value;
+      }
+    }
+    if (Object.keys(typed).length > 0) setValues((all) => ({ ...all, ...typed }));
+  }, []);
 
   function setValue<K extends keyof V>(name: K, value: V[K]) {
     setValues((all) => ({ ...all, [name]: value }));
@@ -85,5 +122,5 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
     return key ? t(key) : undefined;
   }
 
-  return { values, setValue, error, setError, pending, onSubmit, run, fieldError };
+  return { values, setValue, error, setError, pending, ready, formRef, onSubmit, run, fieldError };
 }

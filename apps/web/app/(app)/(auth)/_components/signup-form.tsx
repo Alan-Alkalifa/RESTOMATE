@@ -40,7 +40,13 @@ export function SignupForm({ next }: { next?: string }) {
         title={t("auth.screen.signup.title")}
         subtitle={t("auth.screen.signup.subtitle")}
       />
-      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={form.formRef}
+        method="post"
+        onSubmit={form.onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <Field
           label={t("auth.screen.field.full_name")}
           helper={t("auth.screen.field.optional")}
@@ -68,7 +74,9 @@ export function SignupForm({ next }: { next?: string }) {
           error={form.fieldError("password")}
         />
         <FormErrorBanner error={form.error} onRetry={form.run} retrying={form.pending} />
-        <SubmitButton pending={form.pending}>{t("auth.screen.signup.submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} ready={form.ready}>
+          {t("auth.screen.signup.submit")}
+        </SubmitButton>
       </form>
       <p className="flex flex-wrap items-center justify-center gap-2 text-body-sm text-text-secondary">
         {t("auth.screen.signup.have_account")}

@@ -64,7 +64,13 @@ export function LoginForm({
           </p>
         </div>
       ) : null}
-      <form method="post" onSubmit={form.onSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={form.formRef}
+        method="post"
+        onSubmit={form.onSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <EmailField
           value={form.values.email}
           onChange={(v) => form.setValue("email", v)}
@@ -90,7 +96,9 @@ export function LoginForm({
             ) : null}
           </div>
         ) : null}
-        <SubmitButton pending={form.pending}>{t("auth.screen.login.submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} ready={form.ready}>
+          {t("auth.screen.login.submit")}
+        </SubmitButton>
         <Link
           href={FORGOT_PASSWORD_PATH}
           className="self-center text-body-sm font-semibold text-primary hover:underline"
