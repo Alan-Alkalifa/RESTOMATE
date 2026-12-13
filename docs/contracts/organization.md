@@ -150,7 +150,9 @@ type MyOrganization = {
 
 The locations the caller can reach, for the pickers in invite and set-locations. Any active member of
 the org may call it; the database decides what they see (Owner and Manager: every location; others:
-the locations they work at).
+the locations they work at). **Active locations only** (`is_active = true`): a deactivated location is
+in no picker and not in the location switcher. The management screen uses `listManagedLocations`
+(`locations.md`), which keeps inactive ones so they can be reactivated.
 
 | Field   | Type | Rules               |
 | ------- | ---- | ------------------- |
