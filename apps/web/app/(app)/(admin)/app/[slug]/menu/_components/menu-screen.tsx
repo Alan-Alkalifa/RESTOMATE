@@ -1,11 +1,13 @@
 "use client";
 
 import { Reorder } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { errorMessageKey } from "@/components/shell/action-error";
 import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button-variants";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
@@ -20,6 +22,7 @@ import { CategorySection, ItemRow, type ItemActions } from "./menu-rows";
 import { useMenuLive } from "./use-menu-live";
 
 export type MenuScreenProps = {
+  slug: string;
   orgId: string;
   /** Whose menu channel to listen on; `null` when the member reaches no location. */
   locationId: string | null;
@@ -47,11 +50,12 @@ type Order = { categories?: string[]; items: Record<string, string[]> };
 const AS_SERVED: Order = { items: {} };
 const STATUSES: StatusFilter[] = ["all", "published", "draft", "archived"];
 
-function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenProps) {
+function MenuContent({ slug, orgId, locationId, menu, images, canManage }: MenuScreenProps) {
   const { t, number } = useI18n();
   const router = useRouter();
   const toast = useToast();
   const reconnecting = useMenuLive(locationId);
+  const base = `/app/${encodeURIComponent(slug)}/menu`;
 
   const [query, setQuery] = useState("");
   // Typing stays quick while a long list catches up.
@@ -254,6 +258,7 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
         last={i === group.items.length - 1}
         canManage={canManage}
         canReorder={canReorder}
+        editHref={`${base}/items/${item.id}`}
         busy={busy === item.id}
         actions={actions}
       />
@@ -305,9 +310,14 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
           <p className="text-body text-text-secondary">{t("menu.list.subtitle")}</p>
         </div>
         {canManage && menu.categories.length > 0 && (
-          <Button variant="outline" onClick={() => setEditing("new")}>
-            {t("menu.category.add")}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => setEditing("new")}>
+              {t("menu.category.add")}
+            </Button>
+            <Link href={`${base}/items/new`} className={buttonClasses()}>
+              {t("menu.list.add_item")}
+            </Link>
+          </div>
         )}
       </header>
 

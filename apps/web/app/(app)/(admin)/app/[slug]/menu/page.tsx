@@ -32,6 +32,7 @@ async function Menu({ params }: Props) {
 
   return (
     <MenuScreen
+      slug={ctx.org.slug}
       orgId={ctx.org.id}
       locationId={(locations.ok && locations.data.locations[0]?.id) || null}
       menu={menu.data}

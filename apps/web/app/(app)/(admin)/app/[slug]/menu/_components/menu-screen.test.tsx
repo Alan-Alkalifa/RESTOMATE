@@ -23,6 +23,13 @@ const live = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/actions/menu/actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: React.ComponentProps<"a">) => (
+    <a href={href} aria-label={rest["aria-label"]}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("@/lib/supabase/browser", () => ({ createClient: () => ({}) }));
 vi.mock("@/lib/supabase/menu-realtime", () => ({
   subscribeToMenu: async (
@@ -74,7 +81,14 @@ const show = (data = menu, canManage = true) =>
   render(
     <MotionProvider>
       <I18nProvider locale="en" messages={messages.en}>
-        <MenuScreen orgId={ORG} locationId="loc" menu={data} images={{}} canManage={canManage} />
+        <MenuScreen
+          slug="demo"
+          orgId={ORG}
+          locationId="loc"
+          menu={data}
+          images={{}}
+          canManage={canManage}
+        />
       </I18nProvider>
     </MotionProvider>,
   );
@@ -266,6 +280,13 @@ describe("MenuScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       messages.en["menu.category.in_use"],
     );
+  });
+
+  it("links to the editor to add and edit", () => {
+    show();
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("Add item")).toBe("/app/demo/menu/items/new");
+    expect(href("Edit Es Teh")).toBe("/app/demo/menu/items/i3");
   });
 
   it("is read-only without menu.manage", () => {

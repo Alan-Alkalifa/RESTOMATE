@@ -1,6 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
+import Link from "next/link";
 import { memo, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { formatMoney } from "@/components/i18n/format";
 import { useI18n } from "@/components/i18n/provider";
@@ -102,6 +103,7 @@ type ItemRowProps = {
   last: boolean;
   canManage: boolean;
   canReorder: boolean;
+  editHref: string;
   busy: boolean;
   actions: ItemActions;
 };
@@ -114,6 +116,7 @@ export const ItemRow = memo(function ItemRow({
   last,
   canManage,
   canReorder,
+  editHref,
   busy,
   actions,
 }: ItemRowProps) {
@@ -192,6 +195,14 @@ export const ItemRow = memo(function ItemRow({
                 <Icon name={by === -1 ? "chevronUp" : "chevronDown"} />
               </RowButton>
             ))}
+          <Link
+            href={editHref}
+            prefetch={false}
+            aria-label={t("menu.list.edit_label", { name: item.name })}
+            className={buttonClasses({ variant: "outline", size: "md" })}
+          >
+            {t("menu.list.edit")}
+          </Link>
           {archived ? (
             <RowButton
               busy={busy}
