@@ -81,6 +81,14 @@ export const setStationActiveSchema = z.object({
   ),
 });
 
+export const listCategoryStationsSchema = z.object(venue);
+export const setCategoryStationSchema = z.object({
+  ...venue,
+  categoryId: id("venue.category.invalid"),
+  // Empty or null: no route, the category follows the default station.
+  stationId: z.preprocess((v) => (v === "" ? null : v), id("venue.station.invalid").nullable()),
+});
+
 export const TABLE_LABEL_MAX = 20;
 export const CAPACITY_MAX = 50;
 export const GRID_MAX = 1000;

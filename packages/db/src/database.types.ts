@@ -523,6 +523,32 @@ isOneToOne: false
       referencedColumns: ["org_id","id"]
     }
                   ]
+                },"station_category_routes": {
+                  Row: {
+                    "category_id": string,"created_at": string,"location_id": string,"org_id": string,"station_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"location_id": string,"org_id": string,"station_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"location_id"?: string,"org_id"?: string,"station_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "station_category_routes_category_fkey"
+      columns: ["org_id","category_id"]
+isOneToOne: false
+      referencedRelation: "menu_categories"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "station_category_routes_station_fkey"
+      columns: ["org_id","location_id","station_id"]
+isOneToOne: false
+      referencedRelation: "kitchen_stations"
+      referencedColumns: ["org_id","location_id","id"]
+    }
+                  ]
                 },"subscriptions": {
                   Row: {
                     "canceled_at": string | null,"created_at": string,"current_period_end": string | null,"current_period_start": string,"id": string,"org_id": string,"package_id": string,"status": string,"trial_ends_at": string | null,"updated_at": string
@@ -594,6 +620,11 @@ isOneToOne: false
                            },
 "admin_set_platform_setting":
 { Args: { "p_actor_id": string,"p_key": string,"p_value": Json }; Returns: undefined
+                           },
+"category_stations":
+{ Args: { "p_location_id": string }; Returns: {
+              "category_id": string,"routed_station_id": string,"station_id": string
+            }[]
                            },
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
@@ -709,6 +740,9 @@ isOneToOne: false
 "set_area_active":
 { Args: { "p_active": boolean,"p_area_id": string,"p_location_id": string }; Returns: undefined
                            },
+"set_category_station":
+{ Args: { "p_category_id": string,"p_location_id": string,"p_station_id": string }; Returns: undefined
+                           },
 "set_default_station":
 { Args: { "p_location_id": string,"p_station_id": string }; Returns: undefined
                            },
@@ -729,6 +763,9 @@ isOneToOne: false
                            },
 "set_table_active":
 { Args: { "p_active": boolean,"p_location_id": string,"p_table_id": string }; Returns: undefined
+                           },
+"station_for_category":
+{ Args: { "p_category_id": string,"p_location_id": string }; Returns: string
                            },
 "update_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_location_id": string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: undefined

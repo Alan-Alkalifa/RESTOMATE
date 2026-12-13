@@ -81,9 +81,11 @@ import {
 import { resolveTableQr } from "./qr";
 import {
   createStation,
+  listCategoryStations,
   listStations,
   renameStation,
   reorderStations,
+  setCategoryStation,
   setDefaultStation,
   setStationActive,
 } from "./stations";
@@ -257,6 +259,7 @@ describe.each([
   ["reorder_stations", () => reorderStations({ ...venue, stationIds: [AREA] })],
   ["set_default_station", () => setDefaultStation(station)],
   ["set_station_active", () => setStationActive({ ...station, active: false })],
+  ["set_category_station", () => setCategoryStation({ ...station, categoryId: AREA })],
 ] as const)("%s", (rpc, run) => {
   it.each(["menu.manage", "settings.manage"])("is allowed with %s alone", async (permission) => {
     world.permissions = [permission];
@@ -282,6 +285,24 @@ describe("station answers", () => {
     world.answer = { data: null, error: { code: "P0001", message: "STATION_DEFAULT" } };
     expect(await setStationActive({ ...station, active: false })).toMatchObject({
       error: { code: "conflict", fieldErrors: { form: ["venue.station.default_required"] } },
+    });
+  });
+});
+
+describe("category routing", () => {
+  it("clears a route with an empty station", async () => {
+    await setCategoryStation({ ...venue, categoryId: AREA, stationId: "" });
+    expect(world.calls[0].args).toMatchObject({ p_station_id: null });
+  });
+
+  it("lists each category with where it goes, unassigned as null", async () => {
+    world.answer = {
+      data: [{ category_id: AREA, station_id: null, routed_station_id: null }],
+      error: null,
+    };
+    expect(await listCategoryStations(venue)).toEqual({
+      ok: true,
+      data: { categories: [{ categoryId: AREA, stationId: null, routedStationId: null }] },
     });
   });
 });

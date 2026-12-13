@@ -42,6 +42,10 @@ export function venueErrorResult(error: DbError): ReturnType<typeof fail> {
       return fail("conflict", { form: ["venue.station.default_required"] });
     case "STATION_INACTIVE":
       return fail("conflict", { form: ["venue.station.inactive"] });
+    case "STATION_INVALID":
+      return fail("validation", { stationId: ["venue.station.invalid"] });
+    case "CATEGORY_INVALID":
+      return fail("validation", { categoryId: ["venue.category.invalid"] });
     case "PLAN_LIMIT:tables":
       return fail("feature_unavailable", { form: ["venue.table.limit"] });
   }

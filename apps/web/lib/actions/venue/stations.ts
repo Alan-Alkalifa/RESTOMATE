@@ -10,15 +10,17 @@ import { type Station, loadStations } from "./read";
 import {
   createStationSchema,
   fieldErrorsOf,
+  listCategoryStationsSchema,
   listStationsSchema,
   renameStationSchema,
   reorderStationsSchema,
+  setCategoryStationSchema,
   setDefaultStationSchema,
   setStationActiveSchema,
 } from "./schemas";
 
 /*
- * Kitchen stations (M2-BE-05). Each action: parse with the shared schema, `venueAccess`, then one
+ * Kitchen stations and category routing (M2-BE-05). Each action: parse with the shared schema, `venueAccess`, then one
  * database function that runs as the caller and checks again.
  */
 
@@ -113,6 +115,54 @@ export async function setStationActive(input: unknown): Promise<ActionResult> {
     p_location_id: access.data.locationId,
     p_station_id: parsed.data.stationId,
     p_active: parsed.data.active,
+  });
+  if (error) return venueErrorResult(error);
+  updateTag(stationsTag(access.data.locationId));
+  return ok();
+}
+
+export type CategoryStation = {
+  categoryId: string;
+  /** Where the category goes: its route, else the default. `null`: unassigned, no station yet. */
+  stationId: string | null;
+  /** The route that was set. It stays when its station is deactivated. */
+  routedStationId: string | null;
+};
+
+/** Every menu category of the organization and its station at this location. Not cached. */
+export async function listCategoryStations(
+  input: unknown,
+): Promise<ActionResult<{ categories: CategoryStation[] }>> {
+  const parsed = listCategoryStationsSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const access = await venueAccess(parsed.data, SEE);
+  if (!access.ok) return access;
+
+  const { data, error } = await access.data.supabase.rpc("category_stations", {
+    p_location_id: access.data.locationId,
+  });
+  if (error) return venueErrorResult(error);
+  return ok({
+    categories: (data ?? []).map((row) => ({
+      categoryId: row.category_id,
+      stationId: row.station_id,
+      routedStationId: row.routed_station_id,
+    })),
+  });
+}
+
+/** Route a category to a station here, or clear the route with a `null` station. */
+export async function setCategoryStation(input: unknown): Promise<ActionResult> {
+  const parsed = setCategoryStationSchema.safeParse(readInput(input));
+  if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
+  const access = await venueAccess(parsed.data, SET_UP);
+  if (!access.ok) return access;
+
+  const { error } = await access.data.supabase.rpc("set_category_station", {
+    p_location_id: access.data.locationId,
+    p_category_id: parsed.data.categoryId,
+    // The generated type has no null argument; the function takes it to clear the route.
+    p_station_id: parsed.data.stationId as string,
   });
   if (error) return venueErrorResult(error);
   updateTag(stationsTag(access.data.locationId));
