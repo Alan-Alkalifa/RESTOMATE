@@ -16,7 +16,7 @@ Menu changes are broadcast per location. `docs/contracts/menu.md` (M2-BE-13) wil
 
 - A change to the **shared** menu (item, category, group) is sent on the channel of **every active location** of the organization. An **override** goes only to its own location. A deactivated location gets nothing.
 - Sent in the same transaction as the change: a message exists only if the change committed. The same `(location, kind, id)` is sent once per transaction (saving an item with many variants is one message). A broadcast problem never fails a menu write.
-- **Not sent:** a sold-out date lapsing at the location's local midnight (no write happens). Refetch on focus or at local midnight.
+- **Not sent:** a sold-out date lapsing at the location's local midnight (no write happens). Refetch on focus or at local midnight. **Compute "sold out today" from the location's local date (its timezone), not from the time of the last message**: an override row can read as sold out yesterday and not today with no message in between.
 - Latency: measured in the integration test (local stack), a sold-out toggle and a price override reach a subscriber well under 2 seconds.
 
 ## Who can join
