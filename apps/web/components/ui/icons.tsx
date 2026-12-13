@@ -9,6 +9,7 @@ const PATHS = {
   spinner: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
   chevronUp: <path d="m18 15-6-6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
   grip: (
     <>
       <circle cx="9" cy="6" r="1" />

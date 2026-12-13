@@ -36,6 +36,13 @@ const PATHS = {
       <rect width="7" height="7" x="3" y="14" rx="1" />
     </>
   ),
+  food: (
+    <>
+      <path d="M3 2v7a3 3 0 0 0 6 0V2" />
+      <path d="M6 2v20" />
+      <path d="M18 22V2a5 5 0 0 0-3 5v7h6" />
+    </>
+  ),
   menu: (
     <>
       <path d="M4 6h16" />

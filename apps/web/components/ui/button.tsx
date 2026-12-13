@@ -106,7 +106,7 @@ export function IconButton({
       loading={loading}
       aria-label={label}
       title={label}
-      className={cn("px-0", square, className)}
+      className={cn("px-0!", square, className)}
       {...rest}
     >
       {loading ? null : icon}

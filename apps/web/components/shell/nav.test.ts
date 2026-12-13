@@ -23,6 +23,9 @@ describe("visibleNav", () => {
       "/app/demo/venue/floor",
     ]);
   });
+  it("adds Menu for menu.manage", () => {
+    expect(hrefs(["menu.manage"])).toEqual(["/app/demo", "/app/demo/menu"]);
+  });
   it("ignores permissions the nav does not use", () => {
     expect(hrefs(["pos.use", "orders.view"])).toEqual(["/app/demo"]);
   });
