@@ -2,6 +2,8 @@ import { z } from "zod";
 import { UUID } from "../../auth/keys";
 import {
   DIETARY_TAGS,
+  MENU_IMAGE_MAX_BYTES,
+  MENU_IMAGE_TYPES,
   MENU_DESCRIPTION_MAX,
   MENU_NAME_MAX,
   MENU_PRICE_MAX,
@@ -132,6 +134,24 @@ export const setArchivedSchema = z.object({
   id: uuid("menu.id.invalid"),
   archived: flag("menu.field.invalid", true),
 });
+
+// ---- Item image (M2-BE-09) -------------------------------------------------------------------
+/** An empty file input sends a nameless file of size 0: that is "no image". */
+export const setImageSchema = z.object({
+  orgId,
+  id: uuid("menu.id.invalid"),
+  image: z.preprocess(
+    (v) => (v instanceof Blob && v.size === 0 ? undefined : v),
+    z
+      .instanceof(Blob, { error: "menu.image.invalid" })
+      .refine((f) => f.size <= MENU_IMAGE_MAX_BYTES, { error: "menu.image.too_large" })
+      .refine((f) => (MENU_IMAGE_TYPES as readonly string[]).includes(f.type), {
+        error: "menu.image.type",
+      }),
+  ),
+});
+
+export const removeImageSchema = z.object({ orgId, id: uuid("menu.id.invalid") });
 
 // ---- Modifier groups -----------------------------------------------------------------------
 const modifierSchema = z.object({

@@ -40,6 +40,8 @@ export function menuErrorResult(error: DbError): ReturnType<typeof fail> {
       return fail("not_found", { form: ["menu.variant.not_found"] });
     case "MODIFIER_NOT_FOUND":
       return fail("not_found", { form: ["menu.modifier.not_found"] });
+    case "IMAGE_PATH_INVALID":
+      return fail("validation", { image: ["menu.image.invalid"] });
     case "LOCATION_NOT_FOUND":
       return fail("not_found", { form: ["menu.location.not_found"] });
   }

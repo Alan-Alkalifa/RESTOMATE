@@ -30,3 +30,7 @@ export const MENU_DESCRIPTION_MAX = 1000;
 export const MENU_PRICE_MAX = 100_000_000;
 /** Tax in basis points, 0 to 10000. Null on an item means the location's rate. */
 export const MENU_TAX_BPS_MAX = 10_000;
+
+/** Menu images (M2-BE-09): the same values as the `menu-images` bucket. */
+export const MENU_IMAGE_MAX_BYTES = 2_097_152;
+export const MENU_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;

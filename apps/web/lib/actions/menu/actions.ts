@@ -11,17 +11,20 @@ import {
   requirePermission,
 } from "../../auth";
 import { createClient } from "../../supabase/server";
-import { readInput } from "../organization/schemas";
+import { readInput as readFields } from "../organization/schemas";
 import { menuErrorResult } from "./errors";
+import { MENU_IMAGE_BUCKET, menuImagePath, sniffMenuImageType } from "./image";
 import {
   fieldErrorsOf,
   overrideSchema,
+  removeImageSchema,
   reorderSchema,
   rowSchema,
   saveCategorySchema,
   saveGroupSchema,
   saveItemSchema,
   setArchivedSchema,
+  setImageSchema,
   setPublishedSchema,
   soldOutSchema,
 } from "./schemas";
@@ -37,6 +40,12 @@ import type { z } from "zod";
  * database function: it all happens or none of it does. An item is archived, never deleted.
  * `input` is a plain object (nested lists are JSON); a flat `FormData` also works.
  */
+
+/** The form's string fields, and its files (the item image). Anything else is a plain object. */
+function readInput(raw: unknown): Record<string, unknown> {
+  if (!(raw instanceof FormData)) return readFields(raw);
+  return Object.fromEntries(raw.entries());
+}
 
 type Parse<S extends z.ZodType> =
   { ok: true; data: z.output<S> } | { ok: false; result: ReturnType<typeof fail> };
@@ -208,6 +217,101 @@ export async function setMenuItemArchived(input: unknown): Promise<ActionResult<
     .select("id");
   if (error) return menuErrorResult(error);
   if (!data?.length) return fail("not_found", { form: ["menu.item.not_found"] });
+  refreshMenu(ctx.org.id);
+  return ok();
+}
+
+// ---- Item image (M2-BE-09) -----------------------------------------------------------------
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Remove objects from Storage. Best effort: an unused file in the org's own folder is harmless. */
+async function removeObjects(supabase: Client, paths: string[]) {
+  if (!paths.length) return;
+  try {
+    await supabase.storage.from(MENU_IMAGE_BUCKET).remove(paths);
+  } catch {
+    // Left for the next clean-up pass or ignored: the menu already points elsewhere.
+  }
+}
+
+/**
+ * Clean-up on the next image write: images of items archived more than 30 days ago are removed
+ * from Storage, then their paths cleared. Never fails the write it rides on.
+ */
+async function cleanupArchivedImages(supabase: Client, orgId: string) {
+  try {
+    const { data, error } = await supabase.rpc("stale_menu_images", { p_org_id: orgId });
+    if (error || !data?.length) return;
+    const removed = await supabase.storage.from(MENU_IMAGE_BUCKET).remove(data);
+    if (removed.error) return;
+    await supabase.rpc("clear_menu_image_paths", { p_org_id: orgId, p_paths: data });
+  } catch {
+    // Tried again at the next image write.
+  }
+}
+
+/**
+ * Set or replace an item's image (one per item). Checked here before anything is stored: size,
+ * declared type and the file's first bytes (JPEG, PNG or WebP; never SVG). Uploaded as the caller
+ * under a new random name, then the item is pointed at it in one database call; the old object is
+ * deleted afterwards. If pointing fails the new upload is removed. Send `FormData` with `image`.
+ */
+export async function setMenuItemImage(
+  input: unknown,
+): Promise<ActionResult<{ imagePath: string }>> {
+  const entered = await enter(setImageSchema, input);
+  if (!entered.ok) return entered.result;
+  const { data: v, ctx } = entered;
+
+  const bytes = new Uint8Array(await v.image.arrayBuffer());
+  const type = sniffMenuImageType(bytes);
+  if (!type || type !== v.image.type) return fail("validation", { image: ["menu.image.type"] });
+
+  const supabase = await createClient();
+  const path = menuImagePath(ctx.org.id, v.id, type);
+  const stored = await supabase.storage
+    .from(MENU_IMAGE_BUCKET)
+    .upload(path, bytes, { contentType: type, upsert: false });
+  if (stored.error) {
+    // The insert policy refuses an item that isn't this organization's (or a missing permission).
+    return fail(
+      /row-level security|unauthorized|403/i.test(stored.error.message)
+        ? "forbidden"
+        : "unavailable",
+    );
+  }
+
+  const { data: previous, error } = await supabase.rpc("set_menu_item_image", {
+    p_org_id: ctx.org.id,
+    p_item_id: v.id,
+    p_path: path,
+  });
+  if (error) {
+    await removeObjects(supabase, [path]);
+    return menuErrorResult(error);
+  }
+  if (previous) await removeObjects(supabase, [previous]);
+  await cleanupArchivedImages(supabase, ctx.org.id);
+  refreshMenu(ctx.org.id);
+  return ok({ imagePath: path });
+}
+
+/** Remove an item's image; the object is deleted from Storage. Removing none is not an error. */
+export async function removeMenuItemImage(input: unknown): Promise<ActionResult<void>> {
+  const entered = await enter(removeImageSchema, input);
+  if (!entered.ok) return entered.result;
+  const { data: v, ctx } = entered;
+
+  const supabase = await createClient();
+  const { data: previous, error } = await supabase.rpc("set_menu_item_image", {
+    p_org_id: ctx.org.id,
+    p_item_id: v.id,
+    p_path: undefined,
+  });
+  if (error) return menuErrorResult(error);
+  if (previous) await removeObjects(supabase, [previous]);
+  await cleanupArchivedImages(supabase, ctx.org.id);
   refreshMenu(ctx.org.id);
   return ok();
 }

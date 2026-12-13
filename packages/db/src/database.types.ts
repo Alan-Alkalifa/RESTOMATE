@@ -646,6 +646,9 @@ isOneToOne: false
 "change_member_role":
 { Args: { "p_member_id": string,"p_role_id": string }; Returns: undefined
                            },
+"clear_menu_image_paths":
+{ Args: { "p_org_id": string,"p_paths": (string)[] }; Returns: number
+                           },
 "create_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
                            },
@@ -742,11 +745,17 @@ isOneToOne: false
 "set_member_status":
 { Args: { "p_member_id": string,"p_status": string }; Returns: string
                            },
+"set_menu_item_image":
+{ Args: { "p_item_id": string,"p_org_id": string,"p_path"?: string }; Returns: string
+                           },
 "set_menu_override":
 { Args: { "p_is_available"?: boolean,"p_item_id": string,"p_location_id": string,"p_price_override"?: number,"p_variant_id"?: string }; Returns: undefined
                            },
 "set_menu_sold_out":
 { Args: { "p_item_id": string,"p_location_id": string,"p_sold_out"?: boolean,"p_variant_id"?: string }; Returns: undefined
+                           },
+"stale_menu_images":
+{ Args: { "p_org_id": string }; Returns: string[]
                            },
 "update_role":
 { Args: { "p_description": string,"p_name": string,"p_permission_keys": (string)[],"p_role_id": string }; Returns: undefined
