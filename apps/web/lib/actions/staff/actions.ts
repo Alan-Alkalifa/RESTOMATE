@@ -76,11 +76,14 @@ export async function acceptInvitation(
   return ok({ orgId: row.joined_org_id, slug: row.joined_org_slug });
 }
 
-/** Replace a member's locations (the `set_member_locations` RPC checks the org and the rules). */
+/**
+ * Replace a member's locations with a list, or give them all locations (current and future) with
+ * `allLocations`. Never both. The RPCs check the org and the rules: a list clears the flag.
+ */
 export async function setMemberLocations(input: unknown): Promise<ActionResult> {
   const parsed = setLocationsSchema.safeParse(readInput(input));
   if (!parsed.success) return fail("validation", fieldErrorsOf(parsed.error));
-  const { orgId, memberId, locationIds } = parsed.data;
+  const { orgId, memberId, locationIds, allLocations } = parsed.data;
 
   const manager = await managerOf(orgId);
   if (!manager.ok) return manager.result;
@@ -95,10 +98,12 @@ export async function setMemberLocations(input: unknown): Promise<ActionResult> 
   if (member.error) return staffErrorResult(member.error);
   if (!member.data) return fail("forbidden"); // as the RPC answers: not one of this org's members
 
-  const { error } = await supabase.rpc("set_member_locations", {
-    p_member_id: memberId,
-    p_location_ids: locationIds,
-  });
+  const { error } = allLocations
+    ? await supabase.rpc("set_member_all_locations", { p_member_id: memberId })
+    : await supabase.rpc("set_member_locations", {
+        p_member_id: memberId,
+        p_location_ids: locationIds,
+      });
   if (error) return staffErrorResult(error);
   refreshMemberAccess(orgId, member.data.user_id);
   return ok();
@@ -485,6 +490,9 @@ export type MemberRow = {
   roleKey: string | null;
   status: "active" | "deactivated";
   deactivatedAt: string | null;
+  /** True when the member reaches every location, including ones created later. Owners always. */
+  allLocations: boolean;
+  /** The locations the member works at; empty when `allLocations` is true. */
   locationIds: string[];
 };
 
@@ -504,7 +512,7 @@ export async function listMembers(input: unknown): Promise<ActionResult<{ member
   const supabase = await createClient();
   const members = await supabase
     .from("organization_members")
-    .select("id, user_id, role_id, status, deactivated_at")
+    .select("id, user_id, role_id, status, deactivated_at, all_locations")
     .eq("org_id", org)
     .order("created_at", { ascending: true })
     .limit(limit);
@@ -536,6 +544,7 @@ export async function listMembers(input: unknown): Promise<ActionResult<{ member
   const list = rows.map((m): MemberRow => {
     const role = roleOf.get(m.role_id);
     const profile = profileOf.get(m.user_id);
+    const all = m.all_locations || role?.system_key === "owner";
     return {
       memberId: m.id,
       userId: m.user_id,
@@ -547,7 +556,8 @@ export async function listMembers(input: unknown): Promise<ActionResult<{ member
       roleKey: role?.system_key ?? null,
       status: m.status === "active" ? "active" : "deactivated",
       deactivatedAt: m.deactivated_at,
-      locationIds: locationsOf.get(m.id) ?? [],
+      allLocations: all,
+      locationIds: all ? [] : (locationsOf.get(m.id) ?? []),
     };
   });
   const label = (m: MemberRow) => (m.fullName ?? m.email ?? "").toLocaleLowerCase();
