@@ -100,13 +100,13 @@ test("the platform settings show the current value after back and forward", asyn
   await expect(field).toHaveValue("first");
 
   await page.goBack();
-  await expect(link(page, "/admin/settings")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/packages$/);
   setBannerText("second");
   await page.goForward();
   await expect(field).toHaveValue("second");
 
   await link(page, "/admin/packages").click();
-  await expect(link(page, "/admin/settings")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/packages$/);
   setBannerText("third");
   await page.goBack();
   await expect(field).toHaveValue("third");
