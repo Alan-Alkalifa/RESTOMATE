@@ -4,11 +4,10 @@ import {
   FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
   RESET_PASSWORD_PATH,
-  isAuthOutage,
   safeNextPath,
 } from "../../../../lib/auth";
 import { confirmQuerySchema } from "../../../../lib/actions/auth/schemas";
-import { runAuth } from "../../../../lib/actions/auth/shared";
+import { changeErrorResult, noAnswer, runAuth } from "../../../../lib/actions/auth/shared";
 import { createDeadlineGuard } from "../../../../lib/supabase/fetch";
 import { createClient } from "../../../../lib/supabase/server";
 
@@ -20,13 +19,15 @@ import { createClient } from "../../../../lib/supabase/server";
  *   recovery  ->  /reset-password          everything else  ->  `next` (a safe same-site path) or /app
  *
  * A bad, expired or used link goes back to the page it belongs to with `?error=invalid_link` (a
- * code, never a message), and an outage with `?error=unavailable`. The redirect stays on the host
+ * code, never a message). An outage is `?error=unavailable` only if the request certainly never
+ * reached Auth; otherwise `?error=outcome_unknown`, because Auth may have used the link and
+ * confirmed the account (BUG-015). The redirect stays on the host
  * that received the request, which `proxy.ts` has already checked, and `next` can never leave it.
  *
  * Reading the request makes this handler dynamic (Cache Components: no `dynamic` segment config).
  */
 
-function redirectTo(request: NextRequest, path: string, error?: "invalid_link" | "unavailable") {
+function redirectTo(request: NextRequest, path: string, error?: string) {
   const url = new URL(path, request.nextUrl.origin);
   if (error) url.searchParams.set("error", error);
   // 303: the browser follows with a GET whatever the method was.
@@ -44,13 +45,13 @@ export async function GET(request: NextRequest) {
   const guard = createDeadlineGuard();
   const supabase = await createClient(guard);
   const outcome = await runAuth(guard, () => supabase.auth.verifyOtp({ type, token_hash }));
-  if (outcome.status !== "done") return redirectTo(request, failedPath, "unavailable");
+  if (outcome.status !== "done") {
+    return redirectTo(request, failedPath, noAnswer(guard).error.code);
+  }
   if (outcome.value.error) {
-    return redirectTo(
-      request,
-      failedPath,
-      isAuthOutage(outcome.value.error) ? "unavailable" : "invalid_link",
-    );
+    const { code } = changeErrorResult(guard, outcome.value.error).error;
+    const outage = code === "unavailable" || code === "outcome_unknown";
+    return redirectTo(request, failedPath, outage ? code : "invalid_link");
   }
   return redirectTo(
     request,

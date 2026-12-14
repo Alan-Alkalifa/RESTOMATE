@@ -7,6 +7,7 @@ import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { useI18n } from "@/components/i18n/provider";
 import { OfflineBar } from "@/components/ui/offline-bar";
 import { cn } from "@/components/ui/cn";
+import { signOutAndReload } from "./sign-out";
 import { ShellIcon } from "./icons";
 import { LocationSwitcher, type ShellLocation } from "./location-switcher";
 import type { VisibleNavSection } from "./nav";
@@ -177,7 +178,14 @@ export function AdminShell({
               </span>
               <span className="truncate text-caption text-text-muted">{user.roleName}</span>
             </div>
-            <form action={signOutAction}>
+            <form
+              action={signOutAction}
+              onSubmit={(event) => {
+                // Before the script loads the browser posts the form, which is a full load already.
+                event.preventDefault();
+                void signOutAndReload(signOutAction);
+              }}
+            >
               <button
                 type="submit"
                 aria-label={t("admin.signout")}

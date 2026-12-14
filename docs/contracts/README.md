@@ -59,6 +59,7 @@ type ActionResult<T = void> =
 | `rate_limited`        | Too many tries.                                                                                                                             | "Try again in a few minutes." Never retry in a loop.                       |
 | `not_found`           | The thing does not exist.                                                                                                                   | 404 or "not found".                                                        |
 | `unavailable`         | Auth or the database could not be reached in time. Nothing was changed.                                                                     | Error state with retry. **Not** "signed out" and **not** "wrong password". |
+| `outcome_unknown`     | A change was sent to Auth and not confirmed: it may have happened ([auth.md](./auth.md)).                                                   | "It may have gone through": check your email first. No retry button.       |
 | `unknown`             | Anything else. Nothing is shown from the server.                                                                                            | Generic error with retry.                                                  |
 
 An action that creates something and may fail halfway never leaves half a record: every database

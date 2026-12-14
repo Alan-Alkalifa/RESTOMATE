@@ -9,12 +9,12 @@ see. Result and code conventions are in [README.md](./README.md).
 
 ## Pages the frontend owns
 
-| Path               | Shows                      | Query                                                      | Notes                                                                                                                                |
-| ------------------ | -------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `/login`           | Login form                 | `next` (a path), `error` (`invalid_link` \| `unavailable`) | Signed-in users skip it (see "Pages for signed-out users").                                                                          |
-| `/signup`          | Sign-up form (root domain) | `next`                                                     | Same skip. The sign-up page name is the frontend's; only `/login`, `/forgot-password` and `/reset-password` are fixed by the server. |
-| `/forgot-password` | Request a reset email      | `error` (`invalid_link` \| `unavailable`)                  | Same skip.                                                                                                                           |
-| `/reset-password`  | Choose a new password      | none                                                       | Needs the session the recovery link created. Without one, send to `/forgot-password`.                                                |
+| Path               | Shows                      | Query                                                                           | Notes                                                                                                                                |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`           | Login form                 | `next` (a path), `error` (`invalid_link` \| `unavailable` \| `outcome_unknown`) | Signed-in users skip it (see "Pages for signed-out users").                                                                          |
+| `/signup`          | Sign-up form (root domain) | `next`                                                                          | Same skip. The sign-up page name is the frontend's; only `/login`, `/forgot-password` and `/reset-password` are fixed by the server. |
+| `/forgot-password` | Request a reset email      | `error` (`invalid_link` \| `unavailable` \| `outcome_unknown`)                  | Same skip.                                                                                                                           |
+| `/reset-password`  | Choose a new password      | none                                                                            | Needs the session the recovery link created. Without one, send to `/forgot-password`.                                                |
 
 `next` is user input. Pass it through to the action as given; the server reduces it to a safe
 same-site path (see "`next`"). Never build a redirect from it yourself.
@@ -27,6 +27,18 @@ Constants (import from `@/lib/auth`): `LOGIN_PATH` (`/login`), `FORGOT_PASSWORD_
 Import from `@/lib/actions/auth/actions`; schemas and types from `@/lib/actions/auth/schemas`.
 All are Server Actions. Each one validates with the shared schema first, is rate-limited before
 anything else is asked, and returns one `ActionResult` (or redirects).
+
+### Unknown outcome
+
+`signup`, `requestPasswordReset`, `resendConfirmation` and `resetPassword` change something in Auth.
+When Auth gives no usable answer they return one of two codes:
+
+| Code              | When                                                                                                                               | What the screen says                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `unavailable`     | The request certainly didn't reach Auth (for example, the connection was refused or the host was not found).                       | Nothing was changed; offer a retry.                                |
+| `outcome_unknown` | It was sent and not refused: no answer within 2.5 s, the connection was lost, or Auth or its gateway answered with a server error. | It may have gone through; check your email first. No retry button. |
+
+`login` and `signOut` are unchanged.
 
 ### `login(input)`
 
@@ -67,7 +79,8 @@ anything else is asked, and returns one `ActionResult` (or redirects).
   closed right now" with a link to the contact page; the form has no field to blame.
 - **Known limit (M1):** the hook only runs when Auth would create a user, so while signup is off an
   address that already has an account still gets `confirmation_sent`. Accepted until M6.
-- **Errors:** `validation`, `signup_closed`, `rate_limited`, `forbidden`, `unavailable`, `unknown`.
+- **Errors:** `validation`, `signup_closed`, `rate_limited`, `forbidden`, `unavailable`,
+  `outcome_unknown` (see "Unknown outcome"), `unknown`.
 - **Rate limit:** 5 per IP and 3 per email, each per hour.
 
 ### `requestPasswordReset(input)`
@@ -78,8 +91,8 @@ anything else is asked, and returns one `ActionResult` (or redirects).
 
 - **Success:** `ok()`: always show "if that address has an account, we sent a link". Also for an
   unknown address.
-- **Errors:** `validation`, `rate_limited`, `forbidden`, `unavailable`. Nothing else is reported, so
-  the form can't be used to find accounts.
+- **Errors:** `validation`, `rate_limited`, `forbidden`, `unavailable`, `outcome_unknown`. Nothing
+  else is reported, so the form can't be used to find accounts.
 - **Rate limit:** 5 per IP and 3 per email, each per hour.
 - Signed-in users skip the page and the action redirects them to `/app`.
 
@@ -95,7 +108,8 @@ For the "I didn't get the email" button after sign-up, and for `email_not_confir
   answer, the response headers and the cookies are **the same for an unknown address, an unconfirmed
   one and a confirmed one** (a cookie-free client, like sign-up). Never say whether the address has
   an account.
-- **Errors:** `validation`, `rate_limited`, `forbidden`, `unavailable`. Nothing else is reported.
+- **Errors:** `validation`, `rate_limited`, `forbidden`, `unavailable`, `outcome_unknown`. Nothing
+  else is reported.
 - **Rate limit:** 5 per IP and 3 per email, each per hour. Show a short wait before offering it
   again; a quick repeat is `rate_limited`.
 - Signed-in users skip the page, and the action redirects them to `/app`.
@@ -112,7 +126,8 @@ For the "I didn't get the email" button after sign-up, and for `email_not_confir
 - **Success:** the password is changed, **every other session of the account is ended**, and it
   redirects to `/app`. This session stays signed in.
 - **Errors:** `validation` (also `password: ["auth.password.same_as_old"]`, `auth.password.weak`),
-  `unauthenticated` (no recovery session: send to `/forgot-password`), `rate_limited`, `unavailable`.
+  `unauthenticated` (no recovery session: send to `/forgot-password`), `rate_limited`, `unavailable`,
+  `outcome_unknown`.
 - **Rate limit:** per IP only, 60 per 15 minutes.
 
 ### `signOut(input?)`
@@ -142,10 +157,17 @@ The target of the links in the emails. It verifies the link, which signs the use
 - **Success:** `303` to `/reset-password` for `type=recovery` (whatever `next` says); otherwise to
   the safe `next`, default `/app`.
 - **Failure:** `303` back to the page the link belongs to with a code, never a message:
-  `/forgot-password?error=invalid_link` for `recovery`, `/login?error=invalid_link` for the rest. A
-  bad, expired or used link is `invalid_link`; Auth being unreachable is `unavailable`.
-  `/login` and `/forgot-password` read `error` and show the matching text (and, for `invalid_link`,
-  a way to ask again).
+  `/forgot-password?error=<code>` for `recovery`, `/login?error=<code>` for the rest.
+
+  | `error`           | When                                                                           | What the page says                                                                                                                    |
+  | ----------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+  | `invalid_link`    | The link is broken, expired or used.                                           | It no longer works, with a way to ask again.                                                                                          |
+  | `unavailable`     | The request certainly didn't reach Auth.                                       | Nothing was changed; try again.                                                                                                       |
+  | `outcome_unknown` | It was sent, then no answer within 2.5 s, a lost connection or a server error. | `/login`: the address may already be confirmed, so try logging in. `/forgot-password`: the link may be used up, so ask for a new one. |
+
+  The texts for `outcome_unknown` are `auth.screen.outcome_unknown.title`, then
+  `auth.screen.outcome_unknown.login` or `auth.screen.outcome_unknown.forgot`.
+
 - The redirect stays on the host that received the request (already checked by the proxy). It never
   leaves the site.
 
@@ -266,7 +288,7 @@ Which field carries which: `email` → `auth.field.required`, `auth.email.invali
 `password` → `auth.field.required`, `auth.password.too_short`, `auth.password.too_long`,
 `auth.password.weak`, `auth.password.same_as_old`; `confirmPassword` → `auth.password.mismatch`;
 `fullName` → `auth.full_name.too_long`. Codes without a key: `invalid_credentials`,
-`email_not_confirmed`, `invalid_token`, `rate_limited`, `unavailable`, `unknown` (the screen's text
+`email_not_confirmed`, `invalid_token`, `rate_limited`, `unavailable`, `outcome_unknown`, `unknown` (the screen's text
 comes from the code).
 
 ## Cache tags

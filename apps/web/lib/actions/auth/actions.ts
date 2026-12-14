@@ -25,6 +25,8 @@ import {
   authClient,
   authErrorResult,
   isSignupClosed,
+  changeErrorResult,
+  noAnswer,
   parseInput,
   protect,
   runAuth,
@@ -100,7 +102,7 @@ export async function signup(
       },
     }),
   );
-  if (outcome.status !== "done") return fail("unavailable");
+  if (outcome.status !== "done") return noAnswer(guard);
   const { error } = outcome.value;
   // An address that already has a confirmed account must look exactly like a new one (QA S2):
   // the same `ok`, nothing else in the response, so the form can't tell who has an account.
@@ -109,7 +111,7 @@ export async function signup(
   }
   // The switch is enforced by Auth's hook, so no user was created. Same answer for every address.
   if (error && isSignupClosed(error)) return fail("signup_closed");
-  if (error) return authErrorResult(error);
+  if (error) return changeErrorResult(guard, error);
   const { user, session } = outcome.value.data;
   // Only a new account: the response and its headers stay the same either way.
   if (user && isNewAccount(user)) {
@@ -153,7 +155,7 @@ const ACCOUNT_EXISTS = new Set(["user_already_exists", "email_exists"]);
 
 /**
  * Send a password-reset email. The answer does not say whether the address has an account:
- * only a rate limit or an outage is reported, anything else looks like success.
+ * only a rate limit, an outage or an unknown outcome is reported, anything else looks like success.
  */
 export async function requestPasswordReset(input: unknown): Promise<ActionResult> {
   const parsed = parseInput(forgotPasswordSchema, readInput(input));
@@ -167,10 +169,11 @@ export async function requestPasswordReset(input: unknown): Promise<ActionResult
   // Cookie-free, as signup: a known and an unknown address get the same headers (QA S3).
   const { supabase, guard } = statelessAuthClient();
   const outcome = await runAuth(guard, () => supabase.auth.resetPasswordForEmail(email));
-  if (outcome.status !== "done") return fail("unavailable");
+  if (outcome.status !== "done") return noAnswer(guard);
   if (outcome.value.error) {
-    const result = authErrorResult(outcome.value.error);
-    if (result.error.code === "rate_limited" || result.error.code === "unavailable") return result;
+    const result = changeErrorResult(guard, outcome.value.error);
+    if (["rate_limited", "unavailable", "outcome_unknown"].includes(result.error.code))
+      return result;
   }
   return ok();
 }
@@ -192,10 +195,11 @@ export async function resendConfirmation(input: unknown): Promise<ActionResult> 
 
   const { supabase, guard } = statelessAuthClient();
   const outcome = await runAuth(guard, () => supabase.auth.resend({ type: "signup", email }));
-  if (outcome.status !== "done") return fail("unavailable");
+  if (outcome.status !== "done") return noAnswer(guard);
   if (outcome.value.error) {
-    const result = authErrorResult(outcome.value.error);
-    if (result.error.code === "rate_limited" || result.error.code === "unavailable") return result;
+    const result = changeErrorResult(guard, outcome.value.error);
+    if (["rate_limited", "unavailable", "outcome_unknown"].includes(result.error.code))
+      return result;
   }
   return ok();
 }
@@ -219,8 +223,8 @@ export async function resetPassword(input: unknown): Promise<ActionResult> {
 
   const { supabase, guard } = await authClient();
   const outcome = await runAuth(guard, () => supabase.auth.updateUser({ password }));
-  if (outcome.status !== "done") return fail("unavailable");
-  if (outcome.value.error) return authErrorResult(outcome.value.error);
+  if (outcome.status !== "done") return noAnswer(guard);
+  if (outcome.value.error) return changeErrorResult(guard, outcome.value.error);
   // Best effort: a stolen session must not outlive the reset. This one stays signed in.
   await runAuth(guard, () => supabase.auth.signOut({ scope: "others" }));
   redirect(DEFAULT_AFTER_LOGIN);

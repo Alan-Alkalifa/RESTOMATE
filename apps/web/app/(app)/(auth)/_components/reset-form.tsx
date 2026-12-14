@@ -55,7 +55,12 @@ export function ResetForm() {
           onChange={(v) => form.setValue("confirmPassword", v)}
           error={form.fieldError("confirmPassword")}
         />
-        <FormErrorBanner error={form.error} onRetry={form.run} retrying={form.pending} />
+        <FormErrorBanner
+          error={form.error}
+          onRetry={form.run}
+          retrying={form.pending}
+          unknownKey="auth.screen.reset.outcome_unknown"
+        />
         <SubmitButton pending={form.pending} ready={form.ready}>
           {t("auth.screen.reset.submit")}
         </SubmitButton>

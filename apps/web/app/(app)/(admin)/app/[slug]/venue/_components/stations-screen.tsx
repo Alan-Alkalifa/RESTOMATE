@@ -2,7 +2,7 @@
 
 import { Reorder, useDragControls } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { type FormEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { errorMessageKey, fieldMessageKey } from "@/components/shell/action-error";
 import { LOCATION_PARAM } from "@/components/shell/location-param";
@@ -117,7 +117,7 @@ function Content({
 
       {canManage ? (
         <AddStationForm
-          key={signature}
+          key={`add-${signature}`}
           ids={ids}
           disabled={atLimit}
           onDone={() => {
@@ -143,7 +143,7 @@ function Content({
             })}
           </p>
           <StationList
-            key={signature}
+            key={`list-${signature}`}
             ids={ids}
             stations={stations}
             routes={routes}
@@ -382,6 +382,13 @@ function StationList({
   const [saving, startSaving] = useTransition();
   const [announcement, setAnnouncement] = useState("");
   const [dialog, setDialog] = useState<Open>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setDialog(null);
+    },
+    [],
+  );
   const [busy, setBusy] = useState<string | null>(null);
   const fallback = stations.find((s) => s.isDefault)?.name ?? "";
 

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { listAreas } from "@/lib/actions/venue/actions";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "./_components/fresh-on-return";
 import { AreasScreen } from "./_components/areas-screen";
 import { NoLocation } from "./_components/no-location";
 import { resolveVenueLocation, type VenueSearch } from "./_lib/location";
@@ -35,15 +36,17 @@ async function Venue({ params, searchParams }: Props) {
   if (!areas.ok) return areas.error.code === "forbidden" ? <NoAccess /> : <VenueUnavailable />;
 
   return (
-    <AreasScreen
-      slug={ctx.org.slug}
-      orgId={ctx.org.id}
-      locationId={current.id}
-      locationName={current.name}
-      locations={reachable}
-      areas={areas.data.areas}
-      canManage={ctx.permissions.has("tables.manage")}
-    />
+    <FreshOnReturn>
+      <AreasScreen
+        slug={ctx.org.slug}
+        orgId={ctx.org.id}
+        locationId={current.id}
+        locationName={current.name}
+        locations={reachable}
+        areas={areas.data.areas}
+        canManage={ctx.permissions.has("tables.manage")}
+      />
+    </FreshOnReturn>
   );
 }
 

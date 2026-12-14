@@ -12,10 +12,13 @@ export function FormErrorBanner({
   error,
   onRetry,
   retrying,
+  unknownKey = "error.outcome_unknown",
 }: {
   error: FormError | null;
   onRetry?: () => void;
   retrying?: boolean;
+  /** For a screen with better advice than the shared one when the outcome is unknown. */
+  unknownKey?: string;
 }) {
   const { t } = useI18n();
   if (!error) return null;
@@ -23,9 +26,10 @@ export function FormErrorBanner({
   // A validation answer is shown beside its fields; only a form-level key needs the banner.
   if (error.code === "validation" && !formKey) return null;
   const retryable = error.code === "unavailable" || error.code === "unknown";
+  const key = error.code === "outcome_unknown" ? unknownKey : `error.${error.code}`;
   return (
     <ErrorState
-      title={formKey ? t(formKey) : t(`error.${error.code}`)}
+      title={t(formKey ?? key)}
       retryLabel={retryable && onRetry ? t("common.retry") : undefined}
       onRetry={retryable ? onRetry : undefined}
       retrying={retrying}

@@ -19,6 +19,7 @@ export default defineConfig({
   outputDir: "./test-results",
   // One Supabase stack and one Mailpit inbox: journeys that read mail must not overlap.
   fullyParallel: false,
+  // One worker also keeps public-qa from reading /pricing while platform-qa has a test plan on it (B1-T26).
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
