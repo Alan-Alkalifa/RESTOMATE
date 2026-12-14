@@ -278,7 +278,7 @@ export function CategorySection({
             onStart={(event) => controls.start(event)}
           />
         )}
-        <h2 className="min-w-0 flex-1">
+        <h2 className="min-w-40 flex-1">
           <button
             type="button"
             aria-expanded={open}
@@ -286,7 +286,9 @@ export function CategorySection({
             onClick={onToggle}
             className="flex min-h-11 w-full items-center gap-2 text-left text-h4 text-text"
           >
-            <Icon name={open ? "chevronDown" : "chevronRight"} size={20} />
+            <span className="flex shrink-0">
+              <Icon name={open ? "chevronDown" : "chevronRight"} size={20} />
+            </span>
             <span className="break-words">{category.name}</span>
             <span className="text-body-sm font-normal text-text-secondary">
               {t("menu.list.count", { count: number(count) })}
