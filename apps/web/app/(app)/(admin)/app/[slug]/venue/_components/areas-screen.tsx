@@ -208,6 +208,9 @@ function AreasList({
   const serverOrder = areas.map((a) => a.id);
   const [order, setOrder] = useState<string[]>(serverOrder);
   const latest = useRef(order);
+  // The props stay old until the list is re-read, so what was saved is tracked here (BUG-017).
+  const sent = useRef(serverOrder);
+  const saved = useRef(serverOrder);
   const [saving, startSaving] = useTransition();
   const [announcement, setAnnouncement] = useState("");
   const [dialog, setDialog] = useState<Busy>(null);
@@ -218,23 +221,35 @@ function AreasList({
     setOrder(next);
   }
 
-  /** The whole order in one call. A refusal puts the list back as the server has it. */
+  /** After a failed save: back to what was last saved, unless a newer move will decide. */
+  function putBack(failed: string[]) {
+    if (sent.current !== failed) return;
+    sent.current = saved.current;
+    change(saved.current);
+  }
+
+  /**
+   * The whole order in one call. Next runs Server Actions one at a time, so the last move wins.
+   * A refusal puts the list back as the server has it.
+   */
   function save(next: string[]) {
-    if (sameOrder(next, serverOrder)) return;
+    if (sameOrder(next, sent.current)) return;
+    sent.current = next;
     startSaving(async () => {
       try {
         const result = await reorderAreas({ ...ids, areaIds: next });
         if (result.ok) {
+          saved.current = next;
           router.refresh();
           return;
         }
         toast.show({ tone: "error", title: t(errorMessageKey(result.error)) });
-        change(serverOrder);
+        putBack(next);
         // The list changed under us: show what is true now.
         router.refresh();
       } catch {
         toast.show({ tone: "error", title: t("error.unavailable") });
-        change(serverOrder);
+        putBack(next);
       }
     });
   }

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { listAreas } from "@/lib/actions/venue/actions";
@@ -15,6 +16,8 @@ type Props = {
 /** Areas of one location: the one in the URL (the shell's switcher sets it), else the first. */
 async function Venue({ params, searchParams }: Props) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const query = await searchParams;
   const result = await getOrgContext({ slug });
   // The layout already refused every other answer. A member without the permission sees a notice
