@@ -35,7 +35,11 @@
     "lint": {},
     "typecheck": { "dependsOn": ["^build"] },
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/contracts/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/contracts/**",
+        "$TURBO_ROOT$/supabase/templates/**"
+      ]
     }
   }
 }
