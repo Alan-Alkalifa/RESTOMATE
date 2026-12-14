@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLocale } from "@/components/i18n/server";
 import { NoAccess } from "@/components/shell/notices";
@@ -17,6 +18,8 @@ type Props = {
 /** The floor plan of one location: its areas and tables, placed on a grid. */
 async function Floor({ params, searchParams }: Props) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const query = await searchParams;
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
