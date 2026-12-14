@@ -42,10 +42,14 @@ const custom: RoleView = {
   memberCount: 2,
 };
 
-const show = (canCustomize: boolean, held = ["menu.manage", "staff.manage", "pos.use"]) =>
+const show = (
+  canCustomize: boolean,
+  held = ["menu.manage", "staff.manage", "pos.use"],
+  locale: "en" | "id" = "en",
+) =>
   render(
     <MotionProvider>
-      <I18nProvider locale="en" messages={messages.en}>
+      <I18nProvider locale={locale} messages={messages[locale]}>
         <RolesScreen
           orgId="o1"
           slug="demo"
@@ -125,4 +129,43 @@ describe("roles screen", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Create role" }).at(-1)!);
     expect(await screen.findByText(messages.en["roles.name.taken"])).toBeTruthy();
   });
+
+  const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  it.each(["en", "id"] as const)(
+    "keeps the dialog and its input when a save never reaches the server (%s)",
+    async (locale) => {
+      const m = messages[locale];
+      actions.createRole.mockImplementation(offline);
+      actions.updateRole.mockImplementation(offline);
+      actions.deleteRole.mockImplementation(offline);
+      show(true, undefined, locale);
+      const name = () => screen.getByLabelText(new RegExp(m["roles.screen.name"], "i"));
+      const row = () => screen.getByText("Supervisor").closest("tr")!;
+
+      await userEvent.click(screen.getByRole("button", { name: m["roles.screen.create"] }));
+      await userEvent.type(name(), "Floor lead");
+      await userEvent.click(
+        screen.getAllByRole("button", { name: m["roles.screen.create.submit"] }).at(-1)!,
+      );
+      expect((await screen.findByRole("alert")).textContent).toBe(m["error.unavailable"]);
+      expect((name() as HTMLInputElement).value).toBe("Floor lead");
+      await userEvent.click(screen.getByRole("button", { name: m["common.cancel"] }));
+
+      await userEvent.click(within(row()).getByRole("button", { name: m["staff.screen.edit"] }));
+      await userEvent.type(name(), " 2");
+      await userEvent.click(screen.getByRole("button", { name: m["common.save"] }));
+      expect((await screen.findByRole("alert")).textContent).toBe(m["error.unavailable"]);
+      expect((name() as HTMLInputElement).value).toBe("Supervisor 2");
+      await userEvent.click(screen.getByRole("button", { name: m["common.cancel"] }));
+
+      await userEvent.click(within(row()).getByRole("button", { name: m["roles.screen.delete"] }));
+      const dialog = screen.getByRole("dialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: m["roles.screen.delete"] }));
+      // Inside the dialog: anything outside a modal is hidden behind it.
+      expect((await within(dialog).findByRole("alert")).textContent).toBe(m["error.unavailable"]);
+      expect(dialog.hasAttribute("open")).toBe(true);
+      expect(nav.refresh).not.toHaveBeenCalled();
+    },
+  );
 });
