@@ -64,8 +64,18 @@ export function DialogShell({
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
 
-  // The exit has finished: now the native dialog may close, scroll unlocks and focus goes back.
+  // The latest `open`, for an exit that reports back after the dialog was opened again (B1-T21).
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
+
+  // The exit has finished: now the native dialog may close, scroll unlocks and focus goes back. An exit
+  // that finishes while `open` is true is a stale one (the closed dialog runs an "out" animation at
+  // mount, and a click can open it before that reports back): closing now would leave the parent's
+  // `open` true over a closed dialog that no click can reopen.
   const finishClose = useCallback(() => {
+    if (openNow.current) return;
     const dialog = ref.current;
     if (!dialog?.open) return;
     dialog.close();
