@@ -214,6 +214,7 @@
   "staff.screen.invite_status.accepted": "Accepted",
   "staff.screen.invite_status.revoked": "Revoked",
   "staff.screen.locations.all": "All locations",
+  "staff.screen.locations.all_option": "All locations, including new ones",
   "staff.screen.locations.none": "No locations",
   "staff.screen.locations.empty": "This restaurant has no locations yet.",
   "staff.screen.edit": "Edit",

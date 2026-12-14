@@ -45,6 +45,7 @@ holds a staff slot of the package while it is open. There is at most one open in
 
 **Output:** `ok({ invitationId: string, emailSent: boolean })`
 
+- `allLocations: true` gives the new member every active location of the org, **including ones created after they accept**. Only an Owner, a Manager or a member who already has it may send it (else `locationIds: ["staff.locations.invalid"]`). Change it later with `setMemberLocations`.
 - `emailSent: false` means the invitation **exists** but the email failed to go out. Say so and offer
   **Resend**; do not invite again (that would be a second open invitation: `conflict`).
 - The email goes to one address, with the accept link (below). The raw token is only in that email.
@@ -181,17 +182,22 @@ Takes a staff slot again. Not on your own row.
 **Output:** `ok()`. **Errors:** as `changeMemberRole`; `conflict`
 `form: ["staff.member.already_active"]`; `feature_unavailable` `form: ["staff.plan_limit.staff"]`.
 
-### `setMemberLocations({ orgId, memberId, locationIds })`
+### `setMemberLocations({ orgId, memberId, allLocations?, locationIds? })`
 
-Replaces the member's locations. The Owner and Manager reach every location regardless.
+Replaces the member's locations with a list, **or** gives them **all locations** (current and future). One schema, the same rule as `inviteStaff`: send `allLocations: true` **or** a list, never both (`locationIds: ["staff.locations.invalid"]`). The Owner and Manager reach every location regardless.
 
-| Field         | Rules                                                                       |
-| ------------- | --------------------------------------------------------------------------- |
-| `locationIds` | uuid[] (may be empty, at most 200). `staff.locations.invalid` for a bad ID. |
+| Field          | Rules                                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `allLocations` | boolean (checkbox `"on"` or boolean), default false. True gives every active location of the org, including ones created later.         |
+| `locationIds`  | uuid[] (may be empty, at most 200). `staff.locations.invalid` for a bad ID. A list **replaces** the flag: the member stops being "all". |
+
+- **Back to a list:** send `locationIds` (with `allLocations` false or absent): the flag is cleared and the member reaches only those locations. An empty list leaves them at none.
+- Who may give or take "all locations": only an Owner, a Manager or a member who already has it, because it covers locations that don't exist yet. Anyone else gets `forbidden`. You can't change your own, or a role you couldn't assign.
+- An inactive (deactivated) location is never reached through the flag.
 
 **Output:** `ok()`. **Errors:** `validation` (`locationIds: ["staff.locations.invalid"]` also when a
-location is outside the org or out of the caller's reach), `forbidden` (no `staff.manage`, a member
-that isn't this org's, or a member you can't act on: always the plain `forbidden`, without a key),
+location is outside the org or out of the caller's reach, or both a flag and a list are sent), `forbidden` (no `staff.manage`, a member
+that isn't this org's, a member you can't act on, or you don't reach all locations yourself: always the plain `forbidden`, without a key),
 plus the access errors.
 
 ## Rate limits and caches
@@ -200,7 +206,7 @@ plus the access errors.
   and bot rules, and every one needs a signed-in member holding `staff.manage`.
 - Cache tags refreshed (IDs only): for `acceptInvitation`, `user:<userId>:memberships` and
   `org:<orgId>:member:<userId>` of the caller; for `changeMemberRole`, `deactivateMember`,
-  `reactivateMember` and `setMemberLocations`, the same two for the **member acted on**.
+  `reactivateMember` and `setMemberLocations` (a list or all locations), the same two for the **member acted on**.
 - **Reading the lists:** use `listMembers` for members and `listInvitations` for invitations (both below).
   Don't read those tables from the browser. The signed-in role has no read access to
   `staff_invitations`.
@@ -229,7 +235,8 @@ type MemberRow = {
   roleKey: string | null; // null for a custom role
   status: "active" | "deactivated";
   deactivatedAt: string | null; // ISO 8601
-  locationIds: string[]; // the locations the member works at (Owner and Manager reach all)
+  allLocations: boolean; // reaches every location, including ones created later. Owners: always true
+  locationIds: string[]; // the locations the member works at; empty when allLocations is true (Managers reach all by role, with allLocations false)
 };
 ```
 

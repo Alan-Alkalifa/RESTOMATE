@@ -214,6 +214,7 @@
   "staff.screen.invite_status.accepted": "Diterima",
   "staff.screen.invite_status.revoked": "Dicabut",
   "staff.screen.locations.all": "Semua lokasi",
+  "staff.screen.locations.all_option": "Semua lokasi, termasuk yang baru",
   "staff.screen.locations.none": "Tanpa lokasi",
   "staff.screen.locations.empty": "Restoran ini belum punya lokasi.",
   "staff.screen.edit": "Ubah",

@@ -397,7 +397,7 @@ function AreaRow({
           <Icon name="grip" />
         </span>
       )}
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-40 flex-1 items-center gap-3">
         <span className="truncate font-medium text-text">{area.name}</span>
         <Badge tone={area.isActive ? "success" : "neutral-muted"}>
           {t(area.isActive ? "venue.areas.status.active" : "venue.areas.status.inactive")}
