@@ -32,3 +32,4 @@ Settings by back then forward: form shows OLD, stored NEWER  -> after Save, stor
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | `ce441fad` (#203; head `ad36a718` changes only the e2e spec) | PASS, production build, desktop and emulated tablet: each setting (signup, banner, currencies, tax presets) and a plan's price changed in a second session, then back by BACK, FORWARD and a link: the new value shows and Save unchanged keeps it. While the re-read is held or offline, no old form is on screen | normal edits save; typed, unsaved text stays within one visit while other cards are saved |
