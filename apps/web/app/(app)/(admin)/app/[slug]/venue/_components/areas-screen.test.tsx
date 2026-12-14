@@ -40,22 +40,22 @@ const A = area(1, "Indoor");
 const B = area(2, "Terrace");
 const C = area(3, "Garden", false);
 
-const show = (areas: Area[], canManage = true) =>
-  render(
-    <MotionProvider>
-      <I18nProvider locale="en" messages={messages.en}>
-        <AreasScreen
-          slug="demo"
-          orgId={ORG}
-          locationId={LOC}
-          locationName="Pusat"
-          locations={[{ id: LOC, name: "Pusat" }]}
-          areas={areas}
-          canManage={canManage}
-        />
-      </I18nProvider>
-    </MotionProvider>,
-  );
+const tree = (areas: Area[], canManage = true) => (
+  <MotionProvider>
+    <I18nProvider locale="en" messages={messages.en}>
+      <AreasScreen
+        slug="demo"
+        orgId={ORG}
+        locationId={LOC}
+        locationName="Pusat"
+        locations={[{ id: LOC, name: "Pusat" }]}
+        areas={areas}
+        canManage={canManage}
+      />
+    </I18nProvider>
+  </MotionProvider>
+);
+const show = (areas: Area[], canManage = true) => render(tree(areas, canManage));
 
 const names = () =>
   screen.getAllByRole("listitem").map((li) => li.querySelector("span.truncate")?.textContent);
@@ -82,6 +82,18 @@ describe("areas screen", () => {
     show([]);
     expect(screen.getByText(messages.en["venue.areas.empty.title"])).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add area" })).toBeTruthy();
+  });
+
+  it("keeps one add form however often the list is re-read (BUG-025)", () => {
+    const error = vi.spyOn(console, "error");
+    const view = show([A, B]);
+    view.rerender(tree([A, B, C])); // added
+    view.rerender(tree([A, { ...B, name: "Patio" }, C])); // renamed
+    view.rerender(tree([{ ...B, name: "Patio" }, A, C])); // moved
+    expect(screen.getAllByRole("button", { name: "Add area" })).toHaveLength(1);
+    expect(names()).toEqual(["Patio", "Indoor", "Garden"]);
+    expect(error.mock.calls.flat().join(" ")).not.toContain("same key");
+    error.mockRestore();
   });
 
   it("is read-only without tables.manage", () => {
