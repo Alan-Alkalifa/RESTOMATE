@@ -411,6 +411,7 @@ describe("completeOnboarding", () => {
     [dbError("SUBSCRIPTION_NOT_TRIAL"), "conflict", "onboarding.plan.not_trial"],
     [dbError("PLAN_LIMIT:staff"), "feature_unavailable", "org.plan_limit.staff"],
     [dbError("PLAN_LIMIT:locations"), "feature_unavailable", "org.plan_limit.locations"],
+    [dbError("PLAN_LIMIT:tables"), "feature_unavailable", "org.plan_limit.tables"],
     [dbError("secret text", "XX000"), "unknown", undefined],
     [lost, "unavailable", undefined],
   ])("injected failure %j: %s, and no cache refresh", async (answer, code, key) => {
