@@ -33,3 +33,4 @@ pressed Log in without typing: now on /app
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | `00d7b475` (#201) | PASS, production build, desktop and emulated tablet: sign-out from restaurant admin, platform console and invite page; then login by link, BACK and FORWARD: fields empty, "Log in" with nothing typed signs nobody in, `/app` asks to log in. No password left in any input or the DOM after sign-out, login, reset or leaving. Typed-but-unsent signup, forgot and login details gone. Also with the browser's back/forward cache on. Control on `main` `69e85d3`: passwords stay in hidden inputs | normal signup, confirm, login, reset; typed before hydration, after a language switch and after a refused login is kept; offline sign-out stays signed in on the offline banner |

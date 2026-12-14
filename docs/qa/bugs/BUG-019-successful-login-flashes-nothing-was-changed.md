@@ -31,3 +31,4 @@ reset ok -> /create-restaurant error flashed: {"at":2028,"path":"/reset-password
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | `00d7b475` (#201) | PASS: no flash in 3 logins and 3 resets, desktop and tablet (production build, English); 3 and 3 under `next dev`. Control with the same detector on `main` `69e85d3`: flashed 6 of 6 | signup, confirm link, login, reset; typed text kept within one visit |
