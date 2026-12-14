@@ -859,6 +859,66 @@ test("plan editor: limits, features and currency changes show in the tenant deta
   }
 });
 
+test("a long plan name wraps on /pricing and /id/pricing at 320 px (B1-T27)", async ({
+  browser,
+}) => {
+  test.setTimeout(420_000);
+  // The longest a name may be (80), as one unbreakable word: the worst case for the cards and the table.
+  const key = unique("qa_edit_long").replace(/-/g, "_");
+  const name = `QA${key.slice(-6)}${"W".repeat(72)}`;
+  const { ctx, page: admin } = await adminPage(browser, "platform admin sign in");
+  const phone = await browser.newContext({ viewport: { width: 320, height: 700 } });
+  const visitor = await phone.newPage();
+  try {
+    // Through the screen, so the cached public plan list is refreshed.
+    await admin.goto("/admin/packages/new", { timeout: 120_000 });
+    await waitForHydratedForm(admin, "new plan form");
+    await admin.locator('input[name="key"]').fill(key);
+    await admin.locator('input[name="name"]').fill(name);
+    await admin.getByRole("switch", { name: "Show on the pricing page" }).check();
+    await admin.locator('input[name="sortOrder"]').fill("99");
+    await admin.locator('input[name="priceMonthly"]').fill("25000");
+    await admin.locator('input[name="priceYearly"]').fill("250000");
+    await admin.getByRole("button", { name: "Create plan" }).click();
+    await expect
+      .poll(() => sql(`select count(*) from public.packages where key = '${key}'`), {
+        timeout: 60_000,
+      })
+      .toBe("1");
+
+    for (const path of ["/pricing", "/id/pricing"]) {
+      await visitor.goto(path, { timeout: 120_000 });
+      await expect(visitor.getByRole("heading", { level: 2, name })).toBeVisible({
+        timeout: 60_000,
+      });
+      await expect(visitor.getByRole("columnheader", { name })).toBeAttached();
+      const width = await visitor.evaluate(() => document.documentElement.scrollWidth);
+      expect(width, `${path} is as wide as the window`).toBeLessThanOrEqual(321);
+      const button = visitor.getByRole("link", { name: new RegExp(name) });
+      expect(
+        await button.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        `${path}: the plan's button shows its whole text`,
+      ).toBe(true);
+    }
+  } finally {
+    // The plan must not stay public for later tests. Hidden through the screen first, because only
+    // that refreshes the cached public plan list; then the row is removed.
+    const id = sql(`select id from public.packages where key = '${key}'`);
+    if (id) {
+      await admin.goto(`/admin/packages/${id}`, { timeout: 120_000 });
+      await waitForHydratedForm(admin, "plan editor");
+      await admin.getByRole("switch", { name: "Show on the pricing page" }).uncheck();
+      await admin.getByRole("button", { name: "Save changes" }).click();
+      await expect(admin.getByText("Plan saved.")).toBeVisible({ timeout: 60_000 });
+      sql(`delete from public.packages where key = '${key}'`);
+      await visitor.goto("/pricing", { timeout: 120_000 });
+      await expect(visitor.getByRole("heading", { level: 2, name })).toHaveCount(0);
+    }
+    await phone.close();
+    await ctx.close();
+  }
+});
+
 test("signup switch: closed in the app and directly at Auth, invited staff still sign up, the enumeration limit is as documented", async ({
   browser,
 }) => {
