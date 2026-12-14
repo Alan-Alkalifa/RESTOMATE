@@ -16,7 +16,7 @@ Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
 | M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
-| M2 Venue and menu | Active | 3. Frontend (REYKI); backend handed off 2026-12-13 | — | — |
+| M2 Venue and menu | Active | 4. QA (DAVIN); frontend handed off 2026-12-14 | — | — |
 | M3 Service core (MVP) | Not started | — | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
@@ -855,6 +855,7 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-13 | Contract message keys: the i18n test checks only `auth.`, `org.`, `staff.` and `roles.` keys, so #153 (`org.plan_limit.tables`) is red until REYKI adds the key, and the new `menu.`, `venue.`, `location.` and `onboarding.` keys are not checked. M2-FE-00 adds all M2 keys (en and id) and widens the test to those prefixes, in a PR from `main` that merges before #153 at Close | ALAN |
 | 2026-12-14 | HQ restart; only ALAN and ADIT run while the machine is short on memory (DAVIN, REYKI, CARLO stopped by the user). M2-BE-19 (MVA-T34, `isHidden` on the location menu) and M2-BE-20 (MVA-T35, setup checklist reads menu, tables and QR codes) are not started and move from CARLO to ADIT, whole tasks with their files, so each still has one owner; T34 branches `mva-t34-location-hidden` from `mva-t13-contracts-menu`, T35 `mva-t35-setup-progress` from T34. CARLO keeps B1-T22 (in progress). The Frontend step stays active: REYKI merges both branches into #176 and #178 when restarted, then hands off to DAVIN | ALAN |
 | 2026-12-14 | M2-BE-20 setup checklist: `qr_codes` is done when `tables` is done, because each active table gets its token automatically and printing happens in the browser, where it can't be detected. `complete` counts only available items, so the dashboard checklist hides once menu, tables, QR codes and the staff invitation are done, and can come back in M3 when `test_order` becomes available (unless it is done by then). ADIT edits the `getSetupProgress` section of `docs/contracts/onboarding.md` in the T35 PR; the rest of that contract stays CARLO's. B1-T01 and B1-T02 were marked done by mistake: their fixes are only in #96, which REYKI rebases and retests in M2-FE-00 | ALAN, from ADIT and REYKI |
+| 2026-12-14 | M2 Frontend step handed off (REYKI): screens #164, #168–#171, #174–#179; #176 and #178 contain M2-BE-19 and M2-BE-20 (#182, #187), both QA PASS. M2-FE-00 leftovers merged after QA: #96 (BUG-004, BUG-005), #160, #161, #162, #165, #166, and B1-T21 (#167), B1-T23 (#181, planned for M3, done early); also #163, #172, #173, #184. Not checked by REYKI, moved to M2 QA: tablet sizes (emulation; a real device is for the owner), the #171 QR scan with a phone, a real image upload, invite acceptance by email, the #167 production build, the Date.now warning on the new M2 pages. BUG-014 (S3, slow Auth change says nothing changed) fixed in B1-T24 (#188, CARLO), in QA | ALAN |
 
 ### Open
 
