@@ -688,6 +688,42 @@ test("tenant list: locations count and last activity, with no activity said in w
   }
 });
 
+// The plans these tests make are public while they run. One left on /pricing widens the page for public-qa's
+// reflow checks (B1-T26), so whatever is still public is archived through the screen after every test, also
+// after a failed or timed-out one. Deleting by SQL alone would leave the cached public plan list stale.
+test.afterEach(async ({ browser }) => {
+  const leftovers = sql(
+    `select name from public.packages where key like 'qa\\_%' and is_active and is_public`,
+  )
+    .split("\n")
+    .filter(Boolean);
+  if (leftovers.length > 0) {
+    const { ctx, page: admin } = await adminPage(browser, "platform admin sign in, clean-up");
+    for (const name of leftovers) {
+      await admin.goto("/admin/packages", { timeout: 120_000 });
+      const row = admin.getByRole("row", { name: new RegExp(name) });
+      await expect(row, `clean-up: ${name} must be listed to be archived`).toBeVisible({
+        timeout: 60_000,
+      });
+      await openDialog(admin, row.getByRole("button", { name: "Archive" }));
+      await admin.getByRole("dialog").getByRole("button", { name: "Archive plan" }).click();
+      await expect(row, `clean-up: ${name} is archived`).toContainText("Archived", {
+        timeout: 60_000,
+      });
+    }
+    await admin.goto("/pricing", { timeout: 120_000 });
+    await expect(admin.getByRole("heading", { level: 2 }).first()).toBeVisible({ timeout: 60_000 });
+    for (const name of leftovers) {
+      await expect(admin.getByRole("heading", { name }), `${name} left /pricing`).toHaveCount(0);
+    }
+    await ctx.close();
+  }
+  // The plan editor test's plan has no restaurant on it once the test has put its own back.
+  sql(
+    `delete from public.packages p where p.key like 'qa\\_edit\\_%' and not exists (select 1 from public.subscriptions s where s.package_id = p.id)`,
+  );
+});
+
 test("plan editor: limits, features and currency changes show in the tenant detail and on /pricing (5.1.4)", async ({
   browser,
 }) => {
@@ -818,19 +854,6 @@ test("plan editor: limits, features and currency changes show in the tenant deta
     sql(
       `update public.subscriptions set package_id = '${originalPackage}' where org_id = '${org}'`,
     );
-    // Archive through the screen: that also refreshes the cached public plan list, which SQL would not.
-    await admin.goto("/admin/packages", { timeout: 120_000 });
-    const archive = admin
-      .getByRole("row", { name: new RegExp(name) })
-      .getByRole("button", { name: "Archive" });
-    if (await archive.isVisible()) {
-      await openDialog(admin, archive);
-      await admin.getByRole("dialog").getByRole("button", { name: "Archive plan" }).click();
-      await expect(admin.getByRole("row", { name: new RegExp(name) })).toContainText("Archived", {
-        timeout: 60_000,
-      });
-    }
-    sql(`delete from public.packages where key = '${key}'`);
     await pricing.close();
     await ctx.close();
   }
