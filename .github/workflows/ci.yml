@@ -151,12 +151,19 @@ jobs:
         if: needs.check.outputs.pgtap == 'true'
         run: pnpm run db:test
 
-  e2e:
-    name: E2E
+  # The suite no longer fits in one job's time limit, so it runs in shards, each with its own
+  # Supabase stack and Mailpit inbox. Playwright splits by spec file (fullyParallel is off) and a
+  # shard still has one worker. To change the number of shards, change the matrix only.
+  e2e-shards:
+    name: E2E shard ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: check
     if: needs.check.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # one failing shard must not hide the results of the others
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - *checkout
       - *pnpm
@@ -209,14 +216,31 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           NEXT_PUBLIC_ROOT_DOMAIN: localhost
           EMAIL_DELIVERY: log
-        run: pnpm run test:e2e
+        # No `--` before the flag: pnpm would pass it on to Playwright.
+        run: pnpm run test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/web/playwright-report/
             apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # One check named "E2E" for all the shards. It is skipped when they are (nothing to test, or
+  # Check failed) and fails if any shard failed, was cancelled or ran out of time.
+  e2e:
+    name: E2E
+    needs: e2e-shards
+    if: ${{ !cancelled() && needs.e2e-shards.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.e2e-shards.result }}
+        run: |
+          echo "shards: $RESULT"
+          [ "$RESULT" = success ]
