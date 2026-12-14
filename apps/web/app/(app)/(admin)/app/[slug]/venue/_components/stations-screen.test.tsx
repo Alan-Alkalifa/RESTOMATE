@@ -53,8 +53,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function show({ list = stations, canManage = true } = {}) {
-  render(
+function tree(list: Station[], canManage = true) {
+  return (
     <MotionProvider>
       <I18nProvider locale="en" messages={messages.en}>
         <StationsScreen
@@ -75,8 +75,12 @@ function show({ list = stations, canManage = true } = {}) {
           canManage={canManage}
         />
       </I18nProvider>
-    </MotionProvider>,
+    </MotionProvider>
   );
+}
+
+function show({ list = stations, canManage = true } = {}) {
+  render(tree(list, canManage));
   return userEvent.setup();
 }
 
@@ -85,6 +89,19 @@ const select = (name: string) =>
   screen.getByRole("combobox", { name: `Station for ${name}` }) as HTMLSelectElement;
 
 describe("StationsScreen", () => {
+  it("keeps one add form however often the list is re-read (BUG-025)", () => {
+    const error = vi.spyOn(console, "error");
+    const view = render(tree(stations));
+    const [kitchen, bar] = stations as [Station, Station];
+    const grill = { ...bar, id: FOOD, name: "Grill", sortOrder: 2 };
+    view.rerender(tree([kitchen, bar, grill])); // added
+    view.rerender(tree([kitchen, { ...bar, name: "Drinks bar" }, grill])); // renamed
+    view.rerender(tree([kitchen, grill, { ...bar, name: "Drinks bar" }])); // moved
+    expect(screen.getAllByRole("button", { name: "Add station" })).toHaveLength(1);
+    expect(error.mock.calls.flat().join(" ")).not.toContain("same key");
+    error.mockRestore();
+  });
+
   it("flags the categories that use the default, and counts them", () => {
     show();
     expect(screen.getByText("Unassigned: goes to Kitchen")).toBeTruthy();
