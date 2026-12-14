@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { listAreas, listTableQrCodes } from "@/lib/actions/venue/actions";
@@ -15,6 +16,8 @@ type Props = {
 /** The QR codes of one location's tables, to download and print. */
 async function Qr({ params, searchParams }: Props) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const query = await searchParams;
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
