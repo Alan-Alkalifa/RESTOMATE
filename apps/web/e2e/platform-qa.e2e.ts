@@ -618,6 +618,224 @@ test("packages: an edit shows on /pricing and on the plan screen at once, an arc
   }
 });
 
+test("tenant list: locations count and last activity, with no activity said in words (5.1.1)", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  // Its own restaurants, so no other test signs these owners in and moves the time.
+  const tag = unique("qa-act");
+  const busySlug = `${tag}-busy`;
+  const idleSlug = `${tag}-idle`;
+  const owner = `${unique("plat-act")}@example.test`;
+  await createUser(owner);
+  await createOrganizationAs(owner, "QA Activity Busy", busySlug);
+  const busy = orgId(busySlug);
+  const originalPackage = sql(
+    `select package_id from public.subscriptions where org_id = '${busy}' and status in ('trialing','active','past_due')`,
+  );
+  // The trial plan allows one location, so the restaurant goes on a plan that allows a second one.
+  sql(
+    `update public.subscriptions set package_id = (select id from public.packages where key = 'pro') where org_id = '${busy}'`,
+  );
+  sql(`insert into public.locations (org_id, name) values ('${busy}', 'Second')`);
+  // No member and no audit entry: nothing has happened here.
+  sql(`insert into public.organizations (name, slug) values ('QA Activity Idle', '${idleSlug}')`);
+
+  const { ctx, page } = await adminPage(browser, "platform admin sign in");
+  const cells = async (slug: string) => {
+    await page.goto(`/admin/tenants?q=${slug}`, { timeout: 120_000 });
+    await page.getByRole("searchbox").fill(slug);
+    await page.getByRole("button", { name: "Apply filters" }).click();
+    const row = page.getByRole("row", { name: new RegExp(slug) });
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    const headers = await page.getByRole("columnheader").allTextContents();
+    const cell = (name: string) => {
+      const index = headers.indexOf(name);
+      expect(index, `column ${name} in ${headers.join(", ")}`).toBeGreaterThanOrEqual(0);
+      return row.getByRole("cell").nth(index);
+    };
+    return { locations: cell("Locations"), activity: cell("Last activity") };
+  };
+
+  try {
+    // A fixed time later than anything the setup wrote, so the latest entry is known exactly.
+    sql(
+      `update auth.users set last_sign_in_at = '2031-02-03 04:05:00+07' where email = '${owner}'`,
+    );
+    let row = await cells(busySlug);
+    await expect(row.locations).toHaveText(/^2$/, { useInnerText: true });
+    await expect(row.activity, "a member's sign-in counts").toHaveText(/^3 Feb 2031.+04:05$/, {
+      useInnerText: true,
+    });
+
+    // A later entry by the restaurant wins; a later one by the platform is not the tenant's activity.
+    sql(
+      `insert into public.audit_logs (org_id, action, created_at) values ('${busy}', 'qa.tenant_action', '2031-03-04 05:06:00+07'), ('${busy}', 'platform.qa_action', '2031-04-05 06:07:00+07')`,
+    );
+    row = await cells(busySlug);
+    await expect(row.activity).toHaveText(/^4 Mar 2031.+05:06$/, { useInnerText: true });
+
+    const idle = await cells(idleSlug);
+    await expect(idle.locations).toHaveText(/^0$/, { useInnerText: true });
+    await expect(idle.activity).toHaveText("No activity", { useInnerText: true });
+  } finally {
+    sql(`delete from public.organizations where slug = '${idleSlug}'`);
+    // Back off the Pro plan: the package test expects nobody on it, also on its second (tablet) run.
+    sql(
+      `update public.subscriptions set package_id = '${originalPackage}' where org_id = '${busy}'`,
+    );
+    await ctx.close();
+  }
+});
+
+test("plan editor: limits, features and currency changes show in the tenant detail and on /pricing (5.1.4)", async ({
+  browser,
+}) => {
+  test.setTimeout(600_000);
+  const slug = unique("qa-edit");
+  const owner = `${unique("plat-edit")}@example.test`;
+  await createUser(owner);
+  await createOrganizationAs(owner, "QA Plan Edit", slug);
+  const org = orgId(slug);
+  const current = `from public.subscriptions where org_id = '${org}' and status in ('trialing','active','past_due')`;
+  const originalPackage = sql(`select package_id ${current}`);
+  const key = unique("qa_edit").replace(/-/g, "_");
+  const name = `QA Limits ${key.slice(-6)}`; // not "Edit": the row's link is found by that word
+
+  const { ctx, page: admin } = await adminPage(browser, "platform admin sign in");
+  const pricing = await browser.newContext(test.info().project.use);
+  const visitor = await pricing.newPage();
+  const field = (n: string) => admin.locator(`input[name="${n}"]`);
+  // The three "No limit" boxes follow the order of the fields: locations, staff, tables.
+  const noLimit = (n: number) => admin.getByRole("checkbox", { name: "No limit" }).nth(n);
+  const feature = (label: string) => admin.getByRole("checkbox", { name: label, exact: true });
+
+  /** What /pricing says about this plan: its card, and its column of the comparison table. */
+  const onPricing = async () => {
+    await visitor.goto("/pricing", { timeout: 120_000 });
+    const card = visitor
+      .getByRole("listitem")
+      .filter({ has: visitor.getByRole("heading", { level: 2, name }) });
+    // The cards stream in after the heading; after an edit the cached copy is read again.
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    const headers = await visitor.getByRole("columnheader").allTextContents();
+    const column = headers.indexOf(name) - 1; // the first column holds the row headers
+    const compare = (row: string) =>
+      visitor
+        .getByRole("row")
+        .filter({ has: visitor.getByRole("rowheader", { name: row, exact: true }) })
+        .getByRole("cell")
+        .nth(column);
+    return { card, compare };
+  };
+
+  try {
+    // Create: limits of 2, unlimited and 10, one feature, in rupiah.
+    await admin.goto("/admin/packages/new", { timeout: 120_000 });
+    await waitForHydratedForm(admin, "new plan form");
+    await field("key").fill(key);
+    await field("name").fill(name);
+    await admin.getByRole("switch", { name: "Show on the pricing page" }).check();
+    await field("sortOrder").fill("95");
+    await field("priceMonthly").fill("25000");
+    await field("priceYearly").fill("250000");
+    await field("maxLocations").fill("2");
+    await noLimit(1).check();
+    await field("maxTables").fill("10");
+    await feature("Reservations").check();
+    await admin.getByRole("button", { name: "Create plan" }).click();
+    await expect
+      .poll(() => sql(`select count(*) from public.packages where key = '${key}'`), {
+        timeout: 60_000,
+      })
+      .toBe("1");
+
+    // Put the restaurant on it, as test data: no screen moves a restaurant to another plan yet.
+    sql(
+      `update public.subscriptions set package_id = (select id from public.packages where key = '${key}') where org_id = '${org}' and status in ('trialing','active','past_due')`,
+    );
+
+    // Warm the public page with the old values, so a stale cache would show.
+    let plan = await onPricing();
+    await expect(plan.card).toContainText("Rp 25.000 per month");
+    await expect(plan.card).toContainText("Locations: 2");
+    await expect(plan.card).toContainText("Staff members: Unlimited");
+
+    // Edit: every limit, two features (one on, one off) and the currency.
+    await editPackage(
+      admin,
+      name,
+      async (p) => {
+        await waitForHydratedForm(p, "edit plan form");
+        await field("currency").fill("USD");
+        await field("priceMonthly").fill("12");
+        await field("priceYearly").fill("120");
+        await field("maxLocations").fill("7");
+        await noLimit(1).uncheck();
+        await field("maxStaff").fill("9");
+        await noLimit(2).check();
+        await feature("Reservations").uncheck();
+        await feature("Loyalty").check();
+      },
+      /1 restaurant/,
+    );
+    await expect
+      .poll(
+        () =>
+          sql(
+            `select concat_ws('|', currency, price_monthly, price_yearly, max_locations, max_staff, coalesce(max_tables::text, 'none'), feature_reservations::text, feature_loyalty::text) from public.packages where key = '${key}'`,
+          ),
+        { timeout: 60_000 },
+      )
+      .toBe("USD|12|120|7|9|none|false|true");
+
+    // The editor shows the saved values again after a reload.
+    await admin.reload();
+    await expect(field("currency")).toHaveValue("USD", { timeout: 60_000 });
+    await expect(field("maxStaff")).toHaveValue("9");
+    await expect(noLimit(2)).toBeChecked();
+    await expect(feature("Loyalty")).toBeChecked();
+    await expect(feature("Reservations")).not.toBeChecked();
+
+    // Tenant detail: usage is shown against the new limits.
+    await admin.goto(`/admin/tenants/${org}`, { timeout: 120_000 });
+    const usage = admin.getByRole("region", { name: "Usage and limits" });
+    await expect(usage).toContainText("1 of 7", { timeout: 60_000 });
+    await expect(usage).toContainText("1 of 9");
+    await expect(usage).toContainText("0 (no limit)");
+    await expect(admin.getByRole("row", { name: new RegExp(name) })).toBeVisible();
+
+    // The public page follows at once.
+    plan = await onPricing();
+    await expect(plan.card).toContainText("USD 12 per month", { timeout: 20_000 });
+    await expect(plan.card).toContainText("USD 120 per year");
+    await expect(plan.card).toContainText("Locations: 7");
+    await expect(plan.card).toContainText("Staff members: 9");
+    await expect(plan.card).toContainText("Tables: Unlimited");
+    await expect(plan.compare("Reservations")).toContainText("Not included");
+    await expect(plan.compare("Loyalty")).toHaveText(/^✓Included$/);
+  } finally {
+    sql(
+      `update public.subscriptions set package_id = '${originalPackage}' where org_id = '${org}'`,
+    );
+    // Archive through the screen: that also refreshes the cached public plan list, which SQL would not.
+    await admin.goto("/admin/packages", { timeout: 120_000 });
+    const archive = admin
+      .getByRole("row", { name: new RegExp(name) })
+      .getByRole("button", { name: "Archive" });
+    if (await archive.isVisible()) {
+      await openDialog(admin, archive);
+      await admin.getByRole("dialog").getByRole("button", { name: "Archive plan" }).click();
+      await expect(admin.getByRole("row", { name: new RegExp(name) })).toContainText("Archived", {
+        timeout: 60_000,
+      });
+    }
+    sql(`delete from public.packages where key = '${key}'`);
+    await pricing.close();
+    await ctx.close();
+  }
+});
+
 test("signup switch: closed in the app and directly at Auth, invited staff still sign up, the enumeration limit is as documented", async ({
   browser,
 }) => {
