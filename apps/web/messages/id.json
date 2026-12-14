@@ -71,6 +71,7 @@
   "error.rate_limited": "Terlalu banyak percobaan. Coba lagi dalam beberapa menit.",
   "error.not_found": "Data ini tidak ditemukan.",
   "error.unavailable": "Layanan tidak dapat dijangkau. Tidak ada yang berubah. Coba lagi.",
+  "error.outcome_unknown": "Kami tidak bisa memastikan ini berhasil. Permintaan Anda mungkin sudah diproses, jadi periksa email Anda sebelum mencoba lagi.",
   "error.unknown": "Terjadi kesalahan. Coba lagi.",
   "common.close": "Tutup",
   "common.dismiss": "Abaikan",

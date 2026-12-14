@@ -23,6 +23,7 @@ export type ActionErrorCode =
   | "invalid_token" // a confirmation or reset link that is wrong, expired or already used
   | "signup_closed" // signup: the platform has switched public signup off (Auth hook, M1-BE-08)
   | "rate_limited"
+  | "outcome_unknown" // a change was sent to Auth but not confirmed: it may have happened
   | "conflict"
   | "not_found"
   | "unknown";

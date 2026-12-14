@@ -105,6 +105,79 @@ describe("Auth calls: short deadline, and one failure ends the rest", () => {
   });
 });
 
+describe("mayHaveChanged: did a change possibly reach Auth?", () => {
+  const SIGNUP = "https://abcdefgh.supabase.co/auth/v1/signup";
+  const post = { method: "POST" };
+  const fails = (cause: unknown) =>
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed", { cause })));
+
+  async function after(url: string, init: RequestInit = post) {
+    const guard = createDeadlineGuard();
+    const call = guard.fetch(url, init).catch(() => {});
+    await vi.advanceTimersByTimeAsync(SUPABASE_DEADLINE_MS);
+    await call;
+    return guard.mayHaveChanged();
+  }
+
+  it("true when a sent request misses the deadline", async () => {
+    vi.useFakeTimers();
+    stubFetch(() => null);
+    expect(await after(SIGNUP)).toBe(true);
+  });
+
+  it("false for a read and for a session refresh", async () => {
+    vi.useFakeTimers();
+    stubFetch(() => null);
+    expect(await after("https://abcdefgh.supabase.co/auth/v1/user", {})).toBe(false);
+    expect(await after(AUTH)).toBe(false);
+  });
+
+  it("false when the connection was never made", async () => {
+    vi.useFakeTimers();
+    for (const code of ["ECONNREFUSED", "ENOTFOUND", "UND_ERR_CONNECT_TIMEOUT"]) {
+      fails({ code });
+      expect(await after(SIGNUP), code).toBe(false);
+    }
+    fails({ errors: [{ code: "ECONNREFUSED" }, { code: "ENETUNREACH" }] });
+    expect(await after(SIGNUP)).toBe(false);
+  });
+
+  it("true when the connection is lost, or the failure says nothing", async () => {
+    vi.useFakeTimers();
+    for (const cause of [
+      { code: "ECONNRESET" },
+      { code: "UND_ERR_SOCKET" },
+      { errors: [{ code: "ECONNREFUSED" }, { code: "ECONNRESET" }] },
+      { errors: [] },
+      undefined,
+    ]) {
+      fails(cause);
+      expect(await after(SIGNUP), JSON.stringify(cause)).toBe(true);
+    }
+  });
+
+  it("false only when Auth refuses", async () => {
+    vi.useFakeTimers();
+    const answers = async (status: number) => {
+      vi.stubGlobal("fetch", async () => new Response("{}", { status }));
+      return after(SIGNUP);
+    };
+    for (const status of [400, 422, 429]) expect(await answers(status)).toBe(false);
+    for (const status of [200, 408, 500, 502, 504]) expect(await answers(status)).toBe(true);
+  });
+
+  it("false for a call made after the deadline: nothing is sent", async () => {
+    vi.useFakeTimers();
+    stubFetch(() => null);
+    const guard = createDeadlineGuard();
+    const run = guard.run(() => new Promise<never>(() => {}));
+    await vi.advanceTimersByTimeAsync(SUPABASE_DEADLINE_MS);
+    await run;
+    await guard.fetch(SIGNUP, post).catch(() => {});
+    expect(guard.mayHaveChanged()).toBe(false);
+  });
+});
+
 describe("data calls: a long limit, and never abort anything else", () => {
   it("lets a 4 s query succeed", async () => {
     vi.useFakeTimers();

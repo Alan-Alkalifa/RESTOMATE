@@ -11,6 +11,10 @@
  *    `DATA_DEADLINE_MS` (10 s, overridable per guard). A slow report or export is not an outage:
  *    nothing else on the client is aborted, and a call under the limit is never cut short.
  *
+ * A guard also remembers whether a call that changes something (sign up, reset mail, new password)
+ * may have reached Auth without Auth refusing it: `mayHaveChanged()`. A missed deadline does not
+ * undo what Auth is already doing (BUG-014).
+ *
  * A guard belongs to ONE client (create the client and its guard together, per request).
  * No error text or value is logged or kept here; the caller logs a code if it wants one.
  */
@@ -24,6 +28,12 @@ export type DeadlineGuard = {
   /** Pass as `global.fetch` to a Supabase client. */
   fetch: typeof fetch;
   run<T>(operation: () => Promise<T>): Promise<GuardOutcome<T>>;
+  /**
+   * True when an Auth call that changes something was sent and Auth has not refused it: no answer
+   * in time, a connection lost after sending, or any answer that is not a 4xx. False when none was
+   * sent, or it certainly never arrived. Ask only after a failure.
+   */
+  mayHaveChanged(): boolean;
 };
 
 export type GuardOptions = {
@@ -42,11 +52,44 @@ const isAuthCall = (input: Parameters<typeof fetch>[0]): boolean => {
   }
 };
 
+/** A sign-in token refresh also POSTs, but it is not the change the caller asked for. */
+const isChange = (input: Parameters<typeof fetch>[0], init?: RequestInit): boolean => {
+  const request = typeof input === "string" || input instanceof URL ? undefined : input;
+  const method = (init?.method ?? request?.method ?? "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD") return false;
+  return !new URL(request ? request.url : String(input)).pathname.endsWith("/token");
+};
+
+/** Errors that happen while connecting, so the request never left this server. */
+const NOT_SENT = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+const neverSent = (error: unknown): boolean => {
+  const cause = (error as { cause?: { code?: unknown; errors?: unknown } } | null)?.cause;
+  // More than one address tried: every attempt must have failed while connecting.
+  const attempts = Array.isArray(cause?.errors) ? cause.errors : [cause];
+  return (
+    attempts.length > 0 &&
+    attempts.every((e) => NOT_SENT.has(String((e as { code?: unknown } | undefined)?.code)))
+  );
+};
+
+/** Auth turned the request down. 408 and 499 say the connection gave up, not that Auth did. */
+const isRefusal = (status: number) =>
+  status >= 400 && status < 500 && status !== 408 && status !== 499;
+
 export function createDeadlineGuard(options: GuardOptions = {}): DeadlineGuard {
   const authMs = options.authMs ?? SUPABASE_DEADLINE_MS;
   const dataMs = options.dataMs ?? DATA_DEADLINE_MS;
   const authController = new AbortController(); // ends every Auth call on this client
   let timedOut = false;
+  let changes = 0; // changing calls sent and not refused
   let markFailed: () => void = () => {};
   const failed = new Promise<void>((resolve) => {
     markFailed = resolve;
@@ -72,14 +115,18 @@ export function createDeadlineGuard(options: GuardOptions = {}): DeadlineGuard {
     }
 
     const timer = setTimeout(stopAuth, authMs);
+    const signal = init?.signal
+      ? AbortSignal.any([init.signal, authController.signal])
+      : authController.signal;
+    // An already aborted signal means fetch sends nothing.
+    const change = !signal.aborted && isChange(input, init);
+    if (change) changes += 1;
     try {
-      return await fetch(input, {
-        ...init,
-        signal: init?.signal
-          ? AbortSignal.any([init.signal, authController.signal])
-          : authController.signal,
-      });
+      const response = await fetch(input, { ...init, signal });
+      if (change && isRefusal(response.status)) changes -= 1;
+      return response;
     } catch (error) {
+      if (change && neverSent(error)) changes -= 1;
       // A network failure or an abort: no other Auth call on this client may retry or wait.
       authController.abort();
       markFailed();
@@ -112,5 +159,5 @@ export function createDeadlineGuard(options: GuardOptions = {}): DeadlineGuard {
     }
   }
 
-  return { fetch: guardedFetch, run };
+  return { fetch: guardedFetch, run, mayHaveChanged: () => changes > 0 };
 }
