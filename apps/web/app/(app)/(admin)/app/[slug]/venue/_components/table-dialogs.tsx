@@ -35,8 +35,8 @@ export function TableDialog({
   areaId: string;
   /** Absent when adding. */
   table?: FloorTable;
-  /** Where a new table starts, on the grid. */
-  placeAt?: { x: number; y: number };
+  /** Where a new table starts in the chosen area, on the grid. */
+  placeAt?: (areaId: string) => { x: number; y: number };
   onClose: () => void;
   onDone: () => void;
   /** The plan has no more table slots. */
@@ -62,8 +62,7 @@ export function TableDialog({
           ...base,
           shape,
           rotation: 0,
-          x: Math.min(GRID, placeAt?.x ?? GRID / 2),
-          y: Math.min(GRID, placeAt?.y ?? GRID / 2),
+          ...(placeAt?.(area) ?? { x: GRID / 2, y: GRID / 2 }),
         };
     // The same schema the server runs: catch what we can before the round trip.
     const parsed = (table ? updateTableSchema : createTableSchema).safeParse(input);
