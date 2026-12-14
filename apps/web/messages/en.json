@@ -81,7 +81,7 @@
   "common.loading": "Loading",
   "common.empty.title": "Nothing here yet",
   "common.error.title": "Something went wrong",
-  "common.offline.message": "You're offline. Changes will sync when you're back online.",
+  "common.offline.message": "You're offline. Changes aren't saved while offline. Try again when you're back online.",
   "common.offline.back_online": "Back online",
   "language.label": "Language",
   "count.items.one": "{count} item",

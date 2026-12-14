@@ -81,7 +81,7 @@
   "common.loading": "Memuat",
   "common.empty.title": "Belum ada apa-apa",
   "common.error.title": "Terjadi kesalahan",
-  "common.offline.message": "Anda sedang offline. Perubahan akan tersinkron saat Anda kembali online.",
+  "common.offline.message": "Anda sedang offline. Perubahan tidak disimpan selama offline. Coba lagi setelah kembali online.",
   "common.offline.back_online": "Kembali online",
   "language.label": "Bahasa",
   "count.items.one": "{count} item",
