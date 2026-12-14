@@ -97,6 +97,7 @@ vi.mock("../../supabase/server", () => ({
 
 import {
   completeOnboarding,
+  createSampleData,
   getOnboardingState,
   saveOnboardingBranding,
   saveOnboardingLocation,
@@ -486,5 +487,97 @@ describe("funnel events: once per real move forward", () => {
     world.organization = dbError("down");
     expect(await plan()).toMatchObject({ ok: true });
     expect(funnel.trackOnboardingCompleted).not.toHaveBeenCalled();
+  });
+});
+
+describe("createSampleData", () => {
+  const SAMPLE = {
+    already_done: false,
+    items_created: 5,
+    tables_requested: 6,
+    tables_created: 6,
+  };
+  beforeEach(() => {
+    world.locations = { data: [{ id: LOCATION }], error: null };
+    world.rpc.create_sample_data = { data: [SAMPLE], error: null };
+  });
+
+  it("calls the database once with the first location and the language, and refreshes the menu", async () => {
+    const result = await createSampleData({ orgId: ORG, language: "id" });
+    expect(result).toEqual({
+      ok: true,
+      data: { alreadyDone: false, itemsCreated: 5, tablesRequested: 6, tablesCreated: 6 },
+    });
+    expect(world.calls).toEqual([
+      {
+        fn: "create_sample_data",
+        args: { p_org_id: ORG, p_location_id: LOCATION, p_language: "id" },
+      },
+    ]);
+    expect(updateTag).toHaveBeenCalledWith(`org:${ORG}:menu`);
+    expect(updateTag).toHaveBeenCalledWith(`org:${ORG}:setup-progress`);
+  });
+
+  it("reports fewer tables when the plan allows fewer, and a repeat as already done", async () => {
+    world.rpc.create_sample_data = { data: [{ ...SAMPLE, tables_created: 4 }], error: null };
+    expect(await createSampleData({ orgId: ORG, language: "en" })).toMatchObject({
+      ok: true,
+      data: { tablesRequested: 6, tablesCreated: 4 },
+    });
+    updateTag.mockClear();
+    world.rpc.create_sample_data = {
+      data: [{ already_done: true, items_created: 0, tables_requested: 6, tables_created: 0 }],
+      error: null,
+    };
+    expect(await createSampleData({ orgId: ORG, language: "en" })).toEqual({
+      ok: true,
+      data: { alreadyDone: true, itemsCreated: 0, tablesRequested: 6, tablesCreated: 0 },
+    });
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("needs both menu.manage and tables.manage, and asks the database nothing without them", async () => {
+    for (const missing of ["menu.manage", "tables.manage"]) {
+      world.org = ctx(PERMISSION_KEYS.filter((k) => k !== missing));
+      world.calls = [];
+      expect(await createSampleData({ orgId: ORG, language: "en" })).toMatchObject({
+        ok: false,
+        error: { code: "forbidden" },
+      });
+      expect(world.calls).toEqual([]);
+    }
+  });
+
+  it("validates the language and which organization", async () => {
+    expect(await createSampleData({ orgId: ORG, language: "fr" })).toMatchObject({
+      error: { code: "validation", fieldErrors: { language: ["onboarding.language.invalid"] } },
+    });
+    expect(await createSampleData({ language: "en" })).toMatchObject({
+      error: { code: "validation" },
+    });
+    expect(world.calls).toEqual([]);
+  });
+
+  it("answers not_found when the organization has no active location", async () => {
+    world.locations = { data: [], error: null };
+    expect(await createSampleData({ orgId: ORG, language: "en" })).toEqual({
+      ok: false,
+      error: { code: "not_found", fieldErrors: { form: ["onboarding.sample.location_not_found"] } },
+    });
+    expect(world.calls).toEqual([]);
+  });
+
+  it.each([
+    [dbError("FORBIDDEN", "42501"), "forbidden"],
+    [dbError("LANGUAGE_INVALID"), "validation"],
+    [dbError("LOCATION_NOT_FOUND", "P0002"), "not_found"],
+    [dbError("secret text", "XX000"), "unknown"],
+    [lost, "unavailable"],
+  ])("injected failure %j: %s, no refresh, nothing leaked", async (answer, code) => {
+    world.rpc.create_sample_data = answer;
+    const result = await createSampleData({ orgId: ORG, language: "en" });
+    expect(result).toMatchObject({ ok: false, error: { code } });
+    expect(JSON.stringify(result)).not.toContain("secret text");
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
