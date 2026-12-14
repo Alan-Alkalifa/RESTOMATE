@@ -151,12 +151,21 @@ jobs:
         if: needs.check.outputs.pgtap == 'true'
         run: pnpm run db:test
 
-  e2e:
-    name: E2E
+  # The suite no longer fits in one job's time limit, so it runs in four jobs, each with its own
+  # Supabase stack and Mailpit inbox and one worker. They are split by hand, not with `--shard`:
+  # that splits by number of tests, and most of the time is in one file with few, slow tests
+  # (m2-return). `returns` runs that file; `rest` runs every other file, new ones included.
+  e2e-shards:
+    name: E2E shard ${{ matrix.project }} ${{ matrix.part }}
     needs: check
     if: needs.check.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # one failing shard must not hide the results of the others
+      matrix:
+        project: [desktop, tablet] # every project in playwright.config.ts (checked below)
+        part: [returns, rest]
     steps:
       - *checkout
       - *pnpm
@@ -204,19 +213,53 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         timeout-minutes: 8
         run: pnpm --dir apps/web exec playwright install-deps chromium
+      # The matrix names the projects, so one added to the config would otherwise never run.
+      - name: Check that the matrix covers every Playwright project
+        run: |
+          projects="$(pnpm --silent --dir apps/web exec playwright test --list --reporter=json | jq -r '[.config.projects[].name] | sort | join(" ")')"
+          if [ "$projects" != "desktop tablet" ]; then
+            echo "::error file=.github/workflows/ci.yml::Playwright projects are '$projects': update the E2E matrix and this check"
+            exit 1
+          fi
       - name: Run Playwright
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           NEXT_PUBLIC_ROOT_DOMAIN: localhost
           EMAIL_DELIVERY: log
-        run: pnpm run test:e2e
+          PROJECT: ${{ matrix.project }}
+          PART: ${{ matrix.part }}
+        # No `--` before the flags: pnpm would pass it on to Playwright.
+        run: |
+          slow='m2-return[.]e2e'
+          if [ "$PART" = returns ]; then
+            # A tree without the file has nothing to run here. If it is renamed, `rest` runs it.
+            pnpm run test:e2e --project="$PROJECT" --pass-with-no-tests "$slow"
+          else
+            pnpm run test:e2e --project="$PROJECT" --grep-invert="$slow"
+          fi
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}-${{ matrix.part }}
           path: |
             apps/web/playwright-report/
             apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # One check named "E2E" for all the shards. It is skipped when they are (nothing to test, or
+  # Check failed) and fails if any shard failed, was cancelled or ran out of time.
+  e2e:
+    name: E2E
+    needs: e2e-shards
+    if: ${{ !cancelled() && needs.e2e-shards.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.e2e-shards.result }}
+        run: |
+          echo "shards: $RESULT"
+          [ "$RESULT" = success ]
