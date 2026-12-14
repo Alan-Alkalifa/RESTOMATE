@@ -70,6 +70,14 @@ function MenuContent({ orgId, locationId, menu, images, canManage }: MenuScreenP
   const [announcement, setAnnouncement] = useState("");
   // The category being edited; `"new"` adds one.
   const [editing, setEditing] = useState<MenuCategory | "new" | null>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setEditing(null);
+      setArchiving(null);
+    },
+    [],
+  );
   const refocus = useRef<string | null>(null);
 
   // A new menu from the server is the truth, unless our own order is still being saved.

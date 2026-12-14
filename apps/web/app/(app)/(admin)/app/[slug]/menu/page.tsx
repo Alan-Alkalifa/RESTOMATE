@@ -6,6 +6,7 @@ import { MENU_IMAGE_BUCKET } from "@/lib/actions/menu/image";
 import { listLocations } from "@/lib/actions/organization/actions";
 import { getOrgContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { FreshOnReturn } from "../venue/_components/fresh-on-return";
 import { VenueLoading, VenueUnavailable } from "../venue/_components/states";
 import { MenuScreen } from "./_components/menu-screen";
 
@@ -34,13 +35,15 @@ async function Menu({ params }: Props) {
   );
 
   return (
-    <MenuScreen
-      orgId={ctx.org.id}
-      locationId={(locations.ok && locations.data.locations[0]?.id) || null}
-      menu={menu.data}
-      images={images}
-      canManage={ctx.permissions.has("menu.manage")}
-    />
+    <FreshOnReturn>
+      <MenuScreen
+        orgId={ctx.org.id}
+        locationId={(locations.ok && locations.data.locations[0]?.id) || null}
+        menu={menu.data}
+        images={images}
+        canManage={ctx.permissions.has("menu.manage")}
+      />
+    </FreshOnReturn>
   );
 }
 
