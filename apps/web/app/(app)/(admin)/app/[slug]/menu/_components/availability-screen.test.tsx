@@ -57,6 +57,7 @@ const row = (itemId: string, price: number, more = {}) => ({
   price,
   priceOverridden: false,
   isAvailable: true,
+  isHidden: false,
   isSoldOut: false,
   ...more,
 });
@@ -73,6 +74,7 @@ const here: LocationMenu = {
       price: 9000,
       priceOverridden: false,
       isAvailable: false,
+      isHidden: true,
       isSoldOut: false,
     },
   ],
@@ -167,9 +169,16 @@ describe("AvailabilityScreen", () => {
     );
   });
 
-  it("does not offer a save that could un-hide a draft", () => {
-    show();
-    expect(screen.queryByRole("button", { name: "Change Soup here" })).toBeNull();
+  it("saves a draft's price without hiding it here", async () => {
+    actions.setMenuOverride.mockResolvedValue({ ok: true });
+    const user = show();
+    await user.click(button("Change Soup here"));
+    await user.type(screen.getByRole("textbox", { name: "Price here" }), "26000");
+    await user.click(button("Save for this location"));
+    // The read says unavailable because it is a draft, not because it is hidden here.
+    expect(actions.setMenuOverride).toHaveBeenCalledWith(
+      expect.objectContaining({ itemId: SOUP, priceOverride: "26000", isAvailable: true }),
+    );
   });
 
   it("marks sold out in one press, for someone who can only sell", async () => {

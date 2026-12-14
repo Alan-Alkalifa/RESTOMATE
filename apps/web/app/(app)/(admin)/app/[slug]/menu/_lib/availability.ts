@@ -1,4 +1,4 @@
-import type { LocationMenu, MenuCategory, MenuItem } from "@/lib/actions/menu/read";
+import type { LocationMenu, MenuItem } from "@/lib/actions/menu/read";
 
 /** One item, or one of its variants, as a location sees it. */
 export type Row = {
@@ -9,31 +9,22 @@ export type Row = {
   /** The shared menu's price. */
   menuPrice: number;
   priceOverridden: boolean;
-  /** Hidden at this location; `null` when the read can't tell (see `itemState`). */
-  hidden: boolean | null;
+  /** Hidden by this location's own override; says nothing about draft or category state. */
+  hidden: boolean;
   soldOut: boolean;
 };
 
 export type ItemState = Row & { variants: Row[] };
 
-/**
- * The shared menu joined with a location's view. `isAvailable` of an item also says draft and
- * inactive category, so for those the read can't tell whether the item is hidden here (MVA-T34
- * adds `isHidden`). A variant's is only its own.
- */
-export function itemState(
-  item: MenuItem,
-  category: MenuCategory,
-  location: LocationMenu,
-): ItemState {
+/** The shared menu joined with a location's view. A variant's `hidden` does not follow its item's. */
+export function itemState(item: MenuItem, location: LocationMenu): ItemState {
   const here = location.items.find((r) => r.itemId === item.id);
-  const known = item.isPublished && category.isActive && here !== undefined;
   return {
     name: item.name,
     price: here?.price ?? item.price,
     menuPrice: item.price,
     priceOverridden: here?.priceOverridden ?? false,
-    hidden: known ? !here.isAvailable : null,
+    hidden: here?.isHidden ?? false,
     soldOut: here?.isSoldOut ?? false,
     variants: item.variants.map((v) => {
       const row = location.variants.find((r) => r.variantId === v.id);
@@ -43,7 +34,7 @@ export function itemState(
         price: row?.price ?? v.price,
         menuPrice: v.price,
         priceOverridden: row?.priceOverridden ?? false,
-        hidden: row ? !row.isAvailable : null,
+        hidden: row?.isHidden ?? false,
         soldOut: row?.isSoldOut ?? false,
       };
     }),
