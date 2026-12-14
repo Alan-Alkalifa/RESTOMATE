@@ -3,8 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
 import { useI18n } from "@/components/i18n/provider";
-
-export const LOCATION_PARAM = "location";
+import { LOCATION_PARAM } from "./location-param";
 
 export type ShellLocation = { id: string; name: string };
 

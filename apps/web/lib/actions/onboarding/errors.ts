@@ -17,6 +17,10 @@ export function onboardingErrorResult(error: DbError): ReturnType<typeof fail> {
   switch (message) {
     case "FORBIDDEN":
       return fail("forbidden");
+    case "LANGUAGE_INVALID":
+      return fail("validation", { language: ["onboarding.language.invalid"] });
+    case "LOCATION_NOT_FOUND":
+      return fail("not_found", { form: ["onboarding.sample.location_not_found"] });
     case "ONBOARDING_STEP":
       return fail("conflict", { form: ["onboarding.step.not_ready"] });
     case "ONBOARDING_COMPLETE":
