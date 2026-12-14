@@ -901,6 +901,19 @@ test("a long plan name wraps on /pricing and /id/pricing at 320 px (B1-T27)", as
       ).toBe(true);
     }
   } finally {
+    // The plan must not stay public for later tests. Hidden through the screen first, because only
+    // that refreshes the cached public plan list; then the row is removed.
+    const id = sql(`select id from public.packages where key = '${key}'`);
+    if (id) {
+      await admin.goto(`/admin/packages/${id}`, { timeout: 120_000 });
+      await waitForHydratedForm(admin, "plan editor");
+      await admin.getByRole("switch", { name: "Show on the pricing page" }).uncheck();
+      await admin.getByRole("button", { name: "Save changes" }).click();
+      await expect(admin.getByText("Plan saved.")).toBeVisible({ timeout: 60_000 });
+      sql(`delete from public.packages where key = '${key}'`);
+      await visitor.goto("/pricing", { timeout: 120_000 });
+      await expect(visitor.getByRole("heading", { level: 2, name })).toHaveCount(0);
+    }
     await phone.close();
     await ctx.close();
   }
