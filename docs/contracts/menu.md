@@ -149,6 +149,7 @@ type LocationMenu = {
     price: number;
     priceOverridden: boolean;
     isAvailable: boolean;
+    isHidden: boolean;
     isSoldOut: boolean;
   }[];
   variants: {
@@ -157,6 +158,7 @@ type LocationMenu = {
     price: number;
     priceOverridden: boolean;
     isAvailable: boolean;
+    isHidden: boolean;
     isSoldOut: boolean;
   }[];
 };
@@ -164,6 +166,7 @@ type LocationMenu = {
 
 - `price` is the override when there is one (0 is a real price), else the base.
 - `isAvailable`: published, not archived, its category active, and **not hidden at this location**.
+- `isHidden`: this location's override hides it (`false` when there is no override). It says nothing about draft, archived or category state, so a draft item can be `isHidden: false` and `isAvailable: false`. A variant's `isHidden` is its own and does not follow its item's.
 - `isSoldOut`: marked sold out **today in the location's timezone**. A variant is sold out when itself or its item is.
 - Tags: `menuTag(orgId)` and `overridesTag(locationId)` = `location:<location id>:menu-overrides`. Cache lifetime is short (about a minute to serve, 5 minutes at most), because sold out ends at local midnight with no write.
 - Join the two reads by `itemId`/`variantId`: `getMenu` for names and structure, `getLocationMenu` for price and state.
@@ -177,6 +180,7 @@ An override changes how one location sees a shared item. It never changes the sh
 | `setMenuOverride` | `locationId`, `itemId`, `variantId?`, `priceOverride` (blank = inherit), `isAvailable` (false = hidden here) | `ok()` | `menu.manage`                                                                                 |
 | `setMenuSoldOut`  | `locationId`, `itemId`, `variantId?`, `soldOut` (default true)                                               | `ok()` | `menu.manage`, **or `pos.use` with access to that location** (so a cashier can mark sold out) |
 
+- `setMenuOverride` writes both `priceOverride` and `isAvailable`. To change only the price, send `isAvailable: !isHidden` from `getLocationMenu`, **not** its `isAvailable` (that would hide a draft item, or one in an inactive category, at this location).
 - Omit `variantId` to target the item; give it to target one variant (it must belong to the item).
 - Setting the price blank **and** available again removes the override row; nothing is stored for "no change".
 - `setMenuSoldOut` **never changes a price**. Sold out means "until the end of today at the location". It is stored as a **date in the location's timezone**, so it resets at local midnight with no write: nothing has to switch it back.
@@ -332,4 +336,4 @@ Plus the screens' own text: labels for the dietary tags, the sold-out and hidden
 
 ## 11. Database (for reference)
 
-Tables `menu_categories`, `menu_items`, `item_variants`, `modifier_groups`, `modifiers`, `item_modifier_groups`, `location_menu_overrides`, `sample_data_runs`; views `location_menu_items`, `location_menu_variants`. RLS on all: read for active members, write for `menu.manage`. Functions (security definer, `authenticated` only, permission checked inside): `save_menu_item`, `save_modifier_group`, `set_menu_override`, `set_menu_sold_out`, `set_menu_item_image`, `stale_menu_images`, `clear_menu_image_paths`, `create_sample_data`. Error messages raised: `FORBIDDEN`, `UNAUTHENTICATED`, `NAME_INVALID`, `PRICE_INVALID`, `VARIANTS_INVALID`, `GROUPS_INVALID`, `MODIFIERS_INVALID`, `REORDER_INVALID`, `CATEGORY_NOT_FOUND`, `GROUP_NOT_FOUND`, `ITEM_NOT_FOUND`, `VARIANT_NOT_FOUND`, `MODIFIER_NOT_FOUND`, `IMAGE_PATH_INVALID`, `LOCATION_NOT_FOUND`, `LANGUAGE_INVALID`, each mapped above to a code and key. Realtime: trigger `private.menu_broadcast()` on the menu tables; `private.can_join_menu_channel(topic)` and policy `menu_channel_receive` (select, broadcast only) on `realtime.messages`.
+Tables `menu_categories`, `menu_items`, `item_variants`, `modifier_groups`, `modifiers`, `item_modifier_groups`, `location_menu_overrides`, `sample_data_runs`; views `location_menu_items`, `location_menu_variants` (both have `is_hidden`). RLS on all: read for active members, write for `menu.manage`. Functions (security definer, `authenticated` only, permission checked inside): `save_menu_item`, `save_modifier_group`, `set_menu_override`, `set_menu_sold_out`, `set_menu_item_image`, `stale_menu_images`, `clear_menu_image_paths`, `create_sample_data`. Error messages raised: `FORBIDDEN`, `UNAUTHENTICATED`, `NAME_INVALID`, `PRICE_INVALID`, `VARIANTS_INVALID`, `GROUPS_INVALID`, `MODIFIERS_INVALID`, `REORDER_INVALID`, `CATEGORY_NOT_FOUND`, `GROUP_NOT_FOUND`, `ITEM_NOT_FOUND`, `VARIANT_NOT_FOUND`, `MODIFIER_NOT_FOUND`, `IMAGE_PATH_INVALID`, `LOCATION_NOT_FOUND`, `LANGUAGE_INVALID`, each mapped above to a code and key. Realtime: trigger `private.menu_broadcast()` on the menu tables; `private.can_join_menu_channel(topic)` and policy `menu_channel_receive` (select, broadcast only) on `realtime.messages`.
