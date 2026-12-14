@@ -138,11 +138,40 @@ select alike(pg_temp.run(format('select * from public.create_sample_data(%L, %L,
 reset role;
 select is(pg_temp.state(pg_temp.id(12)), current_setting('qa.a2'), 'no access: A2 is unchanged after every attempt');
 
--- BUG-016: menu.manage alone writes overrides at a location the member doesn't work at. Remove the todo() when fixed.
+-- BUG-016 (fixed by MVA-T36): overrides and sold out are location data, so menu.manage also needs the location.
 set local role authenticated;
-select todo('BUG-016: menu overrides skip the location-access check', 2);
 select alike(pg_temp.run(q), '42501%', 'no access: ' || name || ' on A2 is forbidden') from pg_temp.writes(12, 15, 16)
 where name in ('set_menu_override', 'set_menu_sold_out');
+reset role;
+select is(pg_temp.state(pg_temp.id(12)), current_setting('qa.a2'), 'no access: A2 overrides are unchanged');
+
+-- Who may still write them. 4: a Manager listed at A1 only (Managers reach every location); 5: a Cashier at A1.
+-- No signed-in user while writing the fixture: the escalation guards would judge it as them.
+select set_config('request.jwt.claims', '', true);
+insert into auth.users (id, email) select pg_temp.id(n), 'm2iso' || n || '@example.test' from generate_series(4, 5) n;
+insert into public.organization_members (id, org_id, user_id, role_id)
+select pg_temp.id(100 + v.n), r.org_id, pg_temp.id(v.n), r.id
+from (values (4, 'manager'), (5, 'cashier')) v(n, key)
+join public.roles r on r.org_id = pg_temp.id(10) and r.system_key = v.key;
+insert into public.location_staff (member_id, location_id, org_id)
+select pg_temp.id(100 + n), pg_temp.id(11), pg_temp.id(10) from generate_series(4, 5) n;
+
+-- Both override functions, on location l, as user u.
+create function pg_temp.override_and_sold_out(u int, l int) returns text language plpgsql as $$
+declare r text;
+begin
+  perform pg_temp.uid(u);
+  r := pg_temp.run(format('select public.set_menu_override(%L, %L, null, 900, true)', pg_temp.id(l), pg_temp.id(16)));
+  return r || ' / ' || pg_temp.run(format('select public.set_menu_sold_out(%L, %L, null, true)', pg_temp.id(l), pg_temp.id(16)));
+end $$;
+grant execute on function pg_temp.override_and_sold_out(int, int) to authenticated;
+
+set local role authenticated;
+select is(pg_temp.override_and_sold_out(1, 12), 'ok / ok', 'Owner: override and sold out anywhere');
+select is(pg_temp.override_and_sold_out(4, 12), 'ok / ok', 'Manager: override and sold out anywhere');
+select is(pg_temp.override_and_sold_out(2, 11), 'ok / ok', 'menu.manage at their own location');
+select is(pg_temp.override_and_sold_out(5, 11), '42501 FORBIDDEN / ok', 'Cashier (pos.use): sold out only, at their location');
+select is(pg_temp.override_and_sold_out(5, 12), '42501 FORBIDDEN / 42501 FORBIDDEN', 'Cashier: nothing at another location');
 reset role;
 
 -- ---------------------------------------------------------------------------------------------

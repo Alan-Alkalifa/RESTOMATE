@@ -4,7 +4,7 @@ Date: 2026-12-14. Tester: DAVIN. Tree: `mva-t25-sample-data` (#178, `932aa21`) p
 
 ## Verdict
 
-**PASS** for cross-tenant access and over-limit writes. One open S3 ([BUG-016](bugs/BUG-016-menu-overrides-skip-location-access.md), location access on menu overrides); no open S1 or S2 from this task.
+**PASS** for cross-tenant access and over-limit writes. BUG-016 (S3) is fixed by MVA-T36 (#196) and retested; no open bug from this task.
 
 ## Done when
 
@@ -12,7 +12,7 @@ Date: 2026-12-14. Tester: DAVIN. Tree: `mva-t25-sample-data` (#178, `932aa21`) p
 |---|---|---|
 | Cross-tenant reads and writes fail on every new table | PASS | `tenant_isolation.test.sql`: the 12 M2 tables are now in `pg_temp.tenant_tables()` (both directions, anon, outsider, positive control). `m2_isolation.test.sql` section 2: every M2 write RPC with the other restaurant's location or ids |
 | Cross-tenant access to `menu-images` fails | PASS | `menu_images.test.sql` (SQL policies); `m2-isolation.e2e.ts` over the Storage API: add, upsert, update and delete by another restaurant and by anonymous leave the file unchanged. The bucket is public to read by design |
-| A member without access to a location can't touch its rows | **PARTLY**: BUG-016 (S3) | Reads hidden and 18 of 20 write paths forbidden; `set_menu_override` and `set_menu_sold_out` accept `menu.manage` without location access |
+| A member without access to a location can't touch its rows | PASS with #196 | Reads hidden and all write paths forbidden. Before #196, `set_menu_override` and `set_menu_sold_out` accepted `menu.manage` without location access ([BUG-016](bugs/BUG-016-menu-overrides-skip-location-access.md)) |
 | Over-limit writes fail | PASS | `m2_isolation.test.sql` section 4: tables (create and reactivate), locations, areas (51st), stations (21st); no direct write grant |
 | QR tokens of another org or a rotated token don't resolve | PASS at the database | `m2_isolation.test.sql` section 3. `resolve_table_qr` returns the owning restaurant's slug; matching it against the visited host is M4's job (no route calls it yet) |
 | Two `reorder_areas` at once: gap-free, duplicate-free | PASS | `m2-isolation.e2e.ts`, two psql sessions, the second proven to have waited; also reorder against `create_area` |
@@ -23,6 +23,7 @@ Date: 2026-12-14. Tester: DAVIN. Tree: `mva-t25-sample-data` (#178, `932aa21`) p
 ## Results
 
 - pgTAP, all files: 2135 tests, PASS; 2 are expected failures marked `todo('BUG-016')`.
+- Retest with #196 on the integration tree (2026-12-14): 2164 tests, PASS, no `todo`. The BUG-016 assertions now need #196, which is not in this PR's base.
 - Sensitivity check: with `areas_select` opened and the table-limit trigger disabled, 6 assertions failed; both restored.
 - Playwright `m2-isolation.e2e.ts`: 14 passed (7 on desktop, 7 on the 1280x800 tablet profile)
 
@@ -33,4 +34,4 @@ Date: 2026-12-14. Tester: DAVIN. Tree: `mva-t25-sample-data` (#178, `932aa21`) p
 
 ## Bugs
 
-- [BUG-016](bugs/BUG-016-menu-overrides-skip-location-access.md) (S3, CARLO): menu overrides skip the location-access check. The fix or the contract wording is the lead's call; remove the two `todo()` lines when fixed.
+- [BUG-016](bugs/BUG-016-menu-overrides-skip-location-access.md) (S3, CARLO): fixed by #196, retest PASS.

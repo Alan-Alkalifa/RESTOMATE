@@ -35,3 +35,4 @@ The permission column of the same contract table (`menu.manage`, or `pos.use` wi
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | `4d16b8b` (#196, MVA-T36) | **PASS**: a custom `menu.manage` role restricted to one location gets `FORBIDDEN` from both functions elsewhere. Owner, Manager, `menu.manage` at its own location and Cashier sold out are unchanged. Apart from the location check, both function bodies behave as before | full pgTAP on the integration tree plus #196: 2164 tests PASS |
