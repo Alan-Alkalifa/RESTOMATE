@@ -173,12 +173,14 @@ type LocationMenu = {
 
 ## 5. Overrides and sold out (per location)
 
-An override changes how one location sees a shared item. It never changes the shared menu.
+An override changes how one location sees a shared item. It never changes the shared menu. Overrides and
+sold out are location data: every caller needs access to that location (the Owner and Manager reach
+every location). The shared menu stays organization-wide under `menu.manage`.
 
-| Action            | Fields                                                                                                       | Output | Permission                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
-| `setMenuOverride` | `locationId`, `itemId`, `variantId?`, `priceOverride` (blank = inherit), `isAvailable` (false = hidden here) | `ok()` | `menu.manage`                                                                                 |
-| `setMenuSoldOut`  | `locationId`, `itemId`, `variantId?`, `soldOut` (default true)                                               | `ok()` | `menu.manage`, **or `pos.use` with access to that location** (so a cashier can mark sold out) |
+| Action            | Fields                                                                                                       | Output | Permission                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
+| `setMenuOverride` | `locationId`, `itemId`, `variantId?`, `priceOverride` (blank = inherit), `isAvailable` (false = hidden here) | `ok()` | `menu.manage` **and access to that location**                                                |
+| `setMenuSoldOut`  | `locationId`, `itemId`, `variantId?`, `soldOut` (default true)                                               | `ok()` | `menu.manage` or `pos.use`, **and access to that location** (so a cashier can mark sold out) |
 
 - `setMenuOverride` writes both `priceOverride` and `isAvailable`. To change only the price, send `isAvailable: !isHidden` from `getLocationMenu`, **not** its `isAvailable` (that would hide a draft item, or one in an inactive category, at this location).
 - Omit `variantId` to target the item; give it to target one variant (it must belong to the item).
