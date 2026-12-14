@@ -91,7 +91,7 @@ function AreasContent({
 
       {canManage ? (
         <AddAreaForm
-          key={signature}
+          key={`add-${signature}`}
           ids={ids}
           disabled={atLimit}
           onDone={() => {
@@ -113,7 +113,7 @@ function AreasContent({
           description={t("venue.areas.empty.description")}
         />
       ) : (
-        <AreasList key={signature} ids={ids} areas={areas} canManage={canManage} />
+        <AreasList key={`list-${signature}`} ids={ids} areas={areas} canManage={canManage} />
       )}
     </div>
   );

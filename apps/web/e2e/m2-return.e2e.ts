@@ -181,12 +181,11 @@ test("areas: a second add starts empty, returns show stored values", async ({ pa
   const b = await colleague(browser, r.email);
   const routes = [`/app/${r.slug}/venue`];
   await open(page, r.slug, routes);
-  // BUG-025 leaves extra copies of this form; the newest is the last one.
-  const input = page.getByLabel("New area name").filter({ visible: true }).last();
+  const input = page.getByLabel("New area name").filter({ visible: true });
   for (const name of ["Indoor", "Terrace"]) {
     await expect.soft(input, `field for ${name} is empty`).toHaveValue("");
     await input.fill(name);
-    await page.getByRole("button", { name: "Add area" }).filter({ visible: true }).last().click();
+    await page.getByRole("button", { name: "Add area" }).filter({ visible: true }).click();
     await expect(page.getByRole("button", { name: `Move ${name} up` })).toBeVisible({
       timeout: 30_000,
     });
@@ -223,22 +222,94 @@ test("areas: a second add starts empty, returns show stored values", async ({ pa
   await leftOpen(page, r.slug, routes);
 });
 
-test("areas: there is one add form after changes (BUG-025)", async ({ page }) => {
-  test.fail(true, "BUG-025: duplicate sibling keys stack up add forms");
-  test.setTimeout(400_000);
-  const r = await restaurant(page);
-  await open(page, r.slug, [`/app/${r.slug}/venue`]);
-  const forms = page.getByLabel("New area name").filter({ visible: true });
-  for (const name of ["One", "Two", "Three"]) {
-    await forms.last().fill(name);
-    await page.getByRole("button", { name: "Add area" }).filter({ visible: true }).last().click();
-    await expect(page.getByRole("button", { name: `Move ${name} up` })).toBeVisible({
-      timeout: 30_000,
-    });
-    await settle(page);
-  }
-  await expect(forms).toHaveCount(1);
-});
+// BUG-025: the add form and the list had the same key, so each change could leave another form.
+const LISTS = [
+  {
+    screen: "areas",
+    path: "venue",
+    table: "areas",
+    newLabel: "New area name",
+    add: "Add area",
+    nameLabel: "Area name",
+    rename: (page: Page, name: string) =>
+      page
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("button", { name: `Move ${name} up`, exact: true }) })
+        .getByRole("button", { name: "Rename" }),
+  },
+  {
+    screen: "stations",
+    path: "venue/stations",
+    table: "kitchen_stations",
+    newLabel: "New station",
+    add: "Add station",
+    nameLabel: "Station name",
+    rename: (page: Page, name: string) =>
+      page.getByRole("button", { name: `Rename ${name}`, exact: true }),
+  },
+];
+
+for (const list of LISTS) {
+  test(`${list.screen}: one add form through five rounds of add, rename and move (BUG-025)`, async ({
+    page,
+    hasTouch,
+  }) => {
+    test.setTimeout(600_000);
+    const r = await restaurant(page);
+    await open(page, r.slug, [`/app/${r.slug}/venue`]);
+    if (list.path !== "venue") await follow(page, `/app/${r.slug}/${list.path}`);
+    const shown = (l: ReturnType<Page["getByRole"]>) => l.filter({ visible: true });
+    const press = (l: ReturnType<Page["getByRole"]>) => (hasTouch ? l.tap() : l.click());
+    const names: string[] = [];
+    const check = async (step: string) => {
+      await settle(page);
+      await expect.soft(shown(page.getByLabel(list.newLabel)), `${step}: add forms`).toHaveCount(1);
+      await expect
+        .soft(
+          shown(page.getByRole("button", { name: /^Move .+ up$/ })),
+          `${step}: each row is listed once`,
+        )
+        .toHaveCount(names.length);
+      expect
+        .soft(
+          value(
+            `select string_agg(name, ',' order by sort_order) from public.${list.table} where org_id='${r.orgId}' and name like 'QA%'`,
+          ),
+          `${step}: stored order`,
+        )
+        .toBe(names.join(","));
+    };
+    const add = async (name: string) => {
+      const field = shown(page.getByLabel(list.newLabel)).last();
+      await expect.soft(field, `field for ${name} is empty`).toHaveValue("");
+      await field.fill(name);
+      await press(shown(page.getByRole("button", { name: list.add })).last());
+      await expect(page.getByRole("button", { name: `Move ${name} up` })).toBeVisible({
+        timeout: 30_000,
+      });
+      names.push(name);
+    };
+
+    await add("QA base");
+    await check("first add");
+    for (let round = 1; round <= 5; round += 1) {
+      await add(`QA ${round}`);
+      await check(`round ${round}, add`);
+
+      const next = `QA ${round} renamed`;
+      await openDialog(page, shown(list.rename(page, `QA ${round}`)));
+      await field(page, list.nameLabel).fill(next);
+      await press(dialogs(page).getByRole("button", { name: "Save name" }));
+      await expect(dialogs(page)).toHaveCount(0, { timeout: 30_000 });
+      names[names.length - 1] = next;
+      await check(`round ${round}, rename`);
+
+      await press(shown(page.getByRole("button", { name: `Move ${next} up`, exact: true })));
+      names.splice(names.length - 2, 2, next, names[names.length - 2]!);
+      await check(`round ${round}, move`);
+    }
+  });
+}
 
 test("tables: a second add starts empty, returns show stored values", async ({ page, browser }) => {
   test.setTimeout(600_000);
