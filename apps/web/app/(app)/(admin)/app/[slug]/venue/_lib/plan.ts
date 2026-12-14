@@ -74,6 +74,38 @@ export function sizeOf(pose: Pick<Pose, "shape" | "rotation">): { w: number; h: 
   return pose.rotation === 90 ? { w: h, h: w } : { w, h };
 }
 
+/** A table's footprint on the grid: y units are shorter than x units, the canvas being wider than tall. */
+function footprint(pose: Pick<Pose, "shape" | "rotation">) {
+  const { w, h } = sizeOf(pose);
+  return { w, h: h * CANVAS_ASPECT };
+}
+
+/**
+ * Where a new table starts: the free place nearest the middle, so it never lands on another one and
+ * each can be grabbed. Room is kept for the widest shape, the shape being chosen in the same dialog.
+ */
+export function freeSpot(taken: readonly Pose[]): { x: number; y: number } {
+  const room = footprint({ shape: "rect", rotation: 0 });
+  const spots: { x: number; y: number }[] = [];
+  for (let x = 100; x <= GRID - 100; x += 50) {
+    for (let y = 100; y <= GRID - 100; y += 50) spots.push({ x, y });
+  }
+  const far = (s: { x: number; y: number }) => Math.hypot(s.x - GRID / 2, s.y - GRID / 2);
+  spots.sort((a, b) => far(a) - far(b));
+  const free = spots.find((s) =>
+    taken.every((t) => {
+      const other = footprint(t);
+      return (
+        Math.abs(s.x - t.x) >= (room.w + other.w) / 2 ||
+        Math.abs(s.y - t.y) >= (room.h + other.h) / 2
+      );
+    }),
+  );
+  // A full room: offset from the middle, so the newest is at least not exactly on another.
+  const step = (taken.length % 10) * 20;
+  return free ?? { x: GRID / 2 + step, y: GRID / 2 + step };
+}
+
 export function snap(n: number): number {
   return clampGrid(Math.round(n / SNAP) * SNAP);
 }

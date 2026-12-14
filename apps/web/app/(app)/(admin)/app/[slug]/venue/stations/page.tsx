@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { getMenu } from "@/lib/actions/menu/read";
 import { listCategoryStations, listStations } from "@/lib/actions/venue/stations";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "../_components/fresh-on-return";
 import { NoLocation } from "../_components/no-location";
 import { VenueLoading, VenueUnavailable } from "../_components/states";
 import { StationsScreen } from "../_components/stations-screen";
@@ -16,6 +18,8 @@ type Props = {
 /** Kitchen stations of one location and which menu categories each prepares. */
 async function Stations({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
   const { ctx } = result;
@@ -39,19 +43,21 @@ async function Stations({ params, searchParams }: Props) {
   }
 
   return (
-    <StationsScreen
-      // A change of location starts the screen afresh.
-      key={current.id}
-      slug={ctx.org.slug}
-      orgId={ctx.org.id}
-      locationId={current.id}
-      locationName={current.name}
-      locations={reachable}
-      stations={stations.data.stations}
-      routes={routes.data.categories}
-      categories={menu.data.categories.map(({ id, name }) => ({ id, name }))}
-      canManage={canManage}
-    />
+    <FreshOnReturn>
+      <StationsScreen
+        // A change of location starts the screen afresh.
+        key={current.id}
+        slug={ctx.org.slug}
+        orgId={ctx.org.id}
+        locationId={current.id}
+        locationName={current.name}
+        locations={reachable}
+        stations={stations.data.stations}
+        routes={routes.data.categories}
+        categories={menu.data.categories.map(({ id, name }) => ({ id, name }))}
+        canManage={canManage}
+      />
+    </FreshOnReturn>
   );
 }
 

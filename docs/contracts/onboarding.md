@@ -148,12 +148,22 @@ component). Render it inside `<Suspense>`.
   `tables`, `qr_codes`, `invite_staff`, `test_order`. Each is `{ key, done, available }`. It is
   derived from real data on every read, never from a stored tick. `available: false` means the
   feature behind the item does not exist yet (`done` is then false): show it as "coming soon", not
-  as a task. In M1 only `invite_staff` is available: done when the org has a second member or an
-  open (not accepted, revoked or expired) invitation. `complete` is true when every item is done;
-  hide the checklist then.
+  as a task. `complete` is true when every **available** item is done; hide the checklist then.
+  When an item becomes available later, a complete restaurant can show the checklist again.
+- **Done when:**
+  - `menu`: a published, non-archived item in an active category.
+  - `tables`: an active table.
+  - `qr_codes`: the same as `tables`. Every active table gets its token automatically, and printing
+    happens in the browser, so it can't be detected.
+  - `invite_staff`: a second member, or an open (not accepted, revoked or expired) invitation.
+  - `test_order`: not available until M3.
+
+  These are facts about the restaurant: they don't depend on what the caller can see (such as
+  `tables.view` or their locations).
+
 - **Errors:** `validation`, the access errors, `forbidden`, `unavailable`, `unknown`.
 - **Cache:** per user and org, 30 seconds. Refreshed when an invitation is made, resent, revoked or
-  accepted.
+  accepted; menu and table changes show on a read within the cache window.
 
 ## Analytics
 

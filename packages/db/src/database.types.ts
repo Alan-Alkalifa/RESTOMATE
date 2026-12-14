@@ -742,7 +742,7 @@ isOneToOne: false
           Views: {
             "location_menu_items": {
                   Row: {
-                    "category_id": string,"is_available": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null
+                    "category_id": string,"is_available": boolean | null,"is_hidden": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -756,7 +756,7 @@ isOneToOne: false
                   ]
                 },"location_menu_variants": {
                   Row: {
-                    "is_available": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null,"variant_id": string
+                    "is_available": boolean | null,"is_hidden": boolean | null,"is_sold_out": boolean | null,"item_id": string,"location_id": string,"org_id": string,"price": number | null,"price_overridden": boolean | null,"variant_id": string
                   }
                   ComputedFields: never
                   Relationships: [

@@ -174,6 +174,8 @@ export type LocationMenuItem = {
   priceOverridden: boolean;
   /** Published, not archived, its category active, and not hidden at this location. */
   isAvailable: boolean;
+  /** This location's override hides it; false with no override. */
+  isHidden: boolean;
   /** Sold out until the end of today at this location. */
   isSoldOut: boolean;
 };
@@ -183,6 +185,8 @@ export type LocationMenuVariant = {
   price: number;
   priceOverridden: boolean;
   isAvailable: boolean;
+  /** This location's override hides the variant itself (its item's is on the item). */
+  isHidden: boolean;
   /** Sold out, itself or with its item. */
   isSoldOut: boolean;
 };
@@ -203,13 +207,13 @@ async function loadLocationMenu(
   const [items, variants] = await Promise.all([
     supabase
       .from("location_menu_items")
-      .select("item_id, category_id, price, price_overridden, is_available, is_sold_out")
+      .select("item_id, category_id, price, price_overridden, is_available, is_sold_out, is_hidden")
       .eq("org_id", orgId)
       .eq("location_id", locationId)
       .limit(2000),
     supabase
       .from("location_menu_variants")
-      .select("item_id, variant_id, price, price_overridden, is_available, is_sold_out")
+      .select("item_id, variant_id, price, price_overridden, is_available, is_sold_out, is_hidden")
       .eq("org_id", orgId)
       .eq("location_id", locationId)
       .limit(5000),
@@ -223,6 +227,7 @@ async function loadLocationMenu(
       price: r.price ?? 0,
       priceOverridden: r.price_overridden ?? false,
       isAvailable: r.is_available ?? false,
+      isHidden: r.is_hidden ?? false,
       isSoldOut: r.is_sold_out ?? false,
     })),
     variants: (variants.data ?? []).map((r) => ({
@@ -231,6 +236,7 @@ async function loadLocationMenu(
       price: r.price ?? 0,
       priceOverridden: r.price_overridden ?? false,
       isAvailable: r.is_available ?? false,
+      isHidden: r.is_hidden ?? false,
       isSoldOut: r.is_sold_out ?? false,
     })),
   };

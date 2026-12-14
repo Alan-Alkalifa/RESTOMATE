@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { getLocationMenu, getMenu } from "@/lib/actions/menu/read";
 import { listLocations } from "@/lib/actions/organization/actions";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "../../venue/_components/fresh-on-return";
 import { resolveVenueLocation, type VenueSearch } from "../../venue/_lib/location";
 import { VenueLoading, VenueUnavailable } from "../../venue/_components/states";
 import { AvailabilityScreen } from "../_components/availability-screen";
@@ -13,6 +15,8 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<VenueSea
 /** What one location sells: its prices, hidden items and sold out today. */
 async function Availability({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
   const { ctx } = result;
@@ -34,21 +38,23 @@ async function Availability({ params, searchParams }: Props) {
   const canManage = ctx.permissions.has("menu.manage");
 
   return (
-    <AvailabilityScreen
-      // A change of location starts the screen afresh.
-      key={location.current.id}
-      slug={ctx.org.slug}
-      orgId={orgId}
-      locations={location.reachable}
-      locationId={location.current.id}
-      timezone={
-        locations.data.locations.find((l) => l.id === location.current?.id)?.timezone ?? "UTC"
-      }
-      menu={menu.data}
-      location={here.data}
-      canManage={canManage}
-      canSellOut={canManage || ctx.permissions.has("pos.use")}
-    />
+    <FreshOnReturn>
+      <AvailabilityScreen
+        // A change of location starts the screen afresh.
+        key={location.current.id}
+        slug={ctx.org.slug}
+        orgId={orgId}
+        locations={location.reachable}
+        locationId={location.current.id}
+        timezone={
+          locations.data.locations.find((l) => l.id === location.current?.id)?.timezone ?? "UTC"
+        }
+        menu={menu.data}
+        location={here.data}
+        canManage={canManage}
+        canSellOut={canManage || ctx.permissions.has("pos.use")}
+      />
+    </FreshOnReturn>
   );
 }
 

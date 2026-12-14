@@ -39,12 +39,10 @@ export function OverrideDialog({
   const [pending, startTransition] = useTransition();
   const current = row.priceOverridden ? String(row.price) : "";
   const [price, setPrice] = useState(current);
-  const [hidden, setHidden] = useState(row.hidden ?? false);
+  const [hidden, setHidden] = useState(row.hidden);
   const [priceError, setPriceError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  // Saving sends both fields, so it needs to know the one it may not change.
-  const canSave = row.hidden !== null;
-  const canReset = row.priceOverridden || row.hidden === true;
+  const canReset = row.priceOverridden || row.hidden;
 
   function send(priceOverride: string, isAvailable: boolean) {
     if (pending) return;
@@ -96,11 +94,9 @@ export function OverrideDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          {canSave && (
-            <Button type="submit" form={FORM_ID} loading={pending}>
-              {t("menu.here.save")}
-            </Button>
-          )}
+          <Button type="submit" form={FORM_ID} loading={pending}>
+            {t("menu.here.save")}
+          </Button>
         </>
       }
     >
@@ -110,8 +106,7 @@ export function OverrideDialog({
             {formError}
           </p>
         )}
-        {!canSave && <p className="text-body text-text-secondary">{t("menu.here.unavailable")}</p>}
-        {canSave && hasPrice && (
+        {hasPrice && (
           <Field
             label={t("menu.here.price")}
             helper={t("menu.here.price_help", { price: formatMoney(row.menuPrice) })}
@@ -126,13 +121,11 @@ export function OverrideDialog({
             />
           </Field>
         )}
-        {canSave && (
-          <Checkbox
-            label={t("menu.here.show")}
-            checked={!hidden}
-            onChange={(e) => setHidden(!e.target.checked)}
-          />
-        )}
+        <Checkbox
+          label={t("menu.here.show")}
+          checked={!hidden}
+          onChange={(e) => setHidden(!e.target.checked)}
+        />
       </form>
     </Modal>
   );
