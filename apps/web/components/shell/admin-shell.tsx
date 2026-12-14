@@ -74,10 +74,18 @@ export function AdminShell({
             )}
             <ul className="flex flex-col gap-1">
               {section.entries.map((entry) => {
+                const matches = (href: string, path: string) =>
+                  path === ""
+                    ? pathname === href
+                    : pathname === href || pathname.startsWith(`${href}/`);
+                // The longest matching entry wins: "Floor plan" under "Areas" lights only itself.
                 const active =
-                  entry.path === ""
-                    ? pathname === entry.href
-                    : pathname === entry.href || pathname.startsWith(`${entry.href}/`);
+                  matches(entry.href, entry.path) &&
+                  !nav.some((other) =>
+                    other.entries.some(
+                      (e) => e.href.length > entry.href.length && matches(e.href, e.path),
+                    ),
+                  );
                 return (
                   <li key={entry.id}>
                     <Link

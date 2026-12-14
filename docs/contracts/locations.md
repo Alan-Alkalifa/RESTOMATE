@@ -1,16 +1,17 @@
 # Locations contract
 
-Save the first location during onboarding, and add further ones. Result and code conventions are in
-[README.md](./README.md).
+Save the first location during onboarding, then add, edit, deactivate and list them. Result and code conventions are in
+[README.md](./README.md). Areas, tables, QR codes and kitchen stations of a location are in
+[venue.md](./venue.md), with the message keys to add.
 
 Import from `@/lib/actions/locations/actions`; the schema and input type from
 `@/lib/actions/locations/schemas` (safe in a client component). Reading locations is
 `listLocations` in [organization.md](./organization.md).
 
-Both actions are for a signed-in member with **`locations.manage`** in the organization (Owner by
+All actions are for a signed-in member with **`locations.manage`** in the organization (Owner by
 default; Manager does not have it). The database function checks again.
 
-## Input (both actions)
+## Input (`saveFirstLocation`, `createLocation`, `updateLocation`)
 
 A `FormData` or a plain object.
 
@@ -52,6 +53,36 @@ location, so disable the submit button while it runs.
 
 **Output:** `ok({ locationId: string })`
 
+## `updateLocation(input)`
+
+The fields above plus `locationId` (uuid, `location.id.invalid`). Replaces every field, like
+`saveFirstLocation`: send the whole form. A new rate applies from then on; bills already made keep
+the rate they saved (orders arrive in M3).
+
+**Output:** `ok({ locationId: string })`
+
+## `setLocationActive(input)`
+
+`orgId` or `orgSlug`, `locationId`, `active` (boolean) and, to deactivate, `reason`: trimmed, 3 to
+500 characters (`location.reason.required`, `location.reason.too_short`,
+`location.reason.too_long`). The reason is kept in the audit log, so the form should ask people not
+to put personal details in it. Asking for the current state changes nothing.
+
+**Output:** `ok({ locationId: string, active: boolean })`
+
+Locations are never deleted. A deactivated one keeps its member and invitation links, leaves the
+storefront and all-locations access, and no longer counts toward the plan. Members listed on it can
+still read its row, so a picker must leave out `isActive: false`. Reactivating needs a free plan
+slot and a name no active location uses. The last active location can't be deactivated.
+
+## `listManagedLocations({ orgId | orgSlug })`
+
+For the management screen: every location, active ones first, then by name. Pickers and the location
+switcher use `listLocations` instead, which returns **active** locations only.
+
+**Output:** `ok({ locations: ManagedLocation[] })` with `id`, `name`, `address`, `timezone`,
+`currency`, `taxBps`, `serviceChargeBps`, `taxOnService`, `taxInclusive`, `isActive`.
+
 ## Errors
 
 | Code                                                                                                | `fieldErrors`                             | When                                              |
@@ -64,10 +95,34 @@ location, so disable the submit button while it runs.
 | `forbidden`                                                                                         | none                                      | No `locations.manage`.                            |
 | `unauthenticated`, `no_membership`, `org_suspended`, `member_deactivated`, `unavailable`, `unknown` | none                                      | As in [README.md](./README.md).                   |
 
-**Cache tags refreshed:** none; no location data is cached yet. **Rate limit:** none (signed-in
+**Rate limit:** none (signed-in
 members with the permission only).
 
 **Audit:** `location.created`, `location.updated` (only when something changed). Ids only.
+
+More errors, from `createLocation`, `updateLocation` and `setLocationActive`:
+
+| Code                  | `fieldErrors`                                 | When                                                   |
+| --------------------- | --------------------------------------------- | ------------------------------------------------------ |
+| `conflict`            | `name: ["location.name.taken"]`               | An active location has this name (case ignored).       |
+| `conflict`            | `form: ["location.last_active"]`              | Deactivating the only active location.                 |
+| `validation`          | `currency: ["location.currency.unsupported"]` | Not one of the platform's currencies (IDR today).      |
+| `feature_unavailable` | `form: ["org.plan_limit.locations"]`          | Reactivating past `max_locations`.                     |
+| `forbidden`           | none                                          | Also a `locationId` that is unknown or in another org. |
+
+## Database functions: `public.update_location`, `public.set_location_active`
+
+`update_location(p_org_id, p_location_id, p_name, ...)` takes the same fields as
+`save_first_location` below and returns nothing.
+`set_location_active(p_org_id, p_location_id, p_active, p_reason default null)` returns nothing.
+Execute is granted to `authenticated` only; both need `locations.manage`. Errors:
+`UNAUTHENTICATED`, `FORBIDDEN`, `NAME_INVALID`, `CURRENCY_UNSUPPORTED`, `REASON_INVALID`,
+`STATUS_INVALID`, `LAST_LOCATION`, `PLAN_LIMIT:locations`, and `23505` on
+`locations_active_name_key`.
+
+**Audit:** `location.updated`, `location.deactivated` (with the reason), `location.reactivated`.
+**Cache tag:** every location action refreshes `locationsTag(orgId)` from
+`@/lib/actions/locations/keys`.
 
 ## Database function: `public.save_first_location`
 
@@ -117,13 +172,44 @@ organization.
 
 `public.locations` (M0-BE-06) gains, in `20261205134643_locations.sql`:
 
-| Column          | Type              | Notes                                                                   |
-| --------------- | ----------------- | ----------------------------------------------------------------------- |
-| `tax_inclusive` | boolean, not null | Default false.                                                          |
-| `is_active`     | boolean, not null | Default true. Nothing sets or reads it yet; M2-BE-01 adds deactivation. |
+| Column          | Type              | Notes                                                |
+| --------------- | ----------------- | ---------------------------------------------------- |
+| `tax_inclusive` | boolean, not null | Default false.                                       |
+| `is_active`     | boolean, not null | Default true. Changed only by `set_location_active`. |
 
 - **Read:** unchanged. Owner and Manager see every location of their organization, others the ones
   they work at; nobody sees another organization's.
 - **Write:** only through the two database functions (and the server). Clients have no direct
   insert or update.
-- **Plan limit:** counts every location of the organization, active or not.
+- **Plan limit:** counts the organization's active locations.
+
+## All-locations members (M2-BE-14)
+
+From the app, set it with `allLocations` in `inviteStaff` and `setMemberLocations`
+([staff.md](./staff.md)); what follows is the database behind them.
+
+`organization_members.all_locations` and `staff_invitations.all_locations` (boolean, not null,
+default false). A member with the flag reaches every **active** location of the organization,
+including ones added later (the flag alone decides; `location_staff` rows are ignored). Without it, a member reaches the locations in `location_staff`. Owner
+and Manager reach every location either way. Existing members have `false`.
+
+- **Read the flag** from `organization_members`. When it is true, show "All locations", not the
+  member's `location_staff` rows: those only cover the locations that existed when it was given.
+- **Accepting** an invitation copies its flag to the member, also when reactivating one.
+- **`public.set_member_all_locations(p_member_id uuid)`** turns it on. Idempotent, returns nothing.
+- **`public.set_member_locations(p_member_id, p_location_ids)`** turns it **off** and sets the list.
+  There is no other way to turn it off.
+
+**Permissions:** both functions need `staff.manage` in the member's organization. A caller who is
+not an Owner can't act on themself or on a role they couldn't assign. Giving the flag (to a member
+or in an invitation, including a resend) or taking it away needs an Owner, a Manager or a caller who
+has the flag. Execute is granted to `authenticated` only.
+
+| Error message      | SQLSTATE | When                                                                           |
+| ------------------ | -------- | ------------------------------------------------------------------------------ |
+| `UNAUTHENTICATED`  | `28000`  | No signed-in user.                                                             |
+| `FORBIDDEN`        | `42501`  | A permission rule above, or a member that is unknown or in another org.        |
+| `LOCATION_INVALID` | `P0001`  | An invitation (create, resend) with `all_locations` from a caller who may not. |
+
+**Audit:** `staff_member.all_locations_granted` and `staff_member.all_locations_revoked`, written
+only when the flag actually changes through these functions. Ids only.

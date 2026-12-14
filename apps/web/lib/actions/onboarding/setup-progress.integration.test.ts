@@ -23,6 +23,7 @@ vi.mock("next/headers", () => ({
 
 import { createOrganization } from "../organization/actions";
 import { inviteStaff, revokeInvitation } from "../staff/actions";
+import { createArea, createTable } from "../venue/actions";
 import { getSetupProgress } from "./setup-progress";
 
 const run = Math.random().toString(36).slice(2, 8);
@@ -69,6 +70,92 @@ describe.skipIf(!enabled)("setup progress, end to end (local stack)", () => {
     for (const id of orgs) await admin.from("organizations").delete().eq("id", id);
     for (const id of users) await admin.auth.admin.deleteUser(id);
   }, 60_000);
+
+  it(
+    "a sellable item and an active table mark menu, tables and QR codes done, for that org only",
+    { timeout: 120_000 },
+    async () => {
+      const other = await owner("venue-other");
+      const otherJar = [...jar];
+      const mine = await owner("venue");
+      const mineJar = [...jar];
+      const read = async (orgId: string) => {
+        const result = await getSetupProgress(orgId);
+        if (!result.ok) throw new Error(result.error.code);
+        return result.data;
+      };
+      const done = async (orgId: string) =>
+        (await read(orgId)).items.filter((i) => i.done).map((i) => i.key);
+
+      expect((await read(mine)).items.map((i) => [i.key, i.available, i.done])).toEqual([
+        ["menu", true, false],
+        ["tables", true, false],
+        ["qr_codes", true, false],
+        ["invite_staff", true, false],
+        ["test_order", false, false],
+      ]);
+
+      const insert = async (table: string, row: object) => {
+        const { data, error } = await admin.from(table).insert(row).select("id").single();
+        if (error) throw new Error(`${table}: ${error.code}`);
+        return data.id as string;
+      };
+      const categoryId = await insert("menu_categories", {
+        org_id: mine,
+        name: "Mains",
+        is_active: false,
+      });
+      const item = { org_id: mine, category_id: categoryId, price: 1000 };
+      await insert("menu_items", { ...item, name: "Draft", is_published: false });
+      await insert("menu_items", { ...item, name: "Published", is_published: true });
+      expect(await done(mine)).toEqual([]); // the category is inactive
+      const activated = await admin
+        .from("menu_categories")
+        .update({ is_active: true })
+        .eq("id", categoryId);
+      expect(activated.error).toBeNull();
+      expect(await done(mine)).toEqual(["menu"]);
+
+      // Tables are written through their functions only, as the signed-in owner.
+      const { data: location } = await admin
+        .from("locations")
+        .select("id")
+        .eq("org_id", mine)
+        .single();
+      const venue = { orgId: mine, locationId: location!.id };
+      const area = await createArea({ ...venue, name: "Hall" });
+      if (!area.ok) throw new Error(`createArea: ${area.error.code}`);
+      const table = await createTable({
+        ...venue,
+        areaId: area.data.areaId,
+        label: "1",
+        capacity: 2,
+      });
+      if (!table.ok) throw new Error(`createTable: ${table.error.code}`);
+      expect(await done(mine)).toEqual(["menu", "tables", "qr_codes"]);
+
+      const { data: role } = await admin
+        .from("roles")
+        .select("id")
+        .eq("org_id", mine)
+        .eq("system_key", "cashier")
+        .single();
+      const invitation = await inviteStaff({
+        orgId: mine,
+        email: `it-setup-venue-cashier-${run}@example.com`,
+        roleId: role!.id,
+        allLocations: true,
+      });
+      if (!invitation.ok) throw new Error(`inviteStaff: ${invitation.error.code}`);
+      expect((await read(mine)).complete).toBe(true);
+
+      jar.clear();
+      for (const [name, value] of otherJar) jar.set(name, value);
+      expect(await done(other)).toEqual([]);
+      jar.clear();
+      for (const [name, value] of mineJar) jar.set(name, value);
+    },
+  );
 
   it(
     "an invitation marks the item done, a revoke undoes it, another org is refused",

@@ -1,7 +1,7 @@
 import { fail } from "../../auth/result";
 
 /**
- * A database error from `save_first_location` or `create_location` as an action result: a stable
+ * A database error from a location function as an action result: a stable
  * code and message keys, never the database's text.
  */
 type DbError = { code?: unknown; message?: unknown } | null | undefined;
@@ -22,6 +22,16 @@ export function locationErrorResult(error: DbError): ReturnType<typeof fail> {
     case "PLAN_LIMIT:locations":
       // The same key createOrganization uses for this limit.
       return fail("feature_unavailable", { form: ["org.plan_limit.locations"] });
+    case "LAST_LOCATION":
+      return fail("conflict", { form: ["location.last_active"] });
+    case "CURRENCY_UNSUPPORTED":
+      return fail("validation", { currency: ["location.currency.unsupported"] });
+    case "REASON_INVALID":
+      return fail("validation", { reason: ["location.reason.required"] });
+  }
+  // The only unique rule a client can break: an active location's name.
+  if (code === "23505" && message.includes("locations_active_name_key")) {
+    return fail("conflict", { name: ["location.name.taken"] });
   }
   if (code === "22023" && message === "invalid timezone") {
     return fail("validation", { timezone: ["location.timezone.invalid"] });

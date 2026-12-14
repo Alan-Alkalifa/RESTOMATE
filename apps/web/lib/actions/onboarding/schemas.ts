@@ -99,6 +99,15 @@ export const completeSchema = z
   .refine(oneOrg, oneOrgError);
 export type CompleteInput = z.input<typeof completeSchema>;
 
+/** The sample-data quick start (M2-BE-11). The language is the owner's: names come out in it. */
+export const sampleDataSchema = z
+  .object({
+    ...orgRef,
+    language: z.enum(["en", "id"], { error: "onboarding.language.invalid" }),
+  })
+  .refine(oneOrg, oneOrgError);
+export type SampleDataInput = z.input<typeof sampleDataSchema>;
+
 /** `FormData` (files included) or a plain object, as a plain object. */
 export function readOnboardingInput(raw: unknown): Record<string, unknown> {
   if (raw instanceof FormData) return Object.fromEntries(raw.entries());
