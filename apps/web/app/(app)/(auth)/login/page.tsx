@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ForgetOnLeave } from "../_components/forget-on-leave";
 import { AuthLoading } from "../_components/auth-chrome";
 import { first, linkErrorFrom, SignedOutOnly } from "../_components/gate";
 import { LoginForm } from "../_components/login-form";
@@ -10,7 +11,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/login">["se
   const next = first(query.next);
   return (
     <SignedOutOnly next={next}>
-      <LoginForm next={next} linkError={linkErrorFrom(query.error)} />
+      <ForgetOnLeave>
+        <LoginForm next={next} linkError={linkErrorFrom(query.error)} />
+      </ForgetOnLeave>
     </SignedOutOnly>
   );
 }

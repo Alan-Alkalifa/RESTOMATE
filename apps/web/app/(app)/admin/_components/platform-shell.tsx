@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { LanguageSwitch } from "@/components/i18n/language-switch";
 import { useI18n } from "@/components/i18n/provider";
 import { OfflineBar } from "@/components/ui/offline-bar";
+import { signOutAndReload } from "@/components/shell/sign-out";
 
 /**
  * The super admin frame (DESIGN.md §6.5, §7.1): a dominant-900 sidebar with the accent "PLATFORM
@@ -77,7 +78,14 @@ export function PlatformShell({
           </span>
           <div className="ml-auto flex items-center gap-3">
             <LanguageSwitch />
-            <form action={signOutAction}>
+            <form
+              action={signOutAction}
+              onSubmit={(event) => {
+                // Before the script loads the browser posts the form, which is a full load already.
+                event.preventDefault();
+                void signOutAndReload(signOutAction);
+              }}
+            >
               <button
                 type="submit"
                 className="min-h-11 rounded-md px-3 text-body-sm font-medium text-text hover:bg-surface-muted"

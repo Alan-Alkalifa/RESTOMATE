@@ -6,7 +6,9 @@ import { useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { signOutAndReload } from "@/components/shell/sign-out";
 import { signOut } from "@/lib/actions/auth/actions";
+import { loginUrl } from "@/lib/auth/next";
 import { acceptInvitation } from "@/lib/actions/staff/actions";
 import { InviteInvalid } from "./chrome";
 
@@ -84,7 +86,8 @@ export function AcceptCard({
           onClick={() =>
             // Ends this session only and returns to this invitation after the next sign-in.
             startTransition(async () => {
-              await signOut({ next: `/invite/accept?token=${token}` });
+              const next = `/invite/accept?token=${token}`;
+              await signOutAndReload(() => signOut({ next }), loginUrl(next));
             })
           }
         >

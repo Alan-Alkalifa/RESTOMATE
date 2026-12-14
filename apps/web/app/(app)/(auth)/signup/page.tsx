@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getPublicSettings } from "@/lib/actions/platform/settings/read";
+import { ForgetOnLeave } from "../_components/forget-on-leave";
 import { AuthLoading } from "../_components/auth-chrome";
 import { first, SignedOutOnly } from "../_components/gate";
 import { isInvitationPath } from "../_components/invitation";
@@ -16,7 +17,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/signup">["s
   const closed = !signupEnabled && !isInvitationPath(next);
   return (
     <SignedOutOnly next={next}>
-      {closed ? <SignupClosed next={next} /> : <SignupForm next={next} />}
+      {closed ? (
+        <SignupClosed next={next} />
+      ) : (
+        <ForgetOnLeave>
+          <SignupForm next={next} />
+        </ForgetOnLeave>
+      )}
     </SignedOutOnly>
   );
 }
