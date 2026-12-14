@@ -21,17 +21,24 @@ import { Icon } from "./icons";
 type FieldContext = { id: string; describedBy?: string; invalid: boolean; required: boolean };
 const FieldCtx = createContext<FieldContext | null>(null);
 
-/** What a control needs from its Field (or from its own props when used on its own). */
-function useControl(own: {
-  id?: string;
-  invalid?: boolean;
-  required?: boolean;
-  "aria-describedby"?: string;
-}) {
+/**
+ * What a control needs from its Field (or from its own props when used on its own). A control with
+ * its own label (checkbox, radio, switch) keeps its own id: sharing the Field's id would give the
+ * input two labels. It still takes the Field's error and description.
+ */
+function useControl(
+  own: {
+    id?: string;
+    invalid?: boolean;
+    required?: boolean;
+    "aria-describedby"?: string;
+  },
+  { ownLabel = false }: { ownLabel?: boolean } = {},
+) {
   const ctx = useContext(FieldCtx);
   const fallbackId = useId();
   return {
-    id: own.id ?? ctx?.id ?? fallbackId,
+    id: own.id ?? (ownLabel ? undefined : ctx?.id) ?? fallbackId,
     invalid: own.invalid ?? ctx?.invalid ?? false,
     required: own.required ?? ctx?.required ?? false,
     describedBy: [own["aria-describedby"], ctx?.describedBy].filter(Boolean).join(" ") || undefined,
@@ -260,7 +267,10 @@ function Choice({
   className,
   ...rest
 }: ChoiceProps & { type: "checkbox" | "radio" }) {
-  const c = useControl({ id: rest.id, invalid, "aria-describedby": rest["aria-describedby"] });
+  const c = useControl(
+    { id: rest.id, invalid, "aria-describedby": rest["aria-describedby"] },
+    { ownLabel: true },
+  );
   const helperId = helper ? `${c.id}-helper` : undefined;
   const describedBy = [c.describedBy, helperId].filter(Boolean).join(" ") || undefined;
   return (
@@ -333,7 +343,10 @@ export type SwitchProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "
 
 /** A pill switch: a native checkbox with `role="switch"`, secondary-600 when on. */
 export function Switch({ label, helper, className, ...rest }: SwitchProps) {
-  const c = useControl({ id: rest.id, "aria-describedby": rest["aria-describedby"] });
+  const c = useControl(
+    { id: rest.id, "aria-describedby": rest["aria-describedby"] },
+    { ownLabel: true },
+  );
   const helperId = helper ? `${c.id}-helper` : undefined;
   return (
     <div className="flex min-h-touch items-start gap-3 py-2.5">
