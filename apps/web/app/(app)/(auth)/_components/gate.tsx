@@ -7,9 +7,13 @@ export function first(value: string | string[] | undefined): string | undefined 
   return Array.isArray(value) ? value[0] : value;
 }
 
-export function linkErrorFrom(value: string | string[] | undefined) {
+const LINK_ERRORS = ["invalid_link", "unavailable", "outcome_unknown"] as const;
+export type LinkError = (typeof LINK_ERRORS)[number];
+
+/** Why `/auth/confirm` sent the visitor here, or nothing for a value it never sends. */
+export function linkErrorFrom(value: string | string[] | undefined): LinkError | undefined {
   const code = first(value);
-  return code === "invalid_link" || code === "unavailable" ? code : undefined;
+  return LINK_ERRORS.find((known) => known === code);
 }
 
 /**

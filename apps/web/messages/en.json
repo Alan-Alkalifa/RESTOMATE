@@ -128,6 +128,7 @@
   "auth.screen.outcome_unknown.title": "We couldn't confirm that this worked",
   "auth.screen.outcome_unknown.login": "Your email address may already be confirmed. Try logging in.",
   "auth.screen.outcome_unknown.forgot": "This link may be used up. Ask for a new one below.",
+  "auth.screen.reset.outcome_unknown": "We couldn't confirm that this worked. Your password may already be changed, so try signing in with the new one.",
   "auth.screen.resend_confirmation.submit": "Send a new link",
   "auth.screen.offline": "You're offline. Connect to the internet to continue.",
   "onboarding.title": "Set up your restaurant",

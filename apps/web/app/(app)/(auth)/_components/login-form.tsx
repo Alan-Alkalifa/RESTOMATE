@@ -15,15 +15,25 @@ import {
   PasswordField,
   SubmitButton,
 } from "./form-parts";
+import type { LinkError } from "./gate";
 import { useAuthForm } from "./use-auth-form";
 
-export function LoginForm({
-  next,
-  linkError,
-}: {
-  next?: string;
-  linkError?: "invalid_link" | "unavailable";
-}) {
+const LINK_MESSAGES: Record<LinkError, { title: string; body: string }> = {
+  invalid_link: {
+    title: "auth.screen.invalid_link.title",
+    body: "auth.screen.invalid_link.login",
+  },
+  unavailable: {
+    title: "auth.screen.unavailable.title",
+    body: "auth.screen.unavailable.description",
+  },
+  outcome_unknown: {
+    title: "auth.screen.outcome_unknown.title",
+    body: "auth.screen.outcome_unknown.login",
+  },
+};
+
+export function LoginForm({ next, linkError }: { next?: string; linkError?: LinkError }) {
   const { t } = useI18n();
   const [resent, setResent] = useState(false);
   const form = useAuthForm({
@@ -48,20 +58,8 @@ export function LoginForm({
       />
       {linkError ? (
         <div role="alert" className="rounded-md bg-warning-50 p-3 text-body-sm text-warning-700">
-          <p className="font-semibold">
-            {t(
-              linkError === "invalid_link"
-                ? "auth.screen.invalid_link.title"
-                : "auth.screen.unavailable.title",
-            )}
-          </p>
-          <p>
-            {t(
-              linkError === "invalid_link"
-                ? "auth.screen.invalid_link.login"
-                : "auth.screen.unavailable.description",
-            )}
-          </p>
+          <p className="font-semibold">{t(LINK_MESSAGES[linkError].title)}</p>
+          <p>{t(LINK_MESSAGES[linkError].body)}</p>
         </div>
       ) : null}
       <form
