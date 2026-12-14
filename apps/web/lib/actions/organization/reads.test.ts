@@ -239,13 +239,18 @@ describe("listLocations", () => {
     const q = world.queries[0];
     expect(q.table).toBe("locations");
     expect(q.select).toBe("id, name, timezone");
-    expect(q.eq).toEqual({ org_id: ORG_A });
+    expect(q.eq).toEqual({ org_id: ORG_A, is_active: true });
     expect(q.limit).toBe(200);
   });
 
   it("reads the verified org even if the request names another one", async () => {
     await listLocations({ orgId: ORG_B });
-    expect(world.queries[0].eq).toEqual({ org_id: ORG_A });
+    expect(world.queries[0].eq).toEqual({ org_id: ORG_A, is_active: true });
+  });
+
+  it("asks for active locations only, so a deactivated one is in no picker or switcher", async () => {
+    await listLocations({ orgId: ORG_A });
+    expect(world.queries[0].eq.is_active).toBe(true);
   });
 
   it("returns only the explicit columns even if a row carries more", async () => {
