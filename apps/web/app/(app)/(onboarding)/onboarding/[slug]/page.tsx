@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getOnboardingState } from "@/lib/actions/onboarding/actions";
 import { getPublicPackages } from "@/lib/actions/public/packages";
@@ -14,6 +15,8 @@ import { Wizard } from "../../_components/wizard";
  */
 async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const [result, plans] = await Promise.all([
     getOnboardingState({ orgSlug: slug }),
     getPublicPackages(),
