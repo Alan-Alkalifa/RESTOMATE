@@ -227,5 +227,13 @@ describe.skipIf(!enabled)("menu actions, end to end (local stack)", () => {
       await setMenuOverride({ orgId, locationId, itemId: item.id, priceOverride: "" }),
     ).toMatchObject({ ok: true });
     expect(await read()).toMatchObject({ price: item.price, priceOverridden: false });
+
+    // Hidden here is reported apart from the other reasons for being unavailable (this item was
+    // archived above).
+    expect(await read()).toMatchObject({ isHidden: false, isAvailable: false });
+    expect(
+      await setMenuOverride({ orgId, locationId, itemId: item.id, isAvailable: false }),
+    ).toMatchObject({ ok: true });
+    expect(await read()).toMatchObject({ isHidden: true, isAvailable: false });
   });
 });

@@ -1,7 +1,7 @@
 -- M2-BE-07: location menu overrides. Override price wins and clearing it inherits, sold out resets
 -- at the location's local midnight, pos.use toggles sold out only, cross-org refused.
 begin;
-select plan(46);
+select plan(59);
 
 -- Fixture. Org A: Jakarta location (L1), Honolulu location (L2). Org B: one location (LB).
 -- Users: 1 owner A, 2 cashier A at L1 (pos.use, no menu.manage), 3 cashier A with no location,
@@ -112,6 +112,38 @@ select throws_ok($$select public.set_menu_override('1a000000-0000-0000-0000-0000
 select throws_ok($$select public.set_menu_override('1b000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', null, 1)$$, 'P0001', 'LOCATION_NOT_FOUND', 'another org''s location is refused');
 select throws_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 1)$$, 'P0001', 'VARIANT_NOT_FOUND', 'another item''s variant is refused');
 select throws_ok($$select public.set_menu_sold_out('1b000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001')$$, 'P0001', 'LOCATION_NOT_FOUND', 'sold out on another org''s location is refused');
+
+-- ---------------------------------------------------------------------------------------------
+-- is_hidden: the override's own state, whatever else makes the item unavailable
+-- ---------------------------------------------------------------------------------------------
+reset role;
+insert into public.menu_categories (id, org_id, name, is_active) values
+  ('c1000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Off season', false);
+insert into public.menu_items (id, org_id, category_id, name, price, is_published) values
+  ('11000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'c1000000-0000-0000-0000-000000000002', 'Seasonal', 15000, true);
+set local role authenticated;
+select pg_temp.act_as(1);
+
+create function pg_temp.item_state(p_location int, p_item int) returns text language sql as $$
+  select 'hidden=' || is_hidden || ' available=' || is_available
+  from public.location_menu_items
+  where location_id = ('1a000000-0000-0000-0000-00000000000' || p_location)::uuid
+    and item_id = ('11000000-0000-0000-0000-00000000000' || p_item)::uuid;
+$$;
+
+select is(pg_temp.item_state(1, 2), 'hidden=false available=false', 'a draft item with no override is not hidden');
+select is(pg_temp.item_state(1, 3), 'hidden=false available=false', 'nor is one in an inactive category');
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000002', null, null, false)$$, 'hide the draft item at L1');
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000003', null, null, false)$$, 'hide the inactive-category item at L1');
+select is(pg_temp.item_state(1, 2), 'hidden=true available=false', 'the draft item is hidden at L1');
+select is(pg_temp.item_state(1, 3), 'hidden=true available=false', 'the inactive-category item is hidden at L1');
+select is(pg_temp.item_state(2, 2), 'hidden=false available=false', 'L2 is unaffected (draft)');
+select is(pg_temp.item_state(2, 3), 'hidden=false available=false', 'L2 is unaffected (inactive category)');
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', null, false)$$, 'hide one variant at L1');
+select is((select is_hidden from public.location_menu_variants where location_id = '1a000000-0000-0000-0000-000000000001' and variant_id = 'a1000000-0000-0000-0000-000000000001'), true, 'the variant is hidden');
+select is((select is_hidden from public.location_menu_variants where location_id = '1a000000-0000-0000-0000-000000000001' and variant_id = 'a1000000-0000-0000-0000-000000000002'), false, 'a variant with only a price override is not');
+select is((select is_hidden from public.location_menu_variants where location_id = '1a000000-0000-0000-0000-000000000002' and variant_id = 'a1000000-0000-0000-0000-000000000001'), false, 'nor is the variant at L2');
+select is(pg_temp.item_state(1, 1), 'hidden=false available=true', 'hiding a variant does not hide its item');
 
 -- ---------------------------------------------------------------------------------------------
 -- pos.use: sold out, but not prices
