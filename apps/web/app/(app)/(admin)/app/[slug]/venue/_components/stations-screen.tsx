@@ -117,7 +117,7 @@ function Content({
 
       {canManage ? (
         <AddStationForm
-          key={signature}
+          key={`add-${signature}`}
           ids={ids}
           disabled={atLimit}
           onDone={() => {
@@ -143,7 +143,7 @@ function Content({
             })}
           </p>
           <StationList
-            key={signature}
+            key={`list-${signature}`}
             ids={ids}
             stations={stations}
             routes={routes}
