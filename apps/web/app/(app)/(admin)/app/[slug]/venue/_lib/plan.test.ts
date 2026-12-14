@@ -4,6 +4,7 @@ import {
   changesByArea,
   clampGrid,
   emptyHistory,
+  freeSpot,
   naturalSort,
   nudge,
   pendingChanges,
@@ -129,5 +130,32 @@ describe("grid helpers", () => {
     expect(
       naturalSort([{ label: "T10" }, { label: "T2" }, { label: "T1" }]).map((t) => t.label),
     ).toEqual(["T1", "T2", "T10"]);
+  });
+});
+
+describe("freeSpot", () => {
+  const at = (x: number, y: number): Pose => ({ x, y, shape: "rect", rotation: 0 });
+  const overlaps = (a: { x: number; y: number }, b: Pose) =>
+    Math.abs(a.x - b.x) < 150 && Math.abs(a.y - b.y) < 135;
+
+  it("starts in the middle of an empty area", () => {
+    expect(freeSpot([])).toEqual({ x: 500, y: 500 });
+  });
+
+  it("never lands on a table that is there, however many are added", () => {
+    const taken: Pose[] = [];
+    for (let i = 0; i < 20; i++) {
+      const spot = freeSpot(taken);
+      expect(taken.some((t) => overlaps(spot, t))).toBe(false);
+      taken.push(at(spot.x, spot.y));
+    }
+  });
+
+  it("still gives a place on the grid when the area is full", () => {
+    const full: Pose[] = [];
+    for (let x = 0; x <= 1000; x += 100) for (let y = 0; y <= 1000; y += 100) full.push(at(x, y));
+    const spot = freeSpot(full);
+    expect(spot.x).toBeLessThanOrEqual(1000);
+    expect(spot.y).toBeLessThanOrEqual(1000);
   });
 });
