@@ -5,6 +5,7 @@ import { LOCATION_PARAM } from "@/components/shell/location-param";
 import { listAreas } from "@/lib/actions/venue/actions";
 import { listLocations } from "@/lib/actions/organization/actions";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "./_components/fresh-on-return";
 import { AreasScreen } from "./_components/areas-screen";
 import { NoLocation } from "./_components/no-location";
 import { VenueLoading, VenueUnavailable } from "./_components/states";
@@ -38,14 +39,16 @@ async function Venue({ params, searchParams }: Props) {
   if (!areas.ok) return areas.error.code === "forbidden" ? <NoAccess /> : <VenueUnavailable />;
 
   return (
-    <AreasScreen
-      orgId={ctx.org.id}
-      locationId={current.id}
-      locationName={current.name}
-      locations={reachable}
-      areas={areas.data.areas}
-      canManage={ctx.permissions.has("tables.manage")}
-    />
+    <FreshOnReturn>
+      <AreasScreen
+        orgId={ctx.org.id}
+        locationId={current.id}
+        locationName={current.name}
+        locations={reachable}
+        areas={areas.data.areas}
+        canManage={ctx.permissions.has("tables.manage")}
+      />
+    </FreshOnReturn>
   );
 }
 
