@@ -39,7 +39,8 @@ vi.mock("../../supabase/server", () => ({
   }),
 }));
 
-import { createLocation, saveFirstLocation } from "./actions";
+import { updateTag } from "next/cache";
+import { createLocation, saveFirstLocation, setLocationActive, updateLocation } from "./actions";
 
 const input = { orgId: ORG, name: "  Pusat  ", taxBps: "1100", taxInclusive: "on" };
 const dbError = (message: string, code = "P0001") => ({ data: null, error: { code, message } });
@@ -146,5 +147,74 @@ describe.each([
     const result = await action(input);
     expect(result).toMatchObject({ ok: false, error: { code: expected } });
     expect(JSON.stringify(result)).not.toContain(message); // never the database text
+  });
+});
+
+describe("updateLocation and setLocationActive", () => {
+  const update = { ...input, locationId: LOCATION };
+  const off = { orgId: ORG, locationId: LOCATION, active: false, reason: "  Closed for good " };
+
+  it("call their function for the verified org and refresh the tag", async () => {
+    vi.mocked(updateTag).mockClear();
+    world.answer = { data: null, error: null };
+    expect(await updateLocation(update)).toEqual({ ok: true, data: { locationId: LOCATION } });
+    expect(await setLocationActive(off)).toEqual({
+      ok: true,
+      data: { locationId: LOCATION, active: false },
+    });
+    expect(world.calls.map((c) => c.fn)).toEqual(["update_location", "set_location_active"]);
+    expect(world.calls[1].args).toEqual({
+      p_org_id: ORG,
+      p_location_id: LOCATION,
+      p_active: false,
+      p_reason: "Closed for good",
+    });
+    expect(updateTag).toHaveBeenCalledTimes(2);
+    expect(updateTag).toHaveBeenCalledWith(`org:${ORG}:locations`);
+  });
+
+  it("needs a reason to deactivate, not to reactivate", async () => {
+    expect(await setLocationActive({ ...off, reason: " " })).toMatchObject({
+      error: { code: "validation", fieldErrors: { reason: ["location.reason.required"] } },
+    });
+    expect(world.calls).toEqual([]);
+    expect(await setLocationActive({ ...off, active: "true", reason: "" })).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("refuses without locations.manage, before the database", async () => {
+    world.org = ctx([]);
+    expect(await updateLocation(update)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(await setLocationActive(off)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(world.calls).toEqual([]);
+  });
+
+  it.each([
+    ["LAST_LOCATION", "P0001", "conflict", { form: ["location.last_active"] }],
+    [
+      "PLAN_LIMIT:locations",
+      "P0001",
+      "feature_unavailable",
+      { form: ["org.plan_limit.locations"] },
+    ],
+    [
+      'duplicate key value violates unique constraint "locations_active_name_key"',
+      "23505",
+      "conflict",
+      { name: ["location.name.taken"] },
+    ],
+    [
+      "CURRENCY_UNSUPPORTED",
+      "P0001",
+      "validation",
+      { currency: ["location.currency.unsupported"] },
+    ],
+    ["REASON_INVALID", "P0001", "validation", { reason: ["location.reason.required"] }],
+  ])("maps %s", async (message, code, expected, fieldErrors) => {
+    vi.mocked(updateTag).mockClear();
+    world.answer = dbError(message, code);
+    expect(await updateLocation(update)).toMatchObject({ error: { code: expected, fieldErrors } });
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

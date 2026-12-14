@@ -1,0 +1,21 @@
+/* What `PrintPortal` puts on paper. Black on white only (DESIGN.md §7.8). */
+.print-root {
+  display: none;
+}
+
+@media print {
+  /* `:has` keeps every other page of the app printing as usual. */
+  html:has(.print-root),
+  body:has(> .print-root) {
+    background: white;
+  }
+
+  body:has(> .print-root) > :not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block;
+    color: black;
+  }
+}
