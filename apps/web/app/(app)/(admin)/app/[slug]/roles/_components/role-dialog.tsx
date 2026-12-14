@@ -67,7 +67,13 @@ export function RoleDialog({
         permissions,
         [PERMISSIONS_SUBMITTED]: "1",
       };
-      const result = mode === "edit" ? await updateRole(input) : await createRole(input);
+      let result: Awaited<ReturnType<typeof createRole | typeof updateRole>>;
+      try {
+        result = mode === "edit" ? await updateRole(input) : await createRole(input);
+      } catch {
+        // Offline or a dropped request: keep the dialog and what was typed.
+        return setFormError(t("error.unavailable"));
+      }
       if (result.ok) return onDone(mode === "edit" ? "updated" : "created");
 
       const next: Record<string, string> = {};

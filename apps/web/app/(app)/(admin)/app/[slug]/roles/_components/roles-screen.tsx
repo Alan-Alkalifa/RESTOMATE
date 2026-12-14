@@ -55,11 +55,21 @@ function RolesContent({
   const toast = useToast();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [pending, startTransition] = useTransition();
+  const [deleteError, setDeleteError] = useState(false);
   const heldSet = new Set(held);
 
   function remove(role: RoleView) {
+    setDeleteError(false);
     startTransition(async () => {
-      const result = await deleteRole({ orgId, roleId: role.id });
+      let result: Awaited<ReturnType<typeof deleteRole>>;
+      try {
+        result = await deleteRole({ orgId, roleId: role.id });
+      } catch {
+        // Offline or a dropped request: keep the confirmation open to try again.
+        // A toast would sit behind the modal, so say it inside the confirmation.
+        setDeleteError(true);
+        return;
+      }
       if (!result.ok) {
         const key =
           Object.values(result.error.fieldErrors ?? {}).flat()[0] ?? `error.${result.error.code}`;
@@ -169,7 +179,10 @@ function RolesContent({
                         variant="ghost"
                         disabled={!reach}
                         title={!reach ? t("roles.permissions.not_held") : undefined}
-                        onClick={() => setDialog({ mode: "delete", role })}
+                        onClick={() => {
+                          setDeleteError(false);
+                          setDialog({ mode: "delete", role });
+                        }}
                       >
                         {t("roles.screen.delete")}
                       </Button>
@@ -226,7 +239,13 @@ function RolesContent({
           </>
         }
       >
-        <span className="sr-only">{t("staff.screen.confirm")}</span>
+        {deleteError ? (
+          <p role="alert" className="rounded-md bg-danger-50 p-3 text-body-sm text-danger-700">
+            {t("error.unavailable")}
+          </p>
+        ) : (
+          <span className="sr-only">{t("staff.screen.confirm")}</span>
+        )}
       </Modal>
     </div>
   );
