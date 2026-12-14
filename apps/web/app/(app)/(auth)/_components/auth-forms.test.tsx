@@ -175,3 +175,40 @@ describe("a native submit never puts field values in the URL", () => {
     expect(fireEvent.submit(container.querySelector("form")!)).toBe(false);
   });
 });
+
+describe.each(["en", "id"] as const)("an unknown outcome (%s)", (locale) => {
+  const m = messages[locale];
+
+  it.each([
+    ["login", <LoginForm key="l" linkError="outcome_unknown" />],
+    ["forgot", <ForgotForm key="f" linkError="outcome_unknown" />],
+  ] as const)("says what to do after a link, on %s", (page, form) => {
+    wrap(form, locale);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain(m["auth.screen.outcome_unknown.title"]);
+    expect(alert.textContent).toContain(m[`auth.screen.outcome_unknown.${page}`]);
+    expect(alert.textContent).not.toContain(m["auth.screen.unavailable.description"]);
+  });
+
+  it("tells the user the new password may already work, with no retry", async () => {
+    actions.resetPassword.mockResolvedValue({ ok: false, error: { code: "outcome_unknown" } });
+    wrap(<ResetForm />, locale);
+    for (const field of document.querySelectorAll('input[type="password"]')) {
+      await userEvent.type(field, "password123");
+    }
+    await userEvent.click(screen.getByRole("button", { name: m["auth.screen.reset.submit"] }));
+
+    expect(await screen.findByText(m["auth.screen.reset.outcome_unknown"])).toBeTruthy();
+    expect(screen.queryByText(m["error.outcome_unknown"])).toBeNull();
+    expect(screen.queryByRole("button", { name: m["common.retry"] })).toBeNull();
+  });
+
+  it("keeps the shared message on other screens", async () => {
+    actions.login.mockResolvedValue({ ok: false, error: { code: "outcome_unknown" } });
+    wrap(<LoginForm />, locale);
+    await userEvent.type(document.querySelector('input[type="email"]')!, "a@b.co");
+    await userEvent.type(document.querySelector('input[type="password"]')!, "x");
+    await userEvent.click(screen.getByRole("button", { name: m["auth.screen.login.submit"] }));
+    expect(await screen.findByText(m["error.outcome_unknown"])).toBeTruthy();
+  });
+});

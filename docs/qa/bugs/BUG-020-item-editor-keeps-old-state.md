@@ -43,3 +43,4 @@ after saving without touching anything, stored: 20000
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | M2 heads with MVA-T38 (#168 `fc6c8977`, #169 `d2c0076a`, #170 `c8c38e67`, #171 `11b654cf`, #174 `de480294`, #175 `eeb897f8`, #176 `6f232dc8`, #177 `5b43a3c3`) | PASS on all 8 screens, production build, desktop and emulated tablet: a second add starts empty; after a change in a second signed-in browser, return by link, BACK and FORWARD shows the stored value and Save unchanged keeps it; a dialog left open is closed | led to BUG-025 (Areas); unsent text in the inline add-area and add-station fields is kept on return |

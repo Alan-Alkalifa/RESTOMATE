@@ -2,7 +2,7 @@
 
 import { Reorder, useDragControls } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { type FormEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { errorMessageKey, fieldMessageKey } from "@/components/shell/action-error";
 import { LOCATION_PARAM } from "@/components/shell/location-param";
@@ -214,6 +214,13 @@ function AreasList({
   const [saving, startSaving] = useTransition();
   const [announcement, setAnnouncement] = useState("");
   const [dialog, setDialog] = useState<Busy>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setDialog(null);
+    },
+    [],
+  );
   const [toggling, setToggling] = useState<string | null>(null);
 
   function change(next: string[]) {

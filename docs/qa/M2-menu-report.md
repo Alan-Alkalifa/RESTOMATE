@@ -1,14 +1,15 @@
 # M2 menu report (M2-QA-03, MVA-T28)
 
-Date: 2026-12-14. Tester: DAVIN. Tree: `qa-m2-integration-2` = `main` plus the M2 stack tops, with #196 (MVA-T36) and REYKI's BUG-017 fix. Environment: local Supabase stack; the app as a **production build** (`next build`, `next start`, dummy values for outside services) and under `next dev`; Chromium. Desktop 1440x900 and **emulated** 1280x800 touch tablet. No physical tablet or staging. Never production.
+Date: 2026-12-14. Tester: DAVIN. Tree: `qa-m2-integration-3` = `main` plus every M2 head including MVA-T38 and #196 (MVA-T36). Environment: local Supabase stack; the app as a **production build** (`next build`, `next start`, dummy values for outside services) and under `next dev`; Chromium. Desktop 1440x900 and **emulated** 1280x800 touch tablet. No physical tablet or staging. Never production.
 
 ## Verdict
 
-**Paused.** MVA-T28 stopped on ALAN's order for the closed-phase hotfixes. So far: **FAIL** on one open bug, BUG-020 (S1, the item editor overwrites data, MVA-T38). The other menu rules pass, including M2-BE-10 ("a subscriber sees a change within 2 seconds").
+**PASS for the menu rules, with BUG-025 (S2, MVA-T39) open on the venue screens.** PLAN's M2 sign-off needs no open S2, so it has to be fixed and retested before M2 closes.
 
-Known limit, not a fail (ALAN): the admin screen repaints 1.8 to 3.0 s (median) after a change, because it re-reads the whole page (`router.refresh`). PLAN 4.1.3 is an M4 line, measured on the POS and customer screens on hosted staging.
-
-The side check also found BUG-021 (S1), BUG-022 (S2) and BUG-023 (S4) in closed phases; they are filed separately, from `main`.
+- BUG-020 (S1, item editor overwrites data): fixed by MVA-T38, retest PASS on all 8 create and edit screens.
+- M2-BE-10 ("a subscriber sees a change within 2 seconds"): PASS.
+- Known limit, not a fail (ALAN): the admin screen repaints 1.8 to 3.0 s (median) after a change, because it re-reads the whole page (`router.refresh`). PLAN 4.1.3 is an M4 line, measured on the POS and customer screens on hosted staging.
+- Found by the side check in closed phases and since handled: BUG-021 (S1) and BUG-022 (S2), retests PASS; BUG-023 (S4, M3).
 
 ## Rules
 
@@ -18,12 +19,14 @@ The side check also found BUG-021 (S1), BUG-022 (S2) and BUG-023 (S4) in closed 
 | Modifier min and max | authoring (screen refuses max under min); `menu_schema`, `menu_actions` pgTAP | PASS |
 | Image type and size; a fake PNG; upload, replace, remove | authoring; `menu_images` pgTAP | PASS: one stored object per item, served as `image/png` |
 | Image tenant scope | `menu_images` pgTAP; `m2-isolation.e2e.ts` (MVA-T26) | PASS |
-| Editing items | "adding a second item", "reopening an item" (marked `test.fail`) | **FAIL**: BUG-020 |
+| Editing items | "adding a second item", "reopening an item" | PASS since MVA-T38 |
+| Every create and edit screen: a second add is empty; return shows stored values | `m2-return.e2e.ts`: locations, areas, tables, QR codes, categories, item editor and groups, location prices, stations | PASS (BUG-020 retest) |
+| Areas shows one add form | `m2-return.e2e.ts` (marked `test.fail`) | **FAIL**: BUG-025 (S2) |
 | Overrides and inheritance, hidden here, draft not shown as hidden | "location prices and hiding"; `menu_overrides` pgTAP | PASS |
 | Cashier marks sold out, can't change prices or the menu | "location prices and hiding" | PASS |
 | Sold out resets at the location's local midnight | `m2-menu-midnight.e2e.ts`; `menu_overrides` pgTAP | PASS, measured below |
 | Reorder by keyboard and by drag; publish, archive, restore | "order by keyboard and by drag" | PASS for categories and items; variant and group order is covered by unit tests and pgTAP only |
-| M2-BE-10: a subscriber sees a change within 2 s | "another open screen" | PASS: message 0.24 to 0.43 s median, 1.4 s at most. Screen repaint is slower (known limit, below) |
+| M2-BE-10: a subscriber sees a change within 2 s | "another open screen is told" | PASS: message 0.24 to 0.43 s median, 1.4 s at most. Screen repaint is slower (known limit, below) |
 | Sample data runs once and respects the table limit; checklist | "sample data"; `sample_data` pgTAP | PASS: a second tab gets "added before"; "4 of 6 tables" on a nearly full plan; checklist 3 of 5 |
 
 ## Midnight, measured
@@ -50,10 +53,18 @@ Click on one screen to the change visible on another: sold out, location price, 
 
 Where the time goes (round D): realtime message 0.43 s median after the click (0.24 s in A and B, never over 2 s); the re-read is sent 0.19 s later; painting takes another 2.3 s median (1.6 to 4.0). Delivery meets M2-BE-10; re-rendering the whole page (`router.refresh`) is what makes the screen slower. Local times swing with machine load; hosted staging was not measured.
 
+Latest runs (the tree with MVA-T38, four repeats over both profiles): every message 0.19 to 0.81 s. One earlier tablet reading under load was 3.2 s.
+
+## Runs and environment notes
+
+The last full runs were on the integration tree with all M2 heads, production build, both profiles. pgTAP on a freshly reset database from that tree: 39 files, 1892 tests, all pass (the isolation tests of #194 are not in this tree). Four tablet tests of the return suite first stopped at sign-in or test-restaurant creation: the local Auth service returned 500 "database error on committing or rolling back transaction: timeout" (load about 6 on a small machine). All four passed on rerun.
+
+One earlier signup (during the #201 retest, `next dev`) answered 200 and sent its email, but no account was saved; not seen again.
+
 ## Not covered
 
 - A real tablet; hosted staging.
-- A complete run of the menu tests under `next dev` (stopped when the task was paused).
+- The menu tests under `next dev` (only partly run before the MVA-T38 change).
 - Deleting a category or modifier group that is in use, on screen (pgTAP covers the refusal).
 - The reconnecting state after a dropped connection, in a browser (unit tests only).
 - Search and filter beyond "Archived".
@@ -61,4 +72,4 @@ Where the time goes (round D): realtime message 0.43 s median after the click (0
 ## Other results in this PR
 
 - BUG-015 retest PASS (#191, #197). BUG-017 retest PASS on `31f4588`, button and drag, desktop and tablet (recorded in #198).
-- New: BUG-019 (S3, B1-T30), BUG-020 (S1, MVA-T38), BUG-021 (S1, B1-T31), BUG-022 (S2, B1-T32), BUG-023 (S4, B1-T33).
+- Found: BUG-019 (S3, fixed with #201), BUG-020 (S1, fixed, MVA-T38), BUG-021 (S1, fixed, #201), BUG-022 (S2, retest PASS, #203), BUG-023 (S4, B1-T33), BUG-024 (S4, B1-T34), BUG-025 (S2, MVA-T39).

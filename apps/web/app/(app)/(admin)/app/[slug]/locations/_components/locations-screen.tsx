@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { NO_UPGRADE, UpgradeNotice, type UpgradeAccess } from "@/components/shell/upgrade";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,13 @@ function LocationsContent({
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [dialog, setDialog] = useState<Dialog>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setDialog(null);
+    },
+    [],
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const active = activeCount(locations);
