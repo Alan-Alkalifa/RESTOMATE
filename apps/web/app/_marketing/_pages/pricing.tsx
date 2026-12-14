@@ -58,12 +58,14 @@ function Mark({ on, t }: { on: boolean; t: Translate }) {
   );
 }
 
-function Cards({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
+// A plan name comes from a platform admin and may be one long word: it has to break, or the page
+// scrolls sideways on a phone (WCAG 1.4.10). Exported for the test that keeps these classes there.
+export function Cards({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
   return (
-    <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {plans.map((plan) => (
-        <li key={plan.key} className="flex">
-          <Card padding="marketing" className="flex w-full flex-col gap-4">
+        <li key={plan.key} className="flex min-w-0">
+          <Card padding="marketing" className="flex w-full min-w-0 flex-col gap-4 wrap-anywhere">
             <h2 className="text-h2 text-text">{plan.name}</h2>
             {plan.description ? (
               <p className="text-body text-text-secondary">{plan.description}</p>
@@ -86,7 +88,12 @@ function Cards({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
             </ul>
             <Link
               href="/signup"
-              className={buttonClasses({ variant: "primary", size: "lg", className: "mt-auto" })}
+              // A button is one line of fixed height by default; this one holds the plan's name.
+              className={buttonClasses({
+                variant: "primary",
+                size: "lg",
+                className: "mt-auto h-auto! min-h-control-lg py-2 text-center whitespace-normal!",
+              })}
             >
               {t("marketing.pricing.cta", { name: plan.name })}
             </Link>
@@ -97,7 +104,7 @@ function Cards({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
   );
 }
 
-function Comparison({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
+export function Comparison({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
   const rows: { id: string; label: string; cell: (plan: PublicPackage) => React.ReactNode }[] = [
     {
       id: "monthly",
@@ -145,7 +152,7 @@ function Comparison({ plans, t }: { plans: PublicPackage[]; t: Translate }) {
                 {t("marketing.pricing.compare.feature")}
               </th>
               {plans.map((plan) => (
-                <th key={plan.key} scope="col" className="p-3 text-text">
+                <th key={plan.key} scope="col" className="p-3 text-text wrap-anywhere">
                   {plan.name}
                 </th>
               ))}
