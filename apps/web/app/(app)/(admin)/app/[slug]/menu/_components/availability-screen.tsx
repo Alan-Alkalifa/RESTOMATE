@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { formatMoney } from "@/components/i18n/format";
 import { useI18n } from "@/components/i18n/provider";
 import { errorMessageKey } from "@/components/shell/action-error";
@@ -93,6 +93,13 @@ function Content({
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setEditing(null);
+    },
+    [],
+  );
 
   const groups = groupMenu(menu.categories, menu.items, query, "all", (tag) =>
     t(`menu.tag.${tag}`),
