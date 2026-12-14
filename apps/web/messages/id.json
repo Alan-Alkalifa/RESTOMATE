@@ -1041,7 +1041,6 @@
   "menu.here.reset": "Kembalikan ke menu",
   "menu.here.save": "Simpan untuk lokasi ini",
   "menu.here.saved": "{name} disimpan untuk lokasi ini.",
-  "menu.here.unavailable": "Item ini masih draf atau kategorinya nonaktif, jadi harga dan visibilitasnya di sini belum bisa diubah. Anda tetap bisa mengembalikannya ke menu.",
   "menu.here.draft": "Draf: tamu tidak melihatnya di lokasi mana pun.",
   "menu.here.empty.title": "Belum ada yang dijual",
   "menu.here.empty.description": "Item muncul di sini setelah ada di menu.",

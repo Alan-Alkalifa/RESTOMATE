@@ -130,7 +130,6 @@ function Content({
     const hasPrice = variant || state.variants.length === 0;
     // A variant can't be put back on sale while its whole item is sold out.
     const soldWithItem = variant && state.soldOut;
-    const editable = canManage && (row.hidden !== null || row.priceOverridden);
     const key = row.variantId ?? itemId;
     return (
       <div className="flex flex-wrap items-center gap-3">
@@ -156,12 +155,12 @@ function Content({
                 )}
               </>
             )}
-            {row.hidden === true && (
+            {row.hidden && (
               <Badge tone="warning" icon={<Icon name="pencil" size={14} />}>
                 {t("menu.here.hidden")}
               </Badge>
             )}
-            {row.hidden === false && (
+            {!row.hidden && (
               <Badge tone="neutral" icon={<Icon name="link" size={14} />}>
                 {t("menu.here.shown")}
               </Badge>
@@ -189,7 +188,7 @@ function Content({
               {t(row.soldOut ? "menu.here.sell_again" : "menu.here.mark_sold_out")}
             </button>
           )}
-          {editable && (
+          {canManage && (
             <button
               type="button"
               aria-label={t("menu.here.change_label", { name })}
@@ -274,7 +273,7 @@ function Content({
               className="overflow-hidden rounded-lg border border-border bg-surface shadow-xs"
             >
               {items.map((item) => {
-                const state = itemState(item, category, location);
+                const state = itemState(item, location);
                 return (
                   <li
                     key={item.id}

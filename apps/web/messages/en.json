@@ -1041,7 +1041,6 @@
   "menu.here.reset": "Reset to the menu",
   "menu.here.save": "Save for this location",
   "menu.here.saved": "{name} saved for this location.",
-  "menu.here.unavailable": "This item is a draft or its category is inactive, so its price and visibility here can't be changed yet. You can still reset it to the menu.",
   "menu.here.draft": "Draft: guests don't see it at any location.",
   "menu.here.empty.title": "Nothing to sell yet",
   "menu.here.empty.description": "Items appear here once the menu has them.",

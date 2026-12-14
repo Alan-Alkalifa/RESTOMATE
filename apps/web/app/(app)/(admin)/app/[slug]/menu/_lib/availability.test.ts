@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { LocationMenu, MenuCategory, MenuItem } from "@/lib/actions/menu/read";
+import type { LocationMenu, MenuItem } from "@/lib/actions/menu/read";
 import { itemState, msUntilMidnight } from "./availability";
 
-const category = { id: "c", name: "Food", isActive: true } as MenuCategory;
 const item = {
   id: "i",
   name: "Rice",
@@ -18,6 +17,7 @@ const location: LocationMenu = {
       price: 27000,
       priceOverridden: true,
       isAvailable: false,
+      isHidden: true,
       isSoldOut: true,
     },
   ],
@@ -26,7 +26,7 @@ const location: LocationMenu = {
 
 describe("itemState", () => {
   it("takes price and state from the location and keeps the menu's price beside them", () => {
-    expect(itemState(item, category, location)).toMatchObject({
+    expect(itemState(item, location)).toMatchObject({
       price: 27000,
       menuPrice: 25000,
       priceOverridden: true,
@@ -34,14 +34,14 @@ describe("itemState", () => {
       soldOut: true,
     });
   });
-  it("does not claim to know if a draft or an inactive category's item is hidden", () => {
-    expect(itemState({ ...item, isPublished: false }, category, location).hidden).toBeNull();
-    expect(itemState(item, { ...category, isActive: false }, location).hidden).toBeNull();
+  it("takes hidden from the override, not from availability", () => {
+    const draft = { items: [{ ...location.items[0], isHidden: false }], variants: [] };
+    expect(itemState(item, draft).hidden).toBe(false);
   });
   it("falls back to the menu when the location read has no row yet", () => {
-    const state = itemState(item, category, { items: [], variants: [] });
-    expect(state).toMatchObject({ price: 25000, hidden: null });
-    expect(state.variants[0]).toMatchObject({ price: 30000, hidden: null, soldOut: false });
+    const state = itemState(item, { items: [], variants: [] });
+    expect(state).toMatchObject({ price: 25000, hidden: false });
+    expect(state.variants[0]).toMatchObject({ price: 30000, hidden: false, soldOut: false });
   });
 });
 
