@@ -124,6 +124,34 @@ describe("areas screen", () => {
     await waitFor(() => expect(names()).toEqual(["Indoor", "Terrace"]));
   });
 
+  // BUG-017: `refresh` is a mock here, so the list is never re-read and the props stay old.
+  it("saves a move straight back while the list has not been re-read", async () => {
+    actions.reorderAreas.mockResolvedValue({ ok: true, data: undefined });
+    show([A, B]);
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace up" }));
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace down" }));
+    await waitFor(() => expect(actions.reorderAreas).toHaveBeenCalledTimes(2));
+    expect(actions.reorderAreas).toHaveBeenLastCalledWith({
+      orgId: ORG,
+      locationId: LOC,
+      areaIds: [A.id, B.id],
+    });
+    expect(names()).toEqual(["Indoor", "Terrace"]);
+  });
+
+  it("puts back the last saved order, not the one first read, when a later save fails", async () => {
+    actions.reorderAreas
+      .mockResolvedValueOnce({ ok: true, data: undefined })
+      .mockRejectedValueOnce(new Error("offline"));
+    show([A, B]);
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace up" }));
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace down" }));
+    expect(await screen.findByText(messages.en["error.unavailable"])).toBeTruthy();
+    expect(names()).toEqual(["Terrace", "Indoor"]);
+  });
+
   it("adds an area, and shows the server's refusal under the field", async () => {
     actions.createArea.mockResolvedValueOnce({
       ok: false,
