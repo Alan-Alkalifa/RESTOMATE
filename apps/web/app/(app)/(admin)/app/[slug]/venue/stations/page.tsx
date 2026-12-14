@@ -4,6 +4,7 @@ import { NoAccess } from "@/components/shell/notices";
 import { getMenu } from "@/lib/actions/menu/read";
 import { listCategoryStations, listStations } from "@/lib/actions/venue/stations";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "../_components/fresh-on-return";
 import { NoLocation } from "../_components/no-location";
 import { VenueLoading, VenueUnavailable } from "../_components/states";
 import { StationsScreen } from "../_components/stations-screen";
@@ -42,19 +43,21 @@ async function Stations({ params, searchParams }: Props) {
   }
 
   return (
-    <StationsScreen
-      // A change of location starts the screen afresh.
-      key={current.id}
-      slug={ctx.org.slug}
-      orgId={ctx.org.id}
-      locationId={current.id}
-      locationName={current.name}
-      locations={reachable}
-      stations={stations.data.stations}
-      routes={routes.data.categories}
-      categories={menu.data.categories.map(({ id, name }) => ({ id, name }))}
-      canManage={canManage}
-    />
+    <FreshOnReturn>
+      <StationsScreen
+        // A change of location starts the screen afresh.
+        key={current.id}
+        slug={ctx.org.slug}
+        orgId={ctx.org.id}
+        locationId={current.id}
+        locationName={current.name}
+        locations={reachable}
+        stations={stations.data.stations}
+        routes={routes.data.categories}
+        categories={menu.data.categories.map(({ id, name }) => ({ id, name }))}
+        canManage={canManage}
+      />
+    </FreshOnReturn>
   );
 }
 
