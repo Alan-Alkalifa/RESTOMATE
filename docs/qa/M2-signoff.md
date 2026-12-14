@@ -10,9 +10,11 @@
 
 ## Verdict
 
-**PASS (local).** Every PLAN §6.4 line and the phase exit pass, and no S1 or S2 bug is open. Open bugs are S4 only (BUG-018, BUG-023, BUG-024).
+**PASS (local).** Every PLAN §6.4 line and the phase exit pass, and no S1 or S2 bug is open. Open bugs are S4 only (BUG-018, BUG-023, BUG-024, BUG-026).
 
-One thing must be done before Close merges the QA PRs: #198 still marks the BUG-017 test `test.fail`. The bug is fixed, so the test now passes and Playwright counts that as a failure. The mark has to be removed, or E2E goes red.
+**Before Close: CI's E2E job does not finish on the M2 tree.** The job stops at 25 minutes (`ci.yml`). On #198 (`c6647de`, based on `qa-m2-integration-4`) it was cancelled after about 234 of 296 tests, and #206's E2E was cancelled the same way. `main` already takes about 22 minutes, and the menu specs of #206 add much more, so E2E will not complete on `main` after Close as the job stands. ALAN has assigned sharding it (B1-T35, ADIT); Close waits on that. This is a CI limit, not a product bug; nothing below rests on a CI run.
+
+In the cancelled #198 run, all 8 venue tests passed, BUG-017 included (its `test.fail` mark is removed). The B1-T27 long plan name test failed twice on tablet; the error text was lost with the cancel, and it passed in the full local run above. It waited for "Plan saved.", which only flashes after a save that changes a value (BUG-026, S4, on `main`); that is the likely cause, inferred, and the test is fixed in #211.
 
 ## Acceptance lines
 
@@ -49,7 +51,7 @@ M2 QA tasks: isolation and limits (M2-QA-01) PASS, venue (M2-QA-02) PASS, menu (
 
 The 4 failures, none a product bug:
 
-- 2: `m2-venue` BUG-017, desktop and tablet: "expected to fail, but passed" (the fix is in).
+- 2: `m2-venue` BUG-017, desktop and tablet: "expected to fail, but passed" (the fix is in). The mark is now removed (`c6647de`), and the test's first click is repeated until saved, because it could land before hydration under `next dev`: 4 of 4 passed on the fixed screen, 2 of 2 failed on the unfixed one.
 - 2: `onboarding-journey`, desktop and tablet: "Invitation sent." did not appear. My production-build server was set to send real mail with a dummy key and the send was refused (403). Run again the way CI serves the app (`next dev`, mail logged): 2 of 2 passed.
 
 Skipped, on each profile: the funnel journey, the typed-before-hydration case, three live rate-limit tests and the timed preview run. They skip themselves in this setup.
@@ -76,6 +78,7 @@ PASS. From a click on one screen to the realtime message on another: medians 0.2
 | BUG-018 "Could not validate `instant`" in dev and CI server logs on redirect or 404 | S4 | B1-T29 |
 | BUG-023 onboarding wizard saves old values | S4 | B1-T33 |
 | BUG-024 platform settings "Saved." vanishes | S4 | B1-T34 |
+| BUG-026 plan editor "Plan saved." vanishes after a change (same cause as BUG-024; write-up in #211) | S4 | suggested: B1-T34 |
 | `next dev` only: one extra re-read on first mount (#175 note); on a slow machine this was seen to stall Locations return and Availability for minutes (REYKI, T39 dev run), cause not confirmed; production unaffected; B1-T32's `FreshOnReturn` copy may fix it at Close. Not reproduced by QA | dev only | Carried to M3; adopt B1-T32's copy at Close; ALAN checks again after Close |
 | Optimistic concurrency: refuse a save when the record changed since it was opened (needs a contract change) | open decision | M3 Plan |
 
