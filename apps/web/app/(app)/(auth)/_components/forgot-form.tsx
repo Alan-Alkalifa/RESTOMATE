@@ -10,9 +10,25 @@ import { forgotPasswordSchema } from "@/lib/actions/auth/schemas";
 import { LOGIN_PATH } from "@/lib/auth/next";
 import { CheckEmail } from "./check-email";
 import { AuthHeading, EmailField, FormErrorBanner, SubmitButton } from "./form-parts";
+import type { LinkError } from "./gate";
 import { useAuthForm } from "./use-auth-form";
 
-export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavailable" }) {
+const LINK_MESSAGES: Record<LinkError, { title: string; body: string }> = {
+  invalid_link: {
+    title: "auth.screen.invalid_link.title",
+    body: "auth.screen.invalid_link.forgot",
+  },
+  unavailable: {
+    title: "auth.screen.unavailable.title",
+    body: "auth.screen.unavailable.description",
+  },
+  outcome_unknown: {
+    title: "auth.screen.outcome_unknown.title",
+    body: "auth.screen.outcome_unknown.forgot",
+  },
+};
+
+export function ForgotForm({ linkError }: { linkError?: LinkError }) {
   const { t } = useI18n();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useAuthForm({
@@ -34,20 +50,8 @@ export function ForgotForm({ linkError }: { linkError?: "invalid_link" | "unavai
       />
       {linkError ? (
         <div role="alert" className="rounded-md bg-warning-50 p-3 text-body-sm text-warning-700">
-          <p className="font-semibold">
-            {t(
-              linkError === "invalid_link"
-                ? "auth.screen.invalid_link.title"
-                : "auth.screen.unavailable.title",
-            )}
-          </p>
-          <p>
-            {t(
-              linkError === "invalid_link"
-                ? "auth.screen.invalid_link.forgot"
-                : "auth.screen.unavailable.description",
-            )}
-          </p>
+          <p className="font-semibold">{t(LINK_MESSAGES[linkError].title)}</p>
+          <p>{t(LINK_MESSAGES[linkError].body)}</p>
         </div>
       ) : null}
       <form

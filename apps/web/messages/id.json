@@ -128,6 +128,7 @@
   "auth.screen.outcome_unknown.title": "Kami tidak bisa memastikan ini berhasil",
   "auth.screen.outcome_unknown.login": "Alamat email Anda mungkin sudah dikonfirmasi. Coba masuk.",
   "auth.screen.outcome_unknown.forgot": "Tautan ini mungkin sudah terpakai. Minta tautan baru di bawah ini.",
+  "auth.screen.reset.outcome_unknown": "Kami tidak bisa memastikan ini berhasil. Kata sandi Anda mungkin sudah berubah, jadi coba masuk dengan kata sandi baru.",
   "auth.screen.resend_confirmation.submit": "Kirim tautan baru",
   "auth.screen.offline": "Anda sedang offline. Hubungkan ke internet untuk melanjutkan.",
   "onboarding.title": "Siapkan restoran Anda",
