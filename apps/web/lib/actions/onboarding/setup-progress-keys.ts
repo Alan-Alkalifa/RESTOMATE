@@ -15,9 +15,12 @@ export type SetupItem = {
 };
 export type SetupProgress = {
   items: SetupItem[];
-  /** Every item is done: the dashboard hides the checklist. */
+  /** Every available item is done: the dashboard hides the checklist. */
   complete: boolean;
 };
 
-/** Refresh when an invitation is made, resent, revoked or accepted. */
+/**
+ * Refresh when an invitation is made, resent, revoked or accepted. Menu and table changes don't
+ * refresh it: they show on a read within the cache window.
+ */
 export const setupProgressTag = (orgId: string) => `org:${orgId}:setup-progress`;

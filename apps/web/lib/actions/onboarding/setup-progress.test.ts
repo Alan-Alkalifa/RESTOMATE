@@ -21,6 +21,8 @@ type Count = { count: number | null; error: unknown };
 const world = {} as {
   user: "signed-in" | "signed-out" | "outage";
   permissions: readonly string[];
+  menu: Count;
+  tables: Count;
   members: Count;
   invitations: Count;
   queries: { table: string; filters: unknown[][] }[];
@@ -59,7 +61,14 @@ const client = () => ({
     world.queries.push({ table, filters });
     const query = {
       then: (resolve: (v: Count) => unknown) =>
-        resolve(table === "organization_members" ? world.members : world.invitations),
+        resolve(
+          {
+            menu_items: world.menu,
+            tables: world.tables,
+            organization_members: world.members,
+            staff_invitations: world.invitations,
+          }[table]!,
+        ),
     } as Record<string, unknown>;
     for (const name of ["select", "eq", "is", "gt"])
       query[name] = (...args: unknown[]) => (filters.push([name, ...args]), query);
@@ -71,10 +80,10 @@ vi.mock("../../supabase/admin", () => ({ createAdminClient: () => client() }));
 
 import { getSetupProgress } from "./setup-progress";
 
-const items = (invited: boolean) => [
-  { key: "menu", done: false, available: false },
-  { key: "tables", done: false, available: false },
-  { key: "qr_codes", done: false, available: false },
+const items = ({ menu = false, tables = false, invited = false } = {}) => [
+  { key: "menu", done: menu, available: true },
+  { key: "tables", done: tables, available: true },
+  { key: "qr_codes", done: tables, available: true },
   { key: "invite_staff", done: invited, available: true },
   { key: "test_order", done: false, available: false },
 ];
@@ -84,6 +93,8 @@ beforeEach(() => {
   Object.assign(world, {
     user: "signed-in",
     permissions: PERMISSION_KEYS,
+    menu: { count: 0, error: null },
+    tables: { count: 0, error: null },
     members: { count: 1, error: null },
     invitations: { count: 0, error: null },
     queries: [],
@@ -91,10 +102,34 @@ beforeEach(() => {
 });
 
 describe("getSetupProgress", () => {
-  it("a new restaurant has nothing done; unbuilt features are unavailable", async () => {
+  it("a new restaurant has nothing done; only orders are unavailable", async () => {
     expect(await getSetupProgress(ORG)).toEqual({
       ok: true,
-      data: { items: items(false), complete: false },
+      data: { items: items(), complete: false },
+    });
+  });
+
+  it("a published menu item marks the menu done, and nothing else", async () => {
+    world.menu = { count: 1, error: null };
+    expect(await getSetupProgress(ORG)).toMatchObject({
+      data: { items: items({ menu: true }), complete: false },
+    });
+  });
+
+  it("an active table marks tables and QR codes done", async () => {
+    world.tables = { count: 3, error: null };
+    expect(await getSetupProgress(ORG)).toMatchObject({
+      data: { items: items({ tables: true }), complete: false },
+    });
+  });
+
+  it("is complete when every available item is done", async () => {
+    world.menu = { count: 1, error: null };
+    world.tables = { count: 1, error: null };
+    world.invitations = { count: 1, error: null };
+    expect(await getSetupProgress(ORG)).toEqual({
+      ok: true,
+      data: { items: items({ menu: true, tables: true, invited: true }), complete: true },
     });
   });
 
@@ -102,18 +137,32 @@ describe("getSetupProgress", () => {
     await getSetupProgress(ORG);
     world.invitations = { count: 1, error: null };
     expect(await getSetupProgress(ORG)).toMatchObject({
-      data: { items: items(true), complete: false },
+      data: { items: items({ invited: true }), complete: false },
     });
   });
 
   it("so does a second member", async () => {
     world.members = { count: 2, error: null };
-    expect(await getSetupProgress(ORG)).toMatchObject({ data: { items: items(true) } });
+    expect(await getSetupProgress(ORG)).toMatchObject({
+      data: { items: items({ invited: true }) },
+    });
   });
 
-  it("counts this org's members and its open, unexpired invitations only", async () => {
+  it("counts this org's sellable items, active tables, members and open invitations only", async () => {
     await getSetupProgress(ORG);
     const byTable = Object.fromEntries(world.queries.map((q) => [q.table, q.filters]));
+    expect(byTable.menu_items).toEqual([
+      ["select", "id, menu_categories!inner(is_active)", { count: "exact", head: true }],
+      ["eq", "org_id", ORG],
+      ["eq", "is_published", true],
+      ["is", "archived_at", null],
+      ["eq", "menu_categories.is_active", true],
+    ]);
+    expect(byTable.tables).toEqual([
+      ["select", "id", { count: "exact", head: true }],
+      ["eq", "org_id", ORG],
+      ["eq", "is_active", true],
+    ]);
     expect(byTable.organization_members).toContainEqual(["eq", "org_id", ORG]);
     expect(byTable.staff_invitations).toEqual([
       ["select", "id", { count: "exact", head: true }],
@@ -154,6 +203,8 @@ describe("getSetupProgress", () => {
   });
 
   it.each([
+    ["the menu fails", () => (world.menu = { count: null, error: { code: "X" } })],
+    ["tables fail", () => (world.tables = { count: null, error: { code: "X" } })],
     ["members fail", () => (world.members = { count: null, error: { code: "X" } })],
     ["invitations fail", () => (world.invitations = { count: null, error: { code: "X" } })],
     ["no count comes back", () => (world.invitations = { count: null, error: null })],
