@@ -546,13 +546,18 @@ test("packages: an edit shows on /pricing and on the plan screen at once, an arc
     await wizPage.goto(`/onboarding/${slug2}`, { timeout: 120_000 });
     await expect(wizPage.getByRole("radio", { name: /Pro/ })).toBeVisible({ timeout: 60_000 });
 
+    // Other specs leave restaurants on Pro (this file too, further down), so ask: the editor confirms
+    // a save only when there are some.
+    const onPro = sql(
+      `select count(*) from public.subscriptions s join public.packages p on p.id = s.package_id where p.key = 'pro' and s.status in ('trialing','active','past_due')`,
+    );
     await editPackage(
       admin,
       "Pro",
       async (p) => {
         await p.getByLabel("Trial length (days)").fill("0");
       },
-      null,
+      onPro === "0" ? null : /restaurant/,
     );
     await wizPage.reload();
     await expect(wizPage.getByRole("heading", { name: "Choose your plan" })).toBeVisible({
@@ -859,6 +864,13 @@ test("plan editor: limits, features and currency changes show in the tenant deta
   }
 });
 
+/** The next Server Action's reply: by then it has saved and refreshed its cache tags. */
+const actionAnswered = (page: Page) =>
+  page.waitForResponse(
+    (r) => r.request().method() === "POST" && !!r.request().headers()["next-action"],
+    { timeout: 60_000 },
+  );
+
 test("a long plan name wraps on /pricing and /id/pricing at 320 px (B1-T27)", async ({
   browser,
 }) => {
@@ -879,7 +891,9 @@ test("a long plan name wraps on /pricing and /id/pricing at 320 px (B1-T27)", as
     await admin.locator('input[name="sortOrder"]').fill("99");
     await admin.locator('input[name="priceMonthly"]').fill("25000");
     await admin.locator('input[name="priceYearly"]').fill("250000");
+    const created = actionAnswered(admin);
     await admin.getByRole("button", { name: "Create plan" }).click();
+    await created;
     await expect
       .poll(() => sql(`select count(*) from public.packages where key = '${key}'`), {
         timeout: 60_000,
@@ -908,8 +922,11 @@ test("a long plan name wraps on /pricing and /id/pricing at 320 px (B1-T27)", as
       await admin.goto(`/admin/packages/${id}`, { timeout: 120_000 });
       await waitForHydratedForm(admin, "plan editor");
       await admin.getByRole("switch", { name: "Show on the pricing page" }).uncheck();
+      // Not "Plan saved.": a save that changes a value shows it only for a moment (BUG-026).
+      const hidden = actionAnswered(admin);
       await admin.getByRole("button", { name: "Save changes" }).click();
-      await expect(admin.getByText("Plan saved.")).toBeVisible({ timeout: 60_000 });
+      await hidden;
+      expect(sql(`select is_public from public.packages where id = '${id}'`)).toBe("f");
       sql(`delete from public.packages where key = '${key}'`);
       await visitor.goto("/pricing", { timeout: 120_000 });
       await expect(visitor.getByRole("heading", { level: 2, name })).toHaveCount(0);
