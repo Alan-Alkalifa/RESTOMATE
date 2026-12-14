@@ -94,6 +94,7 @@ const member = (id: string, userId: string, over: Record<string, unknown> = {}) 
   role_id: R_CASH,
   status: "active",
   deactivated_at: null,
+  all_locations: false,
   ...over,
 });
 
@@ -162,11 +163,13 @@ describe("listMembers", () => {
       roleKey: "owner",
       status: "active",
       deactivatedAt: null,
+      allLocations: true, // an Owner always reaches every location
       locationIds: [],
     });
     expect(r.data.members.filter((m) => m.isSelf)).toHaveLength(1);
     const zed = r.data.members.find((m) => m.userId === U2)!;
     expect(zed.locationIds).toEqual([LOC1, LOC2]);
+    expect(zed.allLocations).toBe(false);
     expect(zed).toMatchObject({ isSelf: false, roleKey: "cashier", roleName: "Cashier" });
   });
 
@@ -197,7 +200,7 @@ describe("listMembers", () => {
     const by = (t: string) => world.queries.find((q) => q.table === t)!;
     expect(by("organization_members")).toMatchObject({
       client: "user",
-      select: "id, user_id, role_id, status, deactivated_at",
+      select: "id, user_id, role_id, status, deactivated_at, all_locations",
       eq: { org_id: ORG },
     });
     expect(by("roles")).toMatchObject({ client: "user", eq: { org_id: ORG } });
@@ -227,4 +230,14 @@ describe("listMembers", () => {
       });
     },
   );
+});
+
+describe("listMembers: the all-locations flag", () => {
+  it("shows the flag and an empty list for a flagged member, even with old location rows", async () => {
+    world.members = [member("m-zed", U2, { all_locations: true })];
+    world.links = [{ member_id: "m-zed", location_id: LOC1 }];
+    const r = await listMembers({ orgId: ORG });
+    const zed = r.ok && r.data.members[0];
+    expect(zed).toMatchObject({ allLocations: true, locationIds: [] });
+  });
 });

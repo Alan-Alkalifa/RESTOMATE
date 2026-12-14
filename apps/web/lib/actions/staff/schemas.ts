@@ -49,6 +49,10 @@ export const listInvitationsSchema = z.object({
   ),
 });
 
+/** "All locations" or a list, never both (the one rule of invitations and member edits). */
+const neverBoth = (v: { allLocations: boolean; locationIds: string[] }) =>
+  !(v.allLocations && v.locationIds.length > 0);
+
 export const inviteSchema = z
   .object({
     orgId: orgIdSchema,
@@ -61,10 +65,7 @@ export const inviteSchema = z
     path: ["locationIds"],
     error: "staff.locations.required",
   })
-  .refine((v) => !(v.allLocations && v.locationIds.length > 0), {
-    path: ["locationIds"],
-    error: "staff.locations.invalid",
-  });
+  .refine(neverBoth, { path: ["locationIds"], error: "staff.locations.invalid" });
 
 /** `listMembers` takes the same input as `listInvitations`. */
 export const listMembersSchema = listInvitationsSchema;
@@ -78,7 +79,10 @@ export const memberRefSchema = z.object({
   memberId: id("staff.member.invalid"),
 });
 export const changeRoleSchema = memberRefSchema.extend({ roleId: id("staff.role.invalid") });
-export const setLocationsSchema = memberRefSchema.extend({ locationIds });
+/** `allLocations: true` (with no list) or a list, which may be empty to leave the member at none. */
+export const setLocationsSchema = memberRefSchema
+  .extend({ allLocations: checkbox, locationIds })
+  .refine(neverBoth, { path: ["locationIds"], error: "staff.locations.invalid" });
 export const acceptSchema = z.object({
   token: z
     .string({ error: "staff.invitation.invalid" })
