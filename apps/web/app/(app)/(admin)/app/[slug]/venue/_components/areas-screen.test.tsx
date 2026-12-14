@@ -40,22 +40,22 @@ const A = area(1, "Indoor");
 const B = area(2, "Terrace");
 const C = area(3, "Garden", false);
 
-const show = (areas: Area[], canManage = true) =>
-  render(
-    <MotionProvider>
-      <I18nProvider locale="en" messages={messages.en}>
-        <AreasScreen
-          slug="demo"
-          orgId={ORG}
-          locationId={LOC}
-          locationName="Pusat"
-          locations={[{ id: LOC, name: "Pusat" }]}
-          areas={areas}
-          canManage={canManage}
-        />
-      </I18nProvider>
-    </MotionProvider>,
-  );
+const tree = (areas: Area[], canManage = true) => (
+  <MotionProvider>
+    <I18nProvider locale="en" messages={messages.en}>
+      <AreasScreen
+        slug="demo"
+        orgId={ORG}
+        locationId={LOC}
+        locationName="Pusat"
+        locations={[{ id: LOC, name: "Pusat" }]}
+        areas={areas}
+        canManage={canManage}
+      />
+    </I18nProvider>
+  </MotionProvider>
+);
+const show = (areas: Area[], canManage = true) => render(tree(areas, canManage));
 
 const names = () =>
   screen.getAllByRole("listitem").map((li) => li.querySelector("span.truncate")?.textContent);
@@ -82,6 +82,18 @@ describe("areas screen", () => {
     show([]);
     expect(screen.getByText(messages.en["venue.areas.empty.title"])).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add area" })).toBeTruthy();
+  });
+
+  it("keeps one add form however often the list is re-read (BUG-025)", () => {
+    const error = vi.spyOn(console, "error");
+    const view = show([A, B]);
+    view.rerender(tree([A, B, C])); // added
+    view.rerender(tree([A, { ...B, name: "Patio" }, C])); // renamed
+    view.rerender(tree([{ ...B, name: "Patio" }, A, C])); // moved
+    expect(screen.getAllByRole("button", { name: "Add area" })).toHaveLength(1);
+    expect(names()).toEqual(["Patio", "Indoor", "Garden"]);
+    expect(error.mock.calls.flat().join(" ")).not.toContain("same key");
+    error.mockRestore();
   });
 
   it("is read-only without tables.manage", () => {
@@ -132,6 +144,34 @@ describe("areas screen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Move Indoor down" }));
     expect(await screen.findByText(messages.en["venue.area.order.stale"])).toBeTruthy();
     await waitFor(() => expect(names()).toEqual(["Indoor", "Terrace"]));
+  });
+
+  // BUG-017: `refresh` is a mock here, so the list is never re-read and the props stay old.
+  it("saves a move straight back while the list has not been re-read", async () => {
+    actions.reorderAreas.mockResolvedValue({ ok: true, data: undefined });
+    show([A, B]);
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace up" }));
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace down" }));
+    await waitFor(() => expect(actions.reorderAreas).toHaveBeenCalledTimes(2));
+    expect(actions.reorderAreas).toHaveBeenLastCalledWith({
+      orgId: ORG,
+      locationId: LOC,
+      areaIds: [A.id, B.id],
+    });
+    expect(names()).toEqual(["Indoor", "Terrace"]);
+  });
+
+  it("puts back the last saved order, not the one first read, when a later save fails", async () => {
+    actions.reorderAreas
+      .mockResolvedValueOnce({ ok: true, data: undefined })
+      .mockRejectedValueOnce(new Error("offline"));
+    show([A, B]);
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace up" }));
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Move Terrace down" }));
+    expect(await screen.findByText(messages.en["error.unavailable"])).toBeTruthy();
+    expect(names()).toEqual(["Terrace", "Indoor"]);
   });
 
   it("adds an area, and shows the server's refusal under the field", async () => {

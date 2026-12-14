@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { listAreas, listTableQrCodes } from "@/lib/actions/venue/actions";
 import { getOrgContext } from "@/lib/auth";
+import { FreshOnReturn } from "../_components/fresh-on-return";
 import { NoLocation } from "../_components/no-location";
 import { QrScreen } from "../_components/qr-screen";
 import { VenueLoading, VenueUnavailable } from "../_components/states";
@@ -15,6 +17,8 @@ type Props = {
 /** The QR codes of one location's tables, to download and print. */
 async function Qr({ params, searchParams }: Props) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const query = await searchParams;
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
@@ -37,17 +41,19 @@ async function Qr({ params, searchParams }: Props) {
   if (!areas.ok || !codes.ok) return <VenueUnavailable />;
 
   return (
-    <QrScreen
-      key={current.id}
-      slug={ctx.org.slug}
-      orgId={ctx.org.id}
-      restaurant={ctx.org.name}
-      locationId={current.id}
-      locationName={current.name}
-      locations={reachable}
-      areas={areas.data.areas}
-      codes={codes.data.codes}
-    />
+    <FreshOnReturn>
+      <QrScreen
+        key={current.id}
+        slug={ctx.org.slug}
+        orgId={ctx.org.id}
+        restaurant={ctx.org.name}
+        locationId={current.id}
+        locationName={current.name}
+        locations={reachable}
+        areas={areas.data.areas}
+        codes={codes.data.codes}
+      />
+    </FreshOnReturn>
   );
 }
 
