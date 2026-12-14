@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getLocale } from "@/components/i18n/server";
 import { NoAccess } from "@/components/shell/notices";
@@ -10,6 +11,8 @@ import { LocationsScreen } from "./_components/locations-screen";
 /** Locations: list, add, edit, deactivate and reactivate. */
 async function Locations({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await getOrgContext({ slug });
   // The layout already refused every other answer. A member without the permission sees a notice
   // inside the shell, never a 404 (auth.md).
