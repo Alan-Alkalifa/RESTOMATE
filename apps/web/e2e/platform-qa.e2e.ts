@@ -546,13 +546,18 @@ test("packages: an edit shows on /pricing and on the plan screen at once, an arc
     await wizPage.goto(`/onboarding/${slug2}`, { timeout: 120_000 });
     await expect(wizPage.getByRole("radio", { name: /Pro/ })).toBeVisible({ timeout: 60_000 });
 
+    // Other specs leave restaurants on Pro (this file too, further down), so ask: the editor confirms
+    // a save only when there are some.
+    const onPro = sql(
+      `select count(*) from public.subscriptions s join public.packages p on p.id = s.package_id where p.key = 'pro' and s.status in ('trialing','active','past_due')`,
+    );
     await editPackage(
       admin,
       "Pro",
       async (p) => {
         await p.getByLabel("Trial length (days)").fill("0");
       },
-      null,
+      onPro === "0" ? null : /restaurant/,
     );
     await wizPage.reload();
     await expect(wizPage.getByRole("heading", { name: "Choose your plan" })).toBeVisible({
