@@ -6,6 +6,8 @@ Date: 2026-12-14. Tester: DAVIN. Tree: `qa-m2-integration` = `main` plus the M2 
 
 **PASS** for the venue walkthrough on both projects, and for scan and rotation. Open: BUG-017 (S3), BUG-018 (S4). No open S1 or S2 from this task.
 
+**Update (2026-12-14):** BUG-017 is fixed (`31f4588`, MVA-T37) and retested. Its test is no longer marked `test.fail`, and its first click is repeated until saved, because it could land before hydration on a slow `next dev`. This branch is now based on `qa-m2-integration-4`.
+
 ## Walkthrough (`apps/web/e2e/m2-venue.e2e.ts`)
 
 | Check | Result |

@@ -139,7 +139,6 @@ test("locations: add, edit, deactivate with a reason, reactivate, and the plan l
 test("areas: moving one up and straight back down stores the order on screen (BUG-017)", async ({
   page,
 }) => {
-  test.fail(true, "BUG-017: the second move is dropped while the list still holds the old order");
   test.setTimeout(420_000);
   const r = await restaurant(page);
   sql(
@@ -156,8 +155,12 @@ test("areas: moving one up and straight back down stores the order on screen (BU
     if (route.request().headers().rsc) await new Promise((done) => setTimeout(done, 8_000));
     await route.continue();
   });
-  await page.getByRole("button", { name: "Move Terrace up" }).click();
-  await expect.poll(stored, { timeout: 60_000 }).toBe("Terrace,Indoor");
+  // The first click can land before the page is hydrated (slow `next dev`), so it is repeated until saved.
+  await expect(async () => {
+    if (stored() !== "Terrace,Indoor")
+      await page.getByRole("button", { name: "Move Terrace up" }).click({ timeout: 5_000 });
+    await expect.poll(stored, { timeout: 12_000 }).toBe("Terrace,Indoor");
+  }).toPass({ timeout: 90_000 });
   await page.getByRole("button", { name: "Move Terrace down" }).click();
   await expect(
     page.getByRole("button", { name: "Move Terrace down" }),
