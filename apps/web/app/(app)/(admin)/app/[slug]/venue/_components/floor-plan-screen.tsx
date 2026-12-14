@@ -19,6 +19,7 @@ import {
   changesByArea,
   currentPose,
   emptyHistory,
+  freeSpot,
   naturalSort,
   pendingChanges,
   record,
@@ -431,10 +432,12 @@ function FloorPlanContent({
           areas={areas}
           areaId={area.id}
           table={dialog.kind === "edit" ? dialog.table : undefined}
-          placeAt={{
-            x: 500 + ((areaTables.length % 5) - 2) * 40,
-            y: 500 + ((areaTables.length % 5) - 2) * 30,
-          }}
+          // The area can be changed in the dialog, so the place is worked out for the one chosen.
+          placeAt={(target) =>
+            freeSpot(
+              tables.filter((tb) => tb.areaId === target).map((tb) => currentPose(tb, overrides)),
+            )
+          }
           onClose={() => setDialog(null)}
           onDone={() =>
             done(dialog.kind === "edit" ? "venue.table.updated" : "venue.table.created")
