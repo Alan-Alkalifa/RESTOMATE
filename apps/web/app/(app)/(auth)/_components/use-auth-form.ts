@@ -24,6 +24,9 @@ type Options<V extends Record<string, string>, D> = {
   onSuccess?: (data: D, values: V) => void;
 };
 
+const isRedirect = (thrown: unknown) =>
+  String((thrown as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
+
 const subscribeNever = () => () => {};
 
 /** False in the server's HTML and while React hydrates it, true from the first client render after. */
@@ -89,6 +92,17 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
     run();
   }
 
+  /** A password is not kept once it has done its work (BUG-021). */
+  function forgetPasswords() {
+    setValues((all) => {
+      const next = { ...all };
+      for (const key of Object.keys(next)) {
+        if (/password/i.test(key)) (next as Record<string, string>)[key] = "";
+      }
+      return next;
+    });
+  }
+
   /** Validates, then calls the action. Also used by the "Try again" button. */
   function run() {
     if (pending) return;
@@ -107,11 +121,15 @@ export function useAuthForm<V extends Record<string, string>, D = void>({
     startTransition(async () => {
       try {
         const result = await submit(payload);
-        if (!result) return; // the action redirected
-        if (result.ok) onSuccess?.(result.data, values);
-        else setError(result.error);
-      } catch {
-        setError({ code: "unavailable" });
+        if (!result) return forgetPasswords(); // the action redirected
+        if (result.ok) {
+          forgetPasswords();
+          onSuccess?.(result.data, values);
+        } else setError(result.error);
+      } catch (thrown) {
+        // A redirecting action reaches the caller as a rejection: it worked, and the page is leaving.
+        if (isRedirect(thrown)) forgetPasswords();
+        else setError({ code: "unavailable" });
       }
     });
   }
