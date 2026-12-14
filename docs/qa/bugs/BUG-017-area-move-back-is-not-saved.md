@@ -34,3 +34,4 @@ Received: "Terrace,Indoor"
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | `31f4588` (#169, MVA-T37) | PASS: moving an area down and back saves, by button and by drag, desktop and emulated tablet, with the page's re-read held 8 s (4 of 4) | reorder by button and drag |
