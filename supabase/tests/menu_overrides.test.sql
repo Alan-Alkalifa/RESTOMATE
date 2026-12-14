@@ -1,15 +1,16 @@
 -- M2-BE-07: location menu overrides. Override price wins and clearing it inherits, sold out resets
 -- at the location's local midnight, pos.use toggles sold out only, cross-org refused.
 begin;
-select plan(59);
+select plan(72);
 
 -- Fixture. Org A: Jakarta location (L1), Honolulu location (L2). Org B: one location (LB).
 -- Users: 1 owner A, 2 cashier A at L1 (pos.use, no menu.manage), 3 cashier A with no location,
--- 4 owner B, 5 kitchen A (neither permission).
+-- 4 owner B, 5 kitchen A (neither permission), 6 manager A, 7 custom role A with menu.manage only,
+-- who works at L1 only (BUG-016).
 insert into auth.users (id, instance_id, aud, role, email)
 select ('00000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
        '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ovr' || n || '@example.test'
-from generate_series(1, 5) n;
+from generate_series(1, 7) n;
 
 insert into public.organizations (id, name, slug) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'A', 'ovr-a'),
@@ -163,6 +164,48 @@ select pg_temp.act_as(3);
 select throws_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001')$$, '42501', 'FORBIDDEN', 'a cashier with no location cannot');
 select pg_temp.act_as(5);
 select throws_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001')$$, '42501', 'FORBIDDEN', 'kitchen (no pos.use, no menu.manage) cannot');
+
+-- ---------------------------------------------------------------------------------------------
+-- BUG-016: menu.manage needs access to the location too
+-- ---------------------------------------------------------------------------------------------
+reset role;
+-- No signed-in user while writing the fixture: the escalation guards would judge it as them.
+select set_config('request.jwt.claims', '', true);
+insert into public.roles (id, org_id, name) values
+  ('7a000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Menu editor');
+insert into public.role_permissions (role_id, org_id, permission_key) values
+  ('7a000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'menu.manage');
+insert into public.organization_members (org_id, user_id, role_id)
+select r.org_id, v.user_id::uuid, r.id
+from (values
+  ('00000000-0000-0000-0000-000000000006', 'manager', null),
+  ('00000000-0000-0000-0000-000000000007', null, '7a000000-0000-0000-0000-000000000001')
+) v(user_id, system_key, role_id)
+join public.roles r on r.org_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  and (r.system_key = v.system_key or r.id = v.role_id::uuid);
+insert into public.location_staff (member_id, location_id, org_id)
+select m.id, '1a000000-0000-0000-0000-000000000001', m.org_id
+from public.organization_members m where m.user_id = '00000000-0000-0000-0000-000000000007';
+set local role authenticated;
+
+select pg_temp.act_as(7);
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', null, 26000)$$, 'menu.manage at L1 changes a price there');
+select lives_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001')$$, 'and marks sold out there');
+select lives_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', null, false)$$, 'and back on sale');
+select throws_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, 1)$$, '42501', 'FORBIDDEN', 'menu.manage cannot change a price at a location they do not work at');
+select throws_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, null, false)$$, '42501', 'FORBIDDEN', 'nor hide an item there');
+select throws_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001')$$, '42501', 'FORBIDDEN', 'nor mark it sold out there');
+select throws_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, false)$$, '42501', 'FORBIDDEN', 'nor put it back on sale there');
+select throws_ok($$select public.set_menu_override('1b000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001', null, 1)$$, 'P0001', 'LOCATION_NOT_FOUND', 'another org''s location is still not found');
+
+select pg_temp.act_as(6);
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, 26000)$$, 'a manager reaches every location (price)');
+select lives_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001')$$, 'a manager reaches every location (sold out)');
+select pg_temp.act_as(1);
+select lives_ok($$select public.set_menu_override('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, null)$$, 'so does the owner (price)');
+select lives_ok($$select public.set_menu_sold_out('1a000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001', null, false)$$, 'so does the owner (sold out)');
+select pg_temp.act_as(2);
+select throws_ok($$select public.set_menu_sold_out('1b000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001')$$, '42501', 'FORBIDDEN', 'pos.use is not told about another org''s location');
 
 -- ---------------------------------------------------------------------------------------------
 -- Isolation
