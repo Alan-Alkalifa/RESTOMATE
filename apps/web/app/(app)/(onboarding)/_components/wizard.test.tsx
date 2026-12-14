@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/components/i18n/provider";
@@ -190,4 +190,17 @@ describe("onboarding wizard", () => {
     expect(await screen.findByText(messages.en["org.plan_limit.staff"])).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
   });
+});
+
+describe("a native submit never puts field values in the URL (B1-T17)", () => {
+  it.each(["location", "branding", "plan"] as const)(
+    "the %s step is method=post, has no action, and is handled by script once loaded",
+    (step) => {
+      const { container } = show(state({ step }), [plan("pro", "Pro", 14)]);
+      const form = container.querySelector("form");
+      expect(form?.getAttribute("method")?.toLowerCase()).toBe("post");
+      expect(form?.hasAttribute("action")).toBe(false);
+      expect(fireEvent.submit(form!)).toBe(false);
+    },
+  );
 });
