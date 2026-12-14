@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
@@ -46,6 +46,19 @@ const SLUG_MESSAGE: Record<SlugReason, string> = {
 
 type Values = { name: string; slug: string };
 
+/**
+ * What the user typed into the server's HTML before React took over (BUG-005). Hydration leaves it
+ * in the controls while the state still holds the defaults, so the next render would erase it.
+ */
+function readTypedEarly(form: HTMLFormElement): Partial<Values> {
+  const typed: Partial<Values> = {};
+  for (const key of ["name", "slug"] as const) {
+    const control = form.elements.namedItem(key);
+    if (control instanceof HTMLInputElement && control.value !== "") typed[key] = control.value;
+  }
+  return typed;
+}
+
 type FormError = { code: string; fieldErrors?: Record<string, string[]> };
 
 export function CreateRestaurantForm() {
@@ -57,6 +70,17 @@ export function CreateRestaurantForm() {
   const [error, setError] = useState<FormError | null>(null);
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Before any other render: take over what is already in the controls.
+  useLayoutEffect(() => {
+    if (!formRef.current) return;
+    const typed = readTypedEarly(formRef.current);
+    if (Object.keys(typed).length === 0) return;
+    if (typed.slug !== undefined) setSlugEdited(true);
+    else if (typed.name !== undefined) typed.slug = slugify(typed.name);
+    setValues((all) => ({ ...all, ...typed }));
+  }, []);
 
   const slug = normalizeSlug(values.slug);
 
@@ -171,7 +195,13 @@ export function CreateRestaurantForm() {
         <h1 className="text-h2 text-text">{t("onboarding.title")}</h1>
         <p className="text-body text-text-secondary">{t("onboarding.subtitle")}</p>
       </div>
-      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <form
+        ref={formRef}
+        method="post"
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-h3 text-text">{t("onboarding.section.restaurant")}</legend>
           <Field label={t("onboarding.field.name")} error={fieldError("name")} required>
