@@ -76,7 +76,7 @@ PASS. From a click on one screen to the realtime message on another: medians 0.2
 | BUG-018 "Could not validate `instant`" in dev and CI server logs on redirect or 404 | S4 | B1-T29 |
 | BUG-023 onboarding wizard saves old values | S4 | B1-T33 |
 | BUG-024 platform settings "Saved." vanishes | S4 | B1-T34 |
-| Dev-only extra re-read: under `next dev` the M2 `FreshOnReturn` reads once more on first mount; production is unaffected. B1-T32's copy in `components/shell/` handles it and is to be adopted (noted in #175; not measured by QA) | dev only | at Close |
+| `next dev` only: one extra re-read on first mount (#175 note); on a slow machine this was seen to stall Locations return and Availability for minutes (REYKI, T39 dev run), cause not confirmed; production unaffected; B1-T32's `FreshOnReturn` copy may fix it at Close. Not reproduced by QA | dev only | ALAN checks again after Close |
 | Optimistic concurrency: refuse a save when the record changed since it was opened (needs a contract change) | open decision | M3 Plan |
 
 ## Seen, not filed
