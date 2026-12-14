@@ -42,72 +42,36 @@ async function sample(
 }
 
 /**
- * Samples until the element has settled instead of for a fixed time, so a slow runner cannot cut the
- * window short. Every inline style write Motion makes is recorded as it happens (MutationObserver), on top
- * of a per-frame read, so the values seen do not depend on how many frames this sampler itself got.
- * "Settled" is 15 frames in a row with the same transform and opacity after the element appeared; the
- * `maxMs` limit only ends a run that never settles.
+ * The transform at five points of each transform animation on the open dialog, read by seeking the
+ * animation itself. Empty when the dialog has none.
  */
-async function sampleUntilSettled(
-  page: Page,
-  selector: string,
-  maxMs: number,
-  trigger: () => Promise<void>,
-): Promise<Sample[]> {
-  const sampler = page.evaluate(
-    ([sel, limit]) =>
-      new Promise<Sample[]>((resolve) => {
-        const out: Sample[] = [];
-        const ids = new Map<Element, number>();
-        const idOf = (el: Element) => {
-          if (!ids.has(el)) ids.set(el, ids.size);
-          return ids.get(el)!;
-        };
-        const record = (el: Element, key: string) => {
-          const style = getComputedStyle(el);
-          out.push({ key, transform: style.transform, opacity: style.opacity });
-        };
-        const observer = new MutationObserver((records) => {
-          for (const r of records) {
-            const el = r.target as Element;
-            if (el.matches(sel) || el.closest(sel) || el.querySelector(sel))
-              record(el, `w${idOf(el)}`);
-          }
-        });
-        observer.observe(document.documentElement, {
-          attributes: true,
-          attributeFilter: ["style"],
-          subtree: true,
-        });
-        const start = performance.now();
-        let last = "";
-        let still = 0;
-        const finish = () => {
-          observer.disconnect();
-          resolve(out);
-        };
-        const tick = () => {
-          const el = document.querySelector(sel);
-          if (el) {
-            let node: Element | null = el;
-            let state = "";
-            for (let depth = 0; node && depth < 3; depth += 1, node = node.parentElement) {
-              const style = getComputedStyle(node);
-              state += `${style.transform}|${style.opacity};`;
-              out.push({ key: `f${depth}`, transform: style.transform, opacity: style.opacity });
-            }
-            still = state === last ? still + 1 : 0;
-            last = state;
-          }
-          if (still >= 15 || performance.now() - start > limit) finish();
-          else requestAnimationFrame(tick);
-        };
+async function seekDialogTransforms(page: Page): Promise<Sample[]> {
+  return page.evaluate(() => {
+    const dialog = document.querySelector("dialog[open]");
+    const moving = (dialog?.getAnimations() ?? []).filter((animation) =>
+      (animation.effect as KeyframeEffect).getKeyframes().some((frame) => "transform" in frame),
+    );
+    return moving.flatMap((animation, index) => {
+      const duration = Number(animation.effect!.getComputedTiming().duration);
+      return [0, 0.25, 0.5, 0.75, 1].map((point) => {
+        animation.currentTime = duration * point;
+        const style = getComputedStyle(dialog!);
+        return { key: `${index}`, transform: style.transform, opacity: style.opacity };
+      });
+    });
+  });
+}
+
+async function waitForFrames(page: Page, count: number): Promise<void> {
+  await page.evaluate(
+    (frames) =>
+      new Promise<void>((resolve) => {
+        let left = frames;
+        const tick = () => (--left > 0 ? requestAnimationFrame(tick) : resolve());
         requestAnimationFrame(tick);
       }),
-    [selector, maxMs] as const,
+    count,
   );
-  await trigger();
-  return sampler;
 }
 
 /** For a failure message: which elements changed transform, and a few of the values. */
@@ -189,53 +153,41 @@ async function lenisTakesOverWheel(page: Page): Promise<boolean> {
 test.describe("reduced motion off (control)", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("the modal moves when motion is allowed", async ({ page }, testInfo) => {
+  test("the modal moves when motion is allowed", async ({ page }) => {
     await page.goto("/dev");
     const button = page.getByRole("button", { name: "Open modal" });
     await expect(button).toBeVisible({ timeout: 60_000 });
-    // Two things can make one run see nothing, and they are told apart on purpose:
-    //  - the click did nothing: the button is on screen from the server render before React has attached
-    //    its handler (a late hydration, worst on the slower tablet runs), so the dialog never opens. The
-    //    click is simply repeated.
-    //  - the dialog opened but the sampler saw no movement: the animation lasts about 200 ms and a starved
-    //    runner can hide it. Opening the modal again is the same check on a fresh animation.
-    // The test passes as soon as one opening shows movement. It fails if the dialog never opens or if no
-    // opening shows movement, with a message that says which.
-    // Only the open dialog is watched: the page also holds the sheet's closed <dialog>, which never
-    // animates and would make the sampler think everything had settled before the modal started.
-    const open = "dialog[open]";
-    const dialog = page.locator(open);
-    let saw = false;
-    let attempts = 0;
-    let opened = 0;
-    let last: Sample[] = [];
-    for (let attempt = 1; attempt <= 8 && !saw; attempt += 1) {
-      attempts = attempt;
-      last = await sampleUntilSettled(page, open, 3_000, () => button.click());
-      if (last.length === 0) continue; // the click did nothing; try again
-      opened += 1;
-      saw = moves(last);
-      if (!saw) {
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden({ timeout: 10_000 });
-      }
-    }
-    // Always recorded, so a run that needed more than one try is visible even though it passes.
-    testInfo.annotations.push({
-      type: "motion-control",
-      description: `${saw ? "movement seen" : "NO movement"} after ${attempts} try(ies), dialog opened ${opened} time(s)`,
-    });
-    if (attempts > 1)
-      console.warn(
-        `reduced-motion control needed ${attempts} tries, the dialog opened ${opened} time(s) (slow runner or late hydration?)`,
-      );
+    // The button is in the server render before React has attached its handler.
+    await expect
+      .poll(
+        () => button.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))),
+        {
+          message: "the gallery never hydrated",
+          timeout: 60_000,
+        },
+      )
+      .toBe(true);
+    // The closed dialog finishes its own "out" state just after it mounts. That has to happen before the
+    // click: on `next dev` a click that beats it gets the dialog closed again by the late completion
+    // (BUG-013), and the modal then never reopens.
+    await waitForFrames(page, 30);
+
+    // Freeze animation time (Chrome DevTools), so the enter animation waits at its start however slow the
+    // runner is, and can be read from the animation itself instead of by catching frames.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+
+    await button.click();
+    let samples: Sample[] = [];
+    await expect
+      .poll(async () => (samples = await seekDialogTransforms(page)).length, {
+        message: "the open dialog has no transform animation",
+      })
+      .toBeGreaterThan(0);
     expect(
-      opened,
-      `the dialog never opened in ${attempts} clicks (button clicked before hydration?)`,
-    ).toBeGreaterThan(0);
-    expect(
-      saw,
-      `the control saw no movement in ${opened} openings, so the check cannot tell: ${movingDetail(last)}`,
+      moves(samples),
+      `the control saw no movement, so the check cannot tell: ${JSON.stringify(samples)}`,
     ).toBe(true);
   });
 
