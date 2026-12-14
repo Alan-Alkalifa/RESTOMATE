@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { errorMessageKey } from "@/components/shell/action-error";
 import { LOCATION_PARAM } from "@/components/shell/location-param";
@@ -19,6 +19,7 @@ import {
   changesByArea,
   currentPose,
   emptyHistory,
+  freeSpot,
   naturalSort,
   pendingChanges,
   record,
@@ -85,6 +86,13 @@ function FloorPlanContent({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [dialog, setDialog] = useState<Dialog>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setDialog(null);
+    },
+    [],
+  );
   const [limitHit, setLimitHit] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const lastNudge = useRef<{ id: string; at: number } | null>(null);
@@ -431,10 +439,12 @@ function FloorPlanContent({
           areas={areas}
           areaId={area.id}
           table={dialog.kind === "edit" ? dialog.table : undefined}
-          placeAt={{
-            x: 500 + ((areaTables.length % 5) - 2) * 40,
-            y: 500 + ((areaTables.length % 5) - 2) * 30,
-          }}
+          // The area can be changed in the dialog, so the place is worked out for the one chosen.
+          placeAt={(target) =>
+            freeSpot(
+              tables.filter((tb) => tb.areaId === target).map((tb) => currentPose(tb, overrides)),
+            )
+          }
           onClose={() => setDialog(null)}
           onDone={() =>
             done(dialog.kind === "edit" ? "venue.table.updated" : "venue.table.created")

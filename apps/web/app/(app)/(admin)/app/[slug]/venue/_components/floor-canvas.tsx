@@ -105,8 +105,13 @@ export function FloorCanvas({
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) onSelect(null);
         }}
-        style={{ aspectRatio: String(CANVAS_ASPECT) }}
-        className="relative w-full rounded-xl border border-border bg-dominant-50"
+        // As wide as the page, but no taller than the room left under the toolbar, so the whole plan
+        // shows on a 1280x800 tablet. 31rem keeps the smallest table at the 44 px touch size.
+        style={{
+          aspectRatio: String(CANVAS_ASPECT),
+          maxWidth: `max(31rem, calc((100dvh - 29rem) * ${CANVAS_ASPECT}))`,
+        }}
+        className="relative mx-auto w-full rounded-xl border border-border bg-dominant-50"
       >
         {placed.map((item) => {
           const { table } = item;
@@ -135,7 +140,7 @@ export function FloorCanvas({
                 height: `${(size.h / GRID) * 100 * CANVAS_ASPECT}%`,
               }}
               className={cn(
-                "absolute flex -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center justify-center overflow-hidden border-2 bg-surface px-1 text-center shadow-xs outline-none",
+                "@container absolute flex -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center justify-center overflow-hidden border-2 bg-surface px-1 text-center shadow-xs outline-none",
                 "focus-visible:ring-2 focus-visible:ring-secondary-600 focus-visible:ring-offset-2",
                 canManage && "cursor-grab touch-none active:cursor-grabbing",
                 pose.shape === "round" ? "rounded-full" : "rounded-lg",
@@ -147,8 +152,12 @@ export function FloorCanvas({
               <span className="max-w-full truncate text-body-sm font-semibold text-text">
                 {table.label}
               </span>
-              <span className="max-w-full truncate text-caption text-text-secondary">
+              {/* A narrow table has no room for the words; its accessible name always has them. */}
+              <span className="hidden max-w-full truncate text-caption text-text-secondary @min-[3rem]:block">
                 {t("venue.floor.seats", { count: table.capacity })}
+              </span>
+              <span className="max-w-full text-caption text-text-secondary @min-[3rem]:hidden">
+                {table.capacity}
               </span>
             </div>
           );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useState, useTransition } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { PrintPortal } from "@/components/print/print-portal";
 import { errorMessageKey } from "@/components/shell/action-error";
@@ -61,6 +61,13 @@ function QrContent({
   const toast = useToast();
   const [areaId, setAreaId] = useState("");
   const [rotating, setRotating] = useState<string | null>(null);
+  // A dialog left open would still hold what it was opened with (BUG-020).
+  useLayoutEffect(
+    () => () => {
+      setRotating(null);
+    },
+    [],
+  );
   const [job, setJob] = useState<PrintJob | null>(null);
 
   const sorted = naturalSort(codes);
