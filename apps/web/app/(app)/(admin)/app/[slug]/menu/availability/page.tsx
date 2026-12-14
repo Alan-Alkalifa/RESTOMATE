@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NoAccess } from "@/components/shell/notices";
 import { getLocationMenu, getMenu } from "@/lib/actions/menu/read";
@@ -13,6 +14,8 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<VenueSea
 /** What one location sells: its prices, hidden items and sold out today. */
 async function Availability({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  // Request time only: reading the session compares its expiry with `Date.now()` (BUG-004).
+  await connection();
   const result = await getOrgContext({ slug });
   if (!result.ok) return <VenueUnavailable />;
   const { ctx } = result;
