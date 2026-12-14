@@ -1,6 +1,7 @@
 import "server-only";
 import type { Database } from "@restomate/db";
 import { cacheLife, cacheTag } from "next/cache";
+import { getSupabaseEnv } from "../../env";
 import { createStatelessAuthClient } from "../../supabase/stateless";
 import { PUBLIC_PACKAGES_TAG, type PublicPackage } from "./types";
 
@@ -48,7 +49,7 @@ function toPublicPackage(row: PackageRow): PublicPackage {
  * lifetime too short to keep, so a failure is never baked into a page or served after recovery.
  * Render it inside `<Suspense>`.
  */
-export async function getPublicPackages(): Promise<PublicPackage[] | null> {
+async function readPublicPackages(): Promise<PublicPackage[] | null> {
   "use cache";
   cacheTag(PUBLIC_PACKAGES_TAG);
   try {
@@ -62,4 +63,19 @@ export async function getPublicPackages(): Promise<PublicPackage[] | null> {
     cacheLife("seconds");
     return null;
   }
+}
+
+/**
+ * `readPublicPackages` behind one check: with no Supabase variables (a build with no database) the
+ * answer is `null` without entering the cache at all. A cache entry with the "seconds" lifetime made
+ * the prerender warn "Unexpected cache miss after cache warming" (B1-T14).
+ */
+export async function getPublicPackages(): Promise<PublicPackage[] | null> {
+  try {
+    getSupabaseEnv();
+  } catch {
+    console.error("[public] packages_unavailable");
+    return null;
+  }
+  return readPublicPackages();
 }

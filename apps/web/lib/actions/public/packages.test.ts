@@ -10,6 +10,7 @@ const world = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   error: null as unknown,
   throws: false,
+  noEnv: false,
   calls: [] as string[],
   tags: [] as string[],
   life: "",
@@ -22,6 +23,12 @@ vi.mock("next/cache", () => ({
   cacheLife: (profile: string) => (world.life = profile),
   updateTag: (tag: string) => {
     if (world.entry?.tags.includes(tag)) world.entry = undefined;
+  },
+}));
+vi.mock("../../env", () => ({
+  getSupabaseEnv: () => {
+    if (world.noEnv) throw new Error("no env");
+    return { url: "http://localhost", publishableKey: "key" };
   },
 }));
 vi.mock("../../supabase/stateless", () => ({
@@ -78,6 +85,7 @@ beforeEach(() => {
     rows: [row()],
     error: null,
     throws: false,
+    noEnv: false,
     calls: [],
     tags: [],
     life: "",
@@ -159,5 +167,13 @@ describe("getPublicPackages", () => {
     world.error = null;
     world.throws = false;
     expect(await cached()).toHaveLength(1);
+  });
+
+  it("without a Supabase environment answers null and never enters the cache (B1-T14)", async () => {
+    world.noEnv = true;
+    expect(await cached()).toBeNull();
+    expect(world.calls).toEqual([]);
+    expect(world.life).toBe(""); // no lifetime was set, so no cache entry exists to miss
+    expect(world.tags).toEqual([]);
   });
 });
