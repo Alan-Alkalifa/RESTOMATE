@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getTranslate } from "@/components/i18n/server";
+import { FreshOnReturn } from "@/components/shell/fresh-on-return";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPlatformSettings } from "@/lib/actions/platform/settings/actions";
 import { LoadError } from "../tenants/_components/load-error";
@@ -12,35 +13,37 @@ import { TaxSetting } from "./_components/tax-setting";
 async function Settings() {
   const [{ t }, result] = await Promise.all([getTranslate(), getPlatformSettings()]);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-h1 text-text">{t("platform.settings.title")}</h1>
-        <p className="text-body-sm text-text-secondary">{t("platform.settings.description")}</p>
+    <FreshOnReturn fallback={<SettingsLoading />}>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-h1 text-text">{t("platform.settings.title")}</h1>
+          <p className="text-body-sm text-text-secondary">{t("platform.settings.description")}</p>
+        </div>
+        {result.ok ? (
+          // Keyed by the stored values, so each form starts again from what the server now holds.
+          <>
+            <SignupSetting
+              key={`s-${result.data.signupEnabled}`}
+              enabled={result.data.signupEnabled}
+            />
+            <BannerSetting
+              key={`b-${JSON.stringify(result.data.maintenanceBanner)}`}
+              banner={result.data.maintenanceBanner}
+            />
+            <CurrenciesSetting
+              key={`c-${result.data.defaultCurrencies.join(",")}`}
+              currencies={result.data.defaultCurrencies}
+            />
+            <TaxSetting
+              key={`t-${JSON.stringify(result.data.taxPresets)}`}
+              presets={result.data.taxPresets}
+            />
+          </>
+        ) : (
+          <LoadError titleKey="platform.settings.error.title" />
+        )}
       </div>
-      {result.ok ? (
-        // Keyed by the stored values, so each form starts again from what the server now holds.
-        <>
-          <SignupSetting
-            key={`s-${result.data.signupEnabled}`}
-            enabled={result.data.signupEnabled}
-          />
-          <BannerSetting
-            key={`b-${JSON.stringify(result.data.maintenanceBanner)}`}
-            banner={result.data.maintenanceBanner}
-          />
-          <CurrenciesSetting
-            key={`c-${result.data.defaultCurrencies.join(",")}`}
-            currencies={result.data.defaultCurrencies}
-          />
-          <TaxSetting
-            key={`t-${JSON.stringify(result.data.taxPresets)}`}
-            presets={result.data.taxPresets}
-          />
-        </>
-      ) : (
-        <LoadError titleKey="platform.settings.error.title" />
-      )}
-    </div>
+    </FreshOnReturn>
   );
 }
 
