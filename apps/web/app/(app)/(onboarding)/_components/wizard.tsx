@@ -250,7 +250,12 @@ export function Wizard({
   let body: ReactNode;
   if (view === "location") {
     body = (
-      <form onSubmit={submit(saveLocation)} noValidate className="flex flex-col gap-6">
+      <form
+        method="post"
+        onSubmit={submit(saveLocation)}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         <Section title={t("onboarding.location.title")} intro={t("onboarding.location.intro")} />
         <div className="flex flex-col gap-4">
           <Field label={t("onboarding.field.location_name")} error={fieldError("name")} required>
@@ -322,7 +327,12 @@ export function Wizard({
     );
   } else if (view === "branding") {
     body = (
-      <form onSubmit={submit(() => saveBranding(false))} noValidate className="flex flex-col gap-6">
+      <form
+        method="post"
+        onSubmit={submit(() => saveBranding(false))}
+        noValidate
+        className="flex flex-col gap-6"
+      >
         <Section title={t("onboarding.branding.title")} intro={t("onboarding.branding.intro")} />
         <div className="flex flex-col gap-4">
           <Field
@@ -403,7 +413,7 @@ export function Wizard({
     );
   } else {
     body = (
-      <form onSubmit={submit(finish)} noValidate className="flex flex-col gap-6">
+      <form method="post" onSubmit={submit(finish)} noValidate className="flex flex-col gap-6">
         <Section title={t("onboarding.plan.title")} intro={t("onboarding.plan.intro")} />
         <fieldset className="flex flex-col gap-3">
           <legend className="sr-only">{t("onboarding.plan.choose")}</legend>
