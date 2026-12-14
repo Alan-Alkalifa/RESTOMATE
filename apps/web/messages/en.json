@@ -71,6 +71,7 @@
   "error.rate_limited": "Too many tries. Try again in a few minutes.",
   "error.not_found": "We couldn't find this.",
   "error.unavailable": "We couldn't reach the service. Nothing was changed. Try again.",
+  "error.outcome_unknown": "We couldn't confirm that this worked. It may have gone through, so check your email before trying again.",
   "error.unknown": "Something went wrong. Try again.",
   "common.close": "Close",
   "common.dismiss": "Dismiss",

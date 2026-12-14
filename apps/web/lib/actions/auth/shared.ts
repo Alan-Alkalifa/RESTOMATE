@@ -84,6 +84,20 @@ export function isSignupClosed(error: unknown): boolean {
   return status === 403 && typeof message === "string" && message.includes("signup_closed");
 }
 
+/**
+ * A change got no usable answer. `unavailable` ("nothing was changed") is only true if the request
+ * certainly didn't reach Auth; otherwise the person must check their email first (BUG-014).
+ */
+export function noAnswer(guard: DeadlineGuard): ReturnType<typeof fail> {
+  return fail(guard.mayHaveChanged() ? "outcome_unknown" : "unavailable");
+}
+
+/** `authErrorResult` for a call that changes something: an outage may still have changed it. */
+export function changeErrorResult(guard: DeadlineGuard, error: unknown): ReturnType<typeof fail> {
+  const result = authErrorResult(error);
+  return result.error.code === "unavailable" ? noAnswer(guard) : result;
+}
+
 type AuthErrorLike = { code?: unknown; name?: unknown; status?: unknown };
 
 /**
