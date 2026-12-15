@@ -44,7 +44,9 @@ create function pg_temp.tenant_tables() returns table (t text, c text) language 
          ('areas', 'org_id'), ('item_modifier_groups', 'org_id'), ('item_variants', 'org_id'),
          ('kitchen_stations', 'org_id'), ('location_menu_overrides', 'org_id'), ('menu_categories', 'org_id'),
          ('menu_items', 'org_id'), ('modifier_groups', 'org_id'), ('modifiers', 'org_id'),
-         ('sample_data_runs', 'org_id'), ('station_category_routes', 'org_id'), ('tables', 'org_id')
+         ('sample_data_runs', 'org_id'), ('station_category_routes', 'org_id'), ('tables', 'org_id'),
+         -- M3
+         ('order_events', 'org_id'), ('order_item_modifiers', 'org_id'), ('order_items', 'org_id'), ('orders', 'org_id')
 $$;
 
 create function pg_temp.as_user(p_user int) returns void language sql as $$
@@ -118,6 +120,15 @@ select org_id, id, 'Kitchen', 0, true from public.locations where name = 'Main';
 insert into public.station_category_routes (org_id, location_id, category_id, station_id)
 select s.org_id, s.location_id, c.id, s.id from public.kitchen_stations s join public.menu_categories c using (org_id);
 insert into public.sample_data_runs (org_id, location_id, language) select org_id, id, 'en' from public.locations where name = 'Main';
+
+-- M3 rows.
+insert into public.orders (org_id, location_id, channel, table_id) select org_id, location_id, 'dine_in', id from public.tables;
+insert into public.order_items (org_id, location_id, order_id, menu_item_id, item_name, qty, unit_price, tax_bps)
+select o.org_id, o.location_id, o.id, i.id, i.name, 1, i.price, 0 from public.orders o join public.menu_items i using (org_id);
+insert into public.order_item_modifiers (org_id, location_id, order_item_id, modifier_id, name, price_delta)
+select i.org_id, i.location_id, i.id, m.id, m.name, 0 from public.order_items i join public.modifiers m using (org_id);
+insert into public.order_events (org_id, location_id, order_id, kind)
+select org_id, location_id, id, 'created' from public.orders;
 
 -- Fixture sanity: both tenants have a row in each tenant table (a missing row would hide a leak).
 select is(
