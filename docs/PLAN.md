@@ -399,7 +399,7 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 - [ ] **M3-LD-01 Field research.** Watch a busy cashier, waiter and kitchen. *Done when:* pain points are written into the tasks.
 - [ ] **M3-LD-02 Hardware and tipping.** Get decisions on launch printers, cash drawers and tipping. *Done when:* recorded in §14.
-- [ ] **M3-LD-03 KDS thresholds.** `PROJECT.md` says configurable and `DESIGN.md` §6.4 says fixed 10 and 20 minutes. *Done when:* both docs agree. This plan follows `PROJECT.md`, with 10 and 20 as defaults.
+- [x] **M3-LD-03 KDS thresholds.** `PROJECT.md` says configurable and `DESIGN.md` §6.4 says fixed 10 and 20 minutes. *Done when:* both docs agree. This plan follows `PROJECT.md`, with 10 and 20 as defaults.
 - [ ] **M3-LD-04 Board.** *Done when:* every M3 task is on the board with one owner.
 
 ### 7.2 Backend — ADIT and CARLO
@@ -870,6 +870,7 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-15 | M2 Close merge method (lead decision, replaces "squash-merge one PR at a time" for this Close): a dry run of squash-merging the 36 stacked PRs in migration order conflicted at 27 steps, because of the cross-stack `--no-ff` merges and fixes carried up each stack, and every intermediate `main` would have been an untested tree. Instead #212 merged `main` plus the five tip heads (#206, #208, #198, #194, #179) with one merge commit; every M2 PR head is an ancestor, so each PR (retargeted to `main`) shows as merged with its own commits. The tree is the one CI ran green (run 49419810553) plus QA tests and docs only; the 18 migrations landed in timestamp order in one `db push`. Rule from M3 on: dry-run the squash order with `git merge-tree` at Close; if it conflicts, use this method and log it. M3 Plan keeps cross-stack merges to a minimum | ALAN |
 | 2026-12-15 | CI: E2E runs in four jobs, desktop and tablet × (`m2-return` | the rest), 30 min each, with one check still named "E2E" (B1-T35, #209, ADIT); the single job hit its 25-min limit on the M2 tree. The M2 tree runs in 11–14 min per job. A spec that takes over about 12 min per project gets split by its owner | ALAN, from ADIT |
 | 2026-12-15 | Carried to M3 (B1 board): BUG-018 (B1-T29), BUG-023 (B1-T33), BUG-024 and BUG-026 together (B1-T34, same cause: forms keyed by saved values drop "Saved."), BUG-027 (B1-T36, S3: a table added right after another lands on top of it). Also: Supabase auth-js logs a `Date.now()` prerender warning from its background session load even on pages with `connection()` (log noise, check with BUG-018); the staging deploy builds the app before `db push` applies migrations (about 17 min apart at #212), to be ordered before any production environment exists (ADIT, M3 Plan) | ALAN |
+| 2026-12-15 | M3-LD-03: KDS amber and red thresholds are configurable per location, defaults 10 and 20 minutes (`PROJECT.md` wins); `DESIGN.md` §6.4 now says the same | ALAN |
 
 ### Open
 
@@ -879,7 +880,6 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M6, before public launch |
 | POS printers and cash drawers | M3-LD-02 |
 | Tipping at launch | M3-LD-02 |
-| Configurable or fixed KDS thresholds | M3-LD-03 |
 | Confirm the rounding default for tax and service charge, and how refunds and discounts show a minus sign | M3 Plan, before M3-BE-09 |
 | DOKU merchant onboarding | M5-LD-01 |
 | Email only or WhatsApp at launch | M6-LD-01 |
