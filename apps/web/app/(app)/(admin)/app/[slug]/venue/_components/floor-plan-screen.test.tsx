@@ -201,6 +201,62 @@ describe("floor plan", () => {
     await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
   });
 
+  const add = async (label: string) => {
+    await userEvent.click(screen.getAllByRole("button", { name: "Add table" })[0]!);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText(/^Table label/), label);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add table" }));
+  };
+  const spot = (call: number) => {
+    const { x, y } = actions.createTable.mock.calls[call]![0];
+    return { x, y };
+  };
+
+  it("does not put a second table on one added before the plan was read again (BUG-027)", async () => {
+    actions.createTable.mockResolvedValue({ ok: true, data: { tableId: "new" } });
+    show([]);
+    await add("T1");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await add("T2");
+    await waitFor(() => expect(actions.createTable).toHaveBeenCalledTimes(2));
+    expect(spot(1)).not.toEqual(spot(0));
+  });
+
+  it("keeps the place of a table still being saved (BUG-027)", async () => {
+    const answers: (() => void)[] = [];
+    actions.createTable.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(() => resolve({ ok: true, data: { tableId: "new" } }));
+        }),
+    );
+    show([]);
+    await add("T1");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await add("T2");
+    await waitFor(() => expect(actions.createTable).toHaveBeenCalledTimes(2));
+    expect(spot(1)).not.toEqual(spot(0));
+    answers.forEach((answer) => answer()); // React holds later saves back while one is unanswered
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("frees the place when the server refuses the table", async () => {
+    actions.createTable.mockResolvedValue({
+      ok: false,
+      error: { code: "conflict", fieldErrors: { label: ["venue.table.label.taken"] } },
+    });
+    show([]);
+    await add("T1");
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByText(messages.en["venue.table.label.taken"]);
+    // The button takes clicks again once the first answer has settled.
+    const submit = within(dialog).getByRole("button", { name: "Add table" });
+    await waitFor(() => expect(submit.getAttribute("aria-busy")).toBeNull());
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add table" }));
+    await waitFor(() => expect(actions.createTable).toHaveBeenCalledTimes(2));
+    expect(spot(1)).toEqual(spot(0));
+  });
+
   it("shows the upgrade state when the plan has no more tables", async () => {
     actions.createTable.mockResolvedValue({
       ok: false,
