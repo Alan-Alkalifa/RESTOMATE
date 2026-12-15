@@ -14,7 +14,7 @@ In this Vercel project the **Production** target is staging: a merge to `main` u
 ## How a change reaches staging
 
 1. A PR merges to `main`. **CI** runs (lint, typecheck, unit, build, pgTAP, e2e).
-2. Vercel builds `main` and deploys the app. The build **fails on a bad or missing server variable** (see *Build and boot checks*).
+2. Vercel builds `main`. The build **fails on a bad or missing server variable** (see *Build and boot checks*). The new build goes live only once the commit status **Deploy gate (staging)** is `success` (see *Deploy order* below).
    - **Ignored build step (M0-BE-34):** `apps/web/vercel.json` `ignoreCommand` decides whether Vercel builds. It skips (exit 0) only when nothing changed under `apps/web`, `packages/`, `package.json`, `pnpm-lock.yaml` or `turbo.json` since `VERCEL_GIT_PREVIOUS_SHA`. It builds (exit 1) on any change, and also when the previous SHA is missing (force-pushed away, shallow clone). A skipped deployment shows "Canceled by Ignored Build Step"; that's expected, not a failure.
    - The repo's `ignoreCommand` overrides the dashboard's *Ignored Build Step* field, so that field has no effect. Leave it as it is; clearing it is optional cleanup for the project owner.
    - The vercel.json schema caps `ignoreCommand` at **256 characters** (currently 251). Any change that would go over the cap moves the logic into a script in the repo instead.
@@ -26,7 +26,21 @@ In this Vercel project the **Production** target is staging: a merge to `main` u
 
 Staging went live on 2026-11-23: the first runs applied the 10 M0 migrations and the staging seed.
 
-The app and the database deploy independently. A migration that the new code needs can land slightly after the app; keep migrations backward compatible with the previous app version (add before use, remove in a later release).
+### Deploy order: migrations before the new app (M3-BE-18)
+
+Vercel's **Deployment Checks** hold a finished build back from the domain until the commit status **Deploy gate (staging)** is `success`. The repo sets that status; Vercel needs no token or secret for it.
+
+| Merge to `main` | What sets the status | The app goes live |
+|---|---|---|
+| No migration changed since the last released commit | `deploy-gate-staging.yml`, on the push: `success` | as soon as Vercel has built it |
+| With migrations (or after a merge that is still held) | the gate: `pending`; then **Deploy DB (staging)**: `success` | after `db push` |
+| `db push` fails | Deploy DB: `failure` | never: the previous app stays live |
+| CI fails on a commit with migrations | nothing after `pending` | never: the previous app stays live |
+
+- **Released** means the status is `success`. The gate compares `supabase/migrations` with the last released commit among the 50 before this one; if there is none it waits for Deploy DB.
+- **A held build after a fix:** merge the fix, or re-run the failed workflow. **Run workflow** on *Deploy DB (staging)* releases the tip of `main`. In an emergency the project owner can use **Force Promote** on the deployment in Vercel.
+- **The check is a Vercel setting** (project owner, once): project `restomate` -> Settings -> Build and Deployment -> **Deployment Checks** -> add -> **GitHub** -> `Deploy gate (staging)`. It can be selected only after the status has been reported once. Settings -> Environments -> Production -> **Auto-assign Custom Production Domains** stays on. Without the check, the app deploys at once, as before.
+- Migrations still have to work with the previous app version (add before use, remove in a later release): the old app runs on the new schema until the new one is promoted, and after a rollback.
 
 ## One-time setup (the project owner)
 
