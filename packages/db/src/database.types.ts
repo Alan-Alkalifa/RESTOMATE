@@ -477,14 +477,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "business_date": string,"channel": string,"created_at": string,"id": string,"location_id": string,"locked_for_billing": boolean,"order_number": number,"org_id": string,"status": string,"table_id": string | null,"updated_at": string,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"waiter_id": string | null
+                    "business_date": string,"channel": string,"created_at": string,"id": string,"location_id": string,"locked_for_billing": boolean,"order_number": number,"org_id": string,"paid_at": string | null,"status": string,"table_id": string | null,"updated_at": string,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"waiter_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date": string,"channel": string,"created_at"?: string,"id"?: string,"location_id": string,"locked_for_billing"?: boolean,"order_number": number,"org_id": string,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
+                    "business_date": string,"channel": string,"created_at"?: string,"id"?: string,"location_id": string,"locked_for_billing"?: boolean,"order_number": number,"org_id": string,"paid_at"?: string | null,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
                   }
                   Update: {
-                    "business_date"?: string,"channel"?: string,"created_at"?: string,"id"?: string,"location_id"?: string,"locked_for_billing"?: boolean,"order_number"?: number,"org_id"?: string,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
+                    "business_date"?: string,"channel"?: string,"created_at"?: string,"id"?: string,"location_id"?: string,"locked_for_billing"?: boolean,"order_number"?: number,"org_id"?: string,"paid_at"?: string | null,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
                   }
                   Relationships: [
                     {

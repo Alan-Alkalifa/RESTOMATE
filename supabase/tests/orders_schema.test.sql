@@ -1,6 +1,6 @@
 -- M3-BE-01: order tables, order numbers, the billing lock and completion after payment.
 begin;
-select plan(52);
+select plan(61);
 
 create function pg_temp.uuid_of(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -198,19 +198,50 @@ select is(
   (select string_agg(kind, ',' order by kind) from public.order_events where order_id = pg_temp.ord(1) and kind like 'billing%'),
   'billing_locked,billing_unlocked', 'lock and unlock are in the history');
 
--- Completion after payment.
-select throws_ok($$select private.complete_orders_after_payment(array[pg_temp.ord(1)])$$, 'P0001', 'ORDER_NOT_LOCKED', 'only a billed order completes');
+-- Payment. It never skips the kitchen.
+create function pg_temp.st(k int) returns text language sql as $$
+  select status || case when paid_at is null then '' else '+paid' end from public.orders where id = pg_temp.ord(k);
+$$;
+create function pg_temp.go(k int, s text) returns void language sql as $$
+  update public.orders set status = s where id = pg_temp.ord(k);
+$$;
+select throws_ok($$select private.complete_orders_after_payment(array[pg_temp.ord(1)])$$, 'P0001', 'ORDER_NOT_LOCKED', 'only a billed order is paid');
+
+-- A takeaway paid at order.
+select pg_temp.new_order(7, 'Hall');
+select pg_temp.new_item(5, 7);
+select private.lock_orders_for_billing(array[pg_temp.ord(7)]);
+select lives_ok($$select private.complete_orders_after_payment(array[pg_temp.ord(7)])$$, 'pay');
+select is(pg_temp.st(7), 'placed+paid', 'paid before the kitchen: it keeps its state');
+select throws_ok(
+  $$update public.order_items set sent_at = now(), unit_price = 1 where id = pg_temp.uuid_of(205)$$,
+  'P0001', 'ORDER_LOCKED', 'sending a billed line cannot change its price');
+select lives_ok($$update public.order_items set sent_at = now() where id = pg_temp.uuid_of(205)$$, 'but it can be sent to the kitchen');
+select throws_ok($$select private.unlock_orders_for_billing(array[pg_temp.ord(7)])$$, 'P0001', 'ORDER_PAID', 'a paid order stays locked');
+select throws_ok($$update public.orders set paid_at = null where id = pg_temp.ord(7)$$, 'P0001', 'ORDER_FROZEN', 'and stays paid');
+select pg_temp.go(7, 'accepted');
+select pg_temp.go(7, 'preparing');
+select pg_temp.go(7, 'ready');
+select is(pg_temp.st(7), 'ready+paid', 'through the kitchen');
+select pg_temp.go(7, 'served');
+select is(pg_temp.st(7), 'completed+paid', 'served completes it');
+select is(
+  (select count(*)::int from public.order_events where order_id = pg_temp.ord(7) and from_status = 'served' and to_status = 'completed'),
+  1, 'the history records it');
+
+-- Dine-in: orders 1 and 2 share table T1.
+select pg_temp.go(1, 'served');
+select is(pg_temp.st(1), 'served', 'served but unpaid stays served');
 select private.lock_orders_for_billing(array[pg_temp.ord(1)]);
-select lives_ok($$select private.complete_orders_after_payment(array[pg_temp.ord(1)])$$, 'complete');
-select is((select status from public.orders where id = pg_temp.ord(1)), 'completed', 'the order is completed');
+select private.complete_orders_after_payment(array[pg_temp.ord(1)]);
+select is(pg_temp.st(1), 'completed+paid', 'paid after serving completes at once');
 select is(pg_temp.service('T1'), 'available', 'the table still has an open order');
 select private.lock_orders_for_billing(array[pg_temp.ord(2)]);
 select private.complete_orders_after_payment(array[pg_temp.ord(2)]);
-select is(pg_temp.service('T1'), 'needs_cleaning', 'the last one paid: needs cleaning');
+select is(pg_temp.service('T1'), 'available', 'paid but not served: the table is not done');
+select pg_temp.go(2, 'served');
+select is(pg_temp.st(2) || '/' || pg_temp.service('T1'), 'completed+paid/needs_cleaning', 'the last one served: needs cleaning');
 select is(pg_temp.service('T2'), 'available', 'no other table changes');
-select is(
-  (select from_status || '>' || to_status from public.order_events where order_id = pg_temp.ord(2) and kind = 'status_changed'),
-  'placed>completed', 'the history records it');
 update public.tables set service_status = 'available' where label = 'T1';
 select private.complete_orders_after_payment(array[pg_temp.ord(2)]);
 select is(pg_temp.service('T1'), 'available', 'a repeated call does not dirty a cleaned table');

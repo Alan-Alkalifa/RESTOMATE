@@ -37,6 +37,8 @@ create table public.orders (
   order_number integer not null check (order_number > 0),
   version integer not null default 1 check (version > 0),
   locked_for_billing boolean not null default false,
+  -- When its bill was fully paid. Payment never skips the kitchen: a paid order completes once served.
+  paid_at timestamptz,
   voided_at timestamptz,
   voided_by uuid,
   void_reason text check (void_reason is null or char_length(btrim(void_reason)) between 1 and 500),
@@ -59,7 +61,8 @@ create table public.orders (
   constraint orders_void_complete check (
     (voided_at is null) = (void_reason is null) and (voided_by is null or voided_at is not null)
   ),
-  constraint orders_voided_is_cancelled check (voided_at is null or status = 'cancelled')
+  constraint orders_voided_is_cancelled check (voided_at is null or status = 'cancelled'),
+  constraint orders_paid_is_locked check (paid_at is null or locked_for_billing)
 );
 
 create index orders_location_status_idx on public.orders (org_id, location_id, status);
@@ -149,7 +152,7 @@ create table public.order_events (
   actor_id uuid,
   kind text not null check (kind in (
     'created', 'items_added', 'sent', 'status_changed', 'item_voided', 'order_voided',
-    'table_changed', 'merged', 'billing_locked', 'billing_unlocked'
+    'table_changed', 'merged', 'billing_locked', 'billing_unlocked', 'paid'
   )),
   from_status text,
   to_status text,
@@ -224,6 +227,9 @@ begin
      (old.org_id, old.location_id, old.channel, old.business_date, old.order_number, old.created_at) then
     raise exception 'ORDER_FROZEN' using errcode = 'P0001';
   end if;
+  if old.paid_at is not null and new.paid_at is distinct from old.paid_at then
+    raise exception 'ORDER_FROZEN' using errcode = 'P0001';
+  end if;
   -- A billed order can't be voided or cancelled: cancel the unpaid bill first.
   if old.locked_for_billing
      and (new.voided_at is distinct from old.voided_at
@@ -292,7 +298,14 @@ begin
     return new;
   end if;
 
-  perform private.assert_order_unlocked(new.order_id);
+  -- Sending a billed line to the kitchen changes nothing on the bill, so the lock allows it: a
+  -- takeaway can be paid before it is cooked.
+  if not (tg_op = 'UPDATE'
+          and old.sent_at is null and new.sent_at is not null
+          and to_jsonb(new) - array['sent_at', 'station_id', 'updated_at']
+              = to_jsonb(old) - array['sent_at', 'station_id', 'updated_at']) then
+    perform private.assert_order_unlocked(new.order_id);
+  end if;
 
   if tg_op = 'UPDATE' then
     if (new.org_id, new.location_id, new.order_id) is distinct from (old.org_id, old.location_id, old.order_id)
@@ -373,6 +386,53 @@ create trigger order_events_refuse_delete before delete on public.order_events
   for each row execute function private.refuse_order_delete();
 
 -- ---------------------------------------------------------------------------------------------
+-- Completion. A paid order completes when it is served, and a table whose orders are all completed
+-- or cancelled then needs cleaning.
+-- ---------------------------------------------------------------------------------------------
+create function private.complete_paid_order()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.orders set status = 'completed', version = version + 1 where id = new.id;
+  insert into public.order_events (org_id, location_id, order_id, actor_id, kind, from_status, to_status)
+  values (new.org_id, new.location_id, new.id, private.my_member_id(new.org_id),
+          'status_changed', 'served', 'completed');
+  return null;
+end;
+$$;
+
+create function private.clean_table_after_completion()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- The table is locked before looking for other open orders, so two completions at one table
+  -- can't each see the other's order as still open.
+  perform 1 from public.tables t where t.id = new.table_id for no key update;
+  update public.tables t set service_status = 'needs_cleaning'
+  where t.id = new.table_id
+    and not exists (
+      select 1 from public.orders other
+      where other.org_id = t.org_id and other.location_id = t.location_id and other.table_id = t.id
+        and other.status not in ('completed', 'cancelled')
+    );
+  return null;
+end;
+$$;
+
+create trigger orders_complete_paid after update of status on public.orders
+  for each row when (new.status = 'served' and old.status <> 'served' and new.paid_at is not null)
+  execute function private.complete_paid_order();
+create trigger orders_clean_table after update of status on public.orders
+  for each row when (new.status = 'completed' and old.status <> 'completed' and new.table_id is not null)
+  execute function private.clean_table_after_completion();
+
+-- ---------------------------------------------------------------------------------------------
 -- Billing lock. For security definer functions that have checked their caller (CARLO's bills):
 -- no API role can execute these.
 -- ---------------------------------------------------------------------------------------------
@@ -422,7 +482,7 @@ begin
 end;
 $$;
 
--- Orders that are not locked are left alone. ORDER_NOT_FOUND: an unknown id.
+-- Orders that are not locked are left alone. ORDER_NOT_FOUND: an unknown id. ORDER_PAID: one is paid.
 create function private.unlock_orders_for_billing(p_order_ids uuid[])
 returns void
 language plpgsql
@@ -438,6 +498,9 @@ begin
         <> (select count(distinct t.id) from unnest(p_order_ids) as t(id)) then
     raise exception 'ORDER_NOT_FOUND' using errcode = 'P0001';
   end if;
+  if exists (select 1 from public.orders o where o.id = any (p_order_ids) and o.paid_at is not null) then
+    raise exception 'ORDER_PAID' using errcode = 'P0001';
+  end if;
 
   with unlocked as (
     update public.orders set locked_for_billing = false, version = version + 1
@@ -450,8 +513,8 @@ begin
 end;
 $$;
 
--- Called when the bill of these orders is fully paid. Sets them completed and, when a table has no
--- other open order left, sets it to needs_cleaning. Orders already completed are left alone.
+-- Called when the bill of these orders is fully paid. Records paid_at. A served order completes at
+-- once; any other keeps its state and completes when it is served. Orders already paid are left alone.
 -- ORDER_NOT_FOUND and ORDER_INVALID as above; ORDER_NOT_LOCKED: an order is not on a bill;
 -- ORDER_CANCELLED: one is cancelled. Locks the orders, then their tables, each in id order.
 create function private.complete_orders_after_payment(p_order_ids uuid[])
@@ -493,23 +556,18 @@ begin
   where t.id in (select o.table_id from public.orders o where o.id = any (p_order_ids))
   order by t.id for no key update;
 
+  insert into public.order_events (org_id, location_id, order_id, actor_id, kind)
+  select o.org_id, o.location_id, o.id, private.my_member_id(o.org_id), 'paid'
+  from public.orders o where o.id = any (p_order_ids) and o.paid_at is null;
+
   insert into public.order_events (org_id, location_id, order_id, actor_id, kind, from_status, to_status)
-  select o.org_id, o.location_id, o.id, private.my_member_id(o.org_id), 'status_changed', o.status, 'completed'
-  from public.orders o where o.id = any (p_order_ids) and o.status <> 'completed';
+  select o.org_id, o.location_id, o.id, private.my_member_id(o.org_id), 'status_changed', 'served', 'completed'
+  from public.orders o where o.id = any (p_order_ids) and o.paid_at is null and o.status = 'served';
 
-  update public.orders set status = 'completed', version = version + 1
-  where id = any (p_order_ids) and status <> 'completed';
-
-  -- FOUND: a second call for the same orders must not dirty a table that was cleaned since.
-  if found then
-    update public.tables t set service_status = 'needs_cleaning'
-    where t.id in (select o.table_id from public.orders o where o.id = any (p_order_ids))
-      and not exists (
-        select 1 from public.orders other
-        where other.org_id = t.org_id and other.location_id = t.location_id and other.table_id = t.id
-          and other.status not in ('completed', 'cancelled')
-      );
-  end if;
+  update public.orders
+  set paid_at = now(), version = version + 1,
+      status = case when status = 'served' then 'completed' else status end
+  where id = any (p_order_ids) and paid_at is null;
 end;
 $$;
 
@@ -520,6 +578,8 @@ revoke all on function private.assert_order_unlocked(uuid) from public, anon, au
 revoke all on function private.guard_order_item() from public, anon, authenticated, service_role;
 revoke all on function private.guard_order_item_modifier() from public, anon, authenticated, service_role;
 revoke all on function private.guard_order_event() from public, anon, authenticated, service_role;
+revoke all on function private.complete_paid_order() from public, anon, authenticated, service_role;
+revoke all on function private.clean_table_after_completion() from public, anon, authenticated, service_role;
 revoke all on function private.lock_orders_for_billing(uuid[]) from public, anon, authenticated, service_role;
 revoke all on function private.unlock_orders_for_billing(uuid[]) from public, anon, authenticated, service_role;
 revoke all on function private.complete_orders_after_payment(uuid[]) from public, anon, authenticated, service_role;
