@@ -60,14 +60,27 @@ function initialAnswers(state: OnboardingState): Answers {
   };
 }
 
+/**
+ * What was typed, brought up to date: a field takes the server's value only when that changed since
+ * the wizard last knew it, so someone else's change is shown and unsaved typing is kept (BUG-023).
+ */
+function newer<T extends object>(typed: T, known: T, server: T): T {
+  const out = { ...typed };
+  for (const key of Object.keys(server) as (keyof T)[]) {
+    if (server[key] !== known[key]) out[key] = server[key];
+  }
+  return out;
+}
+
 const indexOfStep = (step: OnboardingStep): number =>
   step === "done" ? VIEWS.length : VIEWS.indexOf(step);
 
 /**
  * The setup wizard: location, branding (skippable) and plan. It opens on the step the server says is
  * still to do (`state.step`), prefilled from what was saved. Going back keeps every answer, because
- * the answers live here and not in a step. Saving an earlier step again changes its data and leaves
- * the step the server holds where it is.
+ * the answers live here and not in a step. Each time a step is shown the saved values are read
+ * again, and Continue waits for them. Saving an earlier step again changes its data and leaves the
+ * step the server holds where it is.
  */
 export function Wizard({
   state,
@@ -83,6 +96,21 @@ export function Wizard({
   const [error, setError] = useState<FormError | null>(null);
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const [reading, startReading] = useTransition();
+
+  // What the server is last known to hold: from the latest read, or from our own save since.
+  const [known, setKnown] = useState(() => initialAnswers(state));
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    const server = initialAnswers(state);
+    setSeen(state);
+    setKnown(server);
+    setAnswers((all) => ({
+      ...all,
+      location: newer(all.location, known.location, server.location),
+      branding: newer(all.branding, known.branding, server.branding),
+    }));
+  }
 
   const trialPlans = (plans ?? []).filter((plan) => plan.trialDays >= 1);
 
@@ -114,6 +142,8 @@ export function Wizard({
   function go(next: View) {
     setError(null);
     setView(next);
+    // Offline a refresh would end on the browser's error page.
+    if (navigator.onLine) startReading(() => router.refresh());
   }
   const back = () => go(VIEWS[Math.max(VIEWS.indexOf(view) - 1, 0)]!);
 
@@ -126,7 +156,7 @@ export function Wizard({
     action: () => Promise<{ ok: true; step?: OnboardingStep } | { ok: false; error: FormError }>,
     from: View,
   ) {
-    if (pending || done) return;
+    if (pending || reading || done) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -152,9 +182,12 @@ export function Wizard({
     const parsed = locationSchema.safeParse(input);
     if (!parsed.success)
       return setError({ code: "validation", fieldErrors: fieldErrorsOf(parsed.error) });
+    const sent = answers.location;
     run(async () => {
       const result = await saveOnboardingLocation(input);
-      return result.ok ? { ok: true, step: result.data.step } : result;
+      if (!result.ok) return result;
+      setKnown((k) => ({ ...k, location: sent }));
+      return { ok: true, step: result.data.step };
     }, "location");
   }
 
@@ -188,14 +221,18 @@ export function Wizard({
       }
       if (Object.keys(fieldErrors).length > 0) return setError({ code: "validation", fieldErrors });
     }
+    const sent = answers.branding;
     run(async () => {
       const result = await saveOnboardingBranding(brandingInput(skip));
-      return result.ok ? { ok: true, step: result.data.step } : result;
+      if (!result.ok) return result;
+      // The logo is a file to upload, not a stored value.
+      if (!skip) setKnown((k) => ({ ...k, branding: { ...sent, logo: null } }));
+      return { ok: true, step: result.data.step };
     }, "branding");
   }
 
   function finish() {
-    if (pending || done) return;
+    if (pending || reading || done) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -320,7 +357,7 @@ export function Wizard({
           />
         </div>
         {banner}
-        <Button type="submit" size="lg" loading={pending} className="w-full">
+        <Button type="submit" size="lg" loading={pending || reading} className="w-full">
           {t("onboarding.continue")}
         </Button>
       </form>
@@ -395,7 +432,7 @@ export function Wizard({
         </div>
         {banner}
         <div className="flex flex-col gap-3 sm:flex-row-reverse">
-          <Button type="submit" size="lg" loading={pending} className="sm:flex-1">
+          <Button type="submit" size="lg" loading={pending || reading} className="sm:flex-1">
             {t("onboarding.continue")}
           </Button>
           <Button
@@ -461,7 +498,7 @@ export function Wizard({
             type="submit"
             variant="spotlight"
             size="lg"
-            loading={pending || done}
+            loading={pending || reading || done}
             className="sm:flex-1"
           >
             {t("onboarding.finish")}
