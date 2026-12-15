@@ -12,6 +12,9 @@
 # history already holds a version this commit does not have (a newer deploy ran first), the run
 # skips instead of failing on the unknown remote version.
 #
+# Afterwards the "release" job reports to the deploy gate (deploy-gate-staging.yml), so Vercel puts
+# the new app live only once its migrations are applied, and keeps the old one if they failed.
+#
 # The only secret is SUPABASE_STAGING_DB_URL (a connection string for the staging database). There is
 # no Supabase access token. The string, its password, host, user and project ref are masked.
 name: Deploy DB (staging)
@@ -59,6 +62,8 @@ jobs:
     environment: staging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      skipped: ${{ env.SKIP }}
     steps:
       - name: Check out the commit CI tested
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -219,3 +224,33 @@ jobs:
         env:
           SUPABASE_STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
         run: psql "$SUPABASE_STAGING_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -f supabase/seed-staging.sql
+
+  # A job of its own: only it may write commit statuses, and it runs no code from the repo.
+  release:
+    name: Report to the deploy gate
+    needs: deploy
+    # A skipped run says nothing: the commit is not on main, or a newer deploy reports instead.
+    if: ${{ always() && needs.deploy.result != 'skipped' && needs.deploy.outputs.skipped != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Release or hold the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          RESULT: ${{ needs.deploy.result }}
+          CONTEXT: Deploy gate (staging) # also in deploy-gate-staging.yml
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            state=success
+            description="Migrations applied"
+          else
+            state=failure
+            description="Deploy DB (staging) did not finish: the previous app stays live"
+          fi
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$COMMIT_SHA" \
+            -f state="$state" -f description="$description" -f context="$CONTEXT" -f target_url="$RUN_URL"
+          echo "$state: $description"

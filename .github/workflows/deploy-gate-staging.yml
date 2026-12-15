@@ -1,0 +1,72 @@
+# Deploy gate (staging), M3-BE-18: tells Vercel whether a commit on main may go live yet.
+#
+# Vercel builds main at once, but its Deployment Check on the commit status "Deploy gate (staging)"
+# (docs/STAGING.md) assigns the domain only when that status is success:
+#   * no migration changed since the last commit that was released -> success here, at once;
+#   * otherwise -> pending here. "Deploy DB (staging)" sets success after `db push`, or failure.
+#
+# No secret and no database access: it compares migration files and reads earlier statuses.
+name: Deploy gate (staging)
+
+on:
+  # Every commit on main needs the status, so no paths filter.
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  statuses: write
+
+defaults:
+  run:
+    shell: bash # adds pipefail
+
+jobs:
+  gate:
+    name: Set the deploy gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out main with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Release or hold this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTEXT: Deploy gate (staging) # also in deploy-db-staging.yml
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state_of() { # the newest state of this gate on a commit, or nothing
+            gh api "repos/$GITHUB_REPOSITORY/commits/$1/statuses?per_page=100" \
+              --jq "[.[] | select(.context == \"$CONTEXT\")][0].state // empty"
+          }
+          post() {
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+              -f state="$1" -f description="$2" -f context="$CONTEXT" -f target_url="$RUN_URL"
+            echo "$1: $2"
+          }
+
+          # A re-run must not take back a release.
+          if [ "$(state_of "$GITHUB_SHA")" = success ]; then
+            echo "Already released."
+            exit 0
+          fi
+
+          # The last released commit before this one: the database has its migrations. A commit that
+          # is still held is skipped over, so its migrations hold this one too.
+          released=""
+          for sha in $(git rev-list --first-parent --max-count=50 "$GITHUB_SHA" | tail -n +2); do
+            if [ "$(state_of "$sha")" = success ]; then
+              released="$sha"
+              break
+            fi
+          done
+
+          if [ -n "$released" ] && git diff --quiet "$released" "$GITHUB_SHA" -- supabase/migrations; then
+            post success "No new migrations since ${released:0:7}"
+          else
+            post pending "Waiting for Deploy DB (staging) to apply migrations"
+          fi
