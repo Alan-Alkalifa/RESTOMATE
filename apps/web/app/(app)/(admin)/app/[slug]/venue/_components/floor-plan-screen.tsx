@@ -59,6 +59,8 @@ export function FloorPlanScreen(props: FloorPlanScreenProps) {
 
 type Dialog = { kind: "add" } | { kind: "edit" | "deactivate"; table: FloorTable } | null;
 type SaveState = "idle" | "saving" | "failed";
+/** A new table the plan has not been read with yet. `id` is known once the server has answered. */
+type Added = { key: number; id?: string; areaId: string; pose: Pose };
 /** Arrow presses on one table within this time are one undo step. */
 const NUDGE_MERGE_MS = 800;
 
@@ -96,6 +98,9 @@ function FloorPlanContent({
   const [limitHit, setLimitHit] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const lastNudge = useRef<{ id: string; at: number } | null>(null);
+  // The next table must not be placed on one that is saved but not yet on screen (BUG-027).
+  const [added, setAdded] = useState<Added[]>([]);
+  const addedCount = useRef(0);
   const [toggling, setToggling] = useState(false);
 
   const area = areas.find((a) => a.id === areaId) ?? areas[0];
@@ -192,6 +197,27 @@ function FloorPlanContent({
       })
       .catch(() => toast.show({ tone: "error", title: t("error.unavailable") }))
       .finally(() => setToggling(false));
+  }
+
+  /** The poses taken in an area: the tables on screen and the ones just added. */
+  function takenIn(target: string): Pose[] {
+    const unread = added.filter((a) => !tables.some((tb) => tb.id === a.id));
+    return [
+      ...tables.filter((tb) => tb.areaId === target).map((tb) => currentPose(tb, overrides)),
+      ...unread.filter((a) => a.areaId === target).map((a) => a.pose),
+    ];
+  }
+
+  /** Keeps a place for a table being saved, until the answer says whether there is one. */
+  function hold(target: string, pose: Pose) {
+    const key = ++addedCount.current;
+    setAdded((list) => [...list, { key, areaId: target, pose }]);
+    return (id: string | null) =>
+      setAdded((list) =>
+        id === null
+          ? list.filter((a) => a.key !== key)
+          : list.map((a) => (a.key === key ? { ...a, id } : a)),
+      );
   }
 
   function done(messageKey: string) {
@@ -440,11 +466,8 @@ function FloorPlanContent({
           areaId={area.id}
           table={dialog.kind === "edit" ? dialog.table : undefined}
           // The area can be changed in the dialog, so the place is worked out for the one chosen.
-          placeAt={(target) =>
-            freeSpot(
-              tables.filter((tb) => tb.areaId === target).map((tb) => currentPose(tb, overrides)),
-            )
-          }
+          placeAt={(target) => freeSpot(takenIn(target))}
+          onPlace={hold}
           onClose={() => setDialog(null)}
           onDone={() =>
             done(dialog.kind === "edit" ? "venue.table.updated" : "venue.table.created")

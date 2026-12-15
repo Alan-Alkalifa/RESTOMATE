@@ -10,7 +10,7 @@ import { createTable, setTableActive, updateTable } from "@/lib/actions/venue/ac
 import type { Area, FloorTable } from "@/lib/actions/venue/read";
 import { createTableSchema, updateTableSchema } from "@/lib/actions/venue/schemas";
 import { messages } from "@/messages";
-import { GRID, SHAPES, type Shape } from "../_lib/plan";
+import { GRID, SHAPES, type Pose, type Shape } from "../_lib/plan";
 
 type Ids = { orgId: string; locationId: string };
 const FORM_ID = "table-form";
@@ -25,6 +25,7 @@ export function TableDialog({
   areaId,
   table,
   placeAt,
+  onPlace,
   onClose,
   onDone,
   onLimit,
@@ -37,6 +38,11 @@ export function TableDialog({
   table?: FloorTable;
   /** Where a new table starts in the chosen area, on the grid. */
   placeAt?: (areaId: string) => { x: number; y: number };
+  /**
+   * A new table is being sent to this place. The function returned takes the answer: the new table's
+   * id, or `null` when there is no table after all.
+   */
+  onPlace?: (areaId: string, pose: Pose) => (tableId: string | null) => void;
   onClose: () => void;
   onDone: () => void;
   /** The plan has no more table slots. */
@@ -56,14 +62,10 @@ export function TableDialog({
     if (pending) return;
     setFormError(null);
     const base = { ...ids, areaId: area, label, capacity };
+    const place = table ? null : (placeAt?.(area) ?? { x: GRID / 2, y: GRID / 2 });
     const input = table
       ? { ...base, tableId: table.id }
-      : {
-          ...base,
-          shape,
-          rotation: 0,
-          ...(placeAt?.(area) ?? { x: GRID / 2, y: GRID / 2 }),
-        };
+      : { ...base, shape, rotation: 0, ...place };
     // The same schema the server runs: catch what we can before the round trip.
     const parsed = (table ? updateTableSchema : createTableSchema).safeParse(input);
     if (!parsed.success) {
@@ -76,10 +78,15 @@ export function TableDialog({
       return;
     }
     setErrors({});
+    const settle = place ? onPlace?.(area, { ...place, shape, rotation: 0 }) : undefined;
     startTransition(async () => {
       try {
         const result = await (table ? updateTable(input) : createTable(input));
-        if (result.ok) return onDone();
+        if (result.ok) {
+          if (result.data) settle?.(result.data.tableId);
+          return onDone();
+        }
+        settle?.(null);
         const next: Record<string, string> = {};
         for (const field of FIELDS) {
           const key = fieldMessageKey(result.error, field);
