@@ -397,8 +397,8 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 7.1 Plan — ALAN
 
-- [ ] **M3-LD-01 Field research.** Watch a busy cashier, waiter and kitchen. *Done when:* pain points are written into the tasks.
-- [ ] **M3-LD-02 Hardware and tipping.** Get decisions on launch printers, cash drawers and tipping. *Done when:* recorded in §14.
+- [x] **M3-LD-01 Field research.** Watch a busy cashier, waiter and kitchen. *Done when:* pain points are written into the tasks.
+- [x] **M3-LD-02 Hardware and tipping.** Get decisions on launch printers, cash drawers and tipping. *Done when:* recorded in §14.
 - [x] **M3-LD-03 KDS thresholds.** `PROJECT.md` says configurable and `DESIGN.md` §6.4 says fixed 10 and 20 minutes. *Done when:* both docs agree. This plan follows `PROJECT.md`, with 10 and 20 as defaults.
 - [ ] **M3-LD-04 Board.** *Done when:* every M3 task is on the board with one owner.
 
@@ -424,9 +424,11 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 - [ ] **M3-BE-15 Print data.** _(CARLO)_ Bill and KOT payloads, tax ID, logo and footer settings, duplicate marker. *Done when:* any past bill reprints from its snapshot.
 - [ ] **M3-BE-16 Contracts.** _(ADIT)_ Orders, kitchen, tables. *Done when:* published in `docs/contracts/`.
 - [ ] **M3-BE-17 Contracts.** _(CARLO)_ Bills, payments, printing. *Done when:* published in `docs/contracts/`.
+- [ ] **M3-BE-18 Deploy order.** _(ADIT)_ Staging applies migrations before the new app goes live (Vercel promotion waits for Deploy DB). *Done when:* a merge with a migration never serves the new app on the old schema.
 
 ### 7.3 Frontend — REYKI
 
+- [ ] **M3-FE-00 M2 leftovers.** B1-T29 (BUG-018), B1-T33 (BUG-023), B1-T34 (BUG-024, BUG-026), B1-T36 (BUG-027), each its own PR from `main`. *Done when:* each has a green PR and DAVIN's retest.
 - [ ] **M3-FE-01 POS layout.** Category rail, item grid, cart, live menu, dine-in and takeaway. *Done when:* a simple item is one tap and the response is under 200 ms.
 - [ ] **M3-FE-02 Modifiers and notes.** Sheet with required groups. *Done when:* an item with modifiers takes the fewest possible taps.
 - [ ] **M3-FE-03 Cart safety.** Local persistence, reconnecting bar, safe retry. *Done when:* refresh or lost Wi-Fi never loses a cart.
@@ -441,6 +443,7 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 7.4 QA — DAVIN
 
+- [ ] **M3-QA-00 Order schema early check.** M3-BE-01 alone, before it merges early (§14). *Done when:* snapshots, voids, order numbers and isolation are covered by pgTAP and PASS.
 - [ ] **M3-QA-01 Money.** Tax, discounts, split rounding, concurrent payments, cash-up. *Done when:* all calculations match worked examples.
 - [ ] **M3-QA-02 Security.** Isolation, location access, every role against every action. *Done when:* all forbidden actions fail.
 - [ ] **M3-QA-03 Resilience.** Disconnect, reload, double tap, realtime recovery, latency. *Done when:* no lost cart or duplicate order.
@@ -871,6 +874,10 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-15 | CI: E2E runs in four jobs, desktop and tablet × (`m2-return` | the rest), 30 min each, with one check still named "E2E" (B1-T35, #209, ADIT); the single job hit its 25-min limit on the M2 tree. The M2 tree runs in 11–14 min per job. A spec that takes over about 12 min per project gets split by its owner | ALAN, from ADIT |
 | 2026-12-15 | Carried to M3 (B1 board): BUG-018 (B1-T29), BUG-023 (B1-T33), BUG-024 and BUG-026 together (B1-T34, same cause: forms keyed by saved values drop "Saved."), BUG-027 (B1-T36, S3: a table added right after another lands on top of it). Also: Supabase auth-js logs a `Date.now()` prerender warning from its background session load even on pages with `connection()` (log noise, check with BUG-018); the staging deploy builds the app before `db push` applies migrations (about 17 min apart at #212), to be ordered before any production environment exists (ADIT, M3 Plan) | ALAN |
 | 2026-12-15 | M3-LD-03: KDS amber and red thresholds are configurable per location, defaults 10 and 20 minutes (`PROJECT.md` wins); `DESIGN.md` §6.4 now says the same | ALAN |
+| 2026-12-15 | Project owner, through HQ ("oke" to the lead's proposals). M3-LD-02: printing goes through the browser to any printer the device has installed (80 mm, 58 mm and A4 layouts for bills and KOTs); no direct ESC/POS or Bluetooth driver at launch. No app control of the cash drawer (opened by hand or by the printer's own driver). No tipping at launch; service charge only (tips go to the §11 backlog). Rounding: tax and service are computed on the bill subtotal after discounts, service charge first, then tax on subtotal plus service charge (PB1 style), each rounded half up to whole rupiah; discounts and refunds show a minus sign ("−Rp 5.000"). M3-LD-01: no field visit; M3 runs on desk assumptions (repeat common items fast, modifiers and notes stand out on the KDS, split by item, count cash at shift end), and real field notes can refine M3 screens before M4 | ALAN |
+| 2026-12-15 | M3 stacks (lead decision, to avoid M2's cross-stack merges): M3-BE-01 (order schema, ADIT) is a small first PR; after DAVIN's early check (M3-QA-00) and the lead's review it merges to `main` on its own, and CARLO's bills (BE-09 on) branch from `main`. ADIT: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 16, and 18 from `main`. CARLO: 09 → 10 → 11 → 12 → 13 → 14 → 17, then 15 (KOT payload) last on top of ADIT's 05 once it is merged or by one `--no-ff` merge. REYKI: FE-00 from `main` first, then screens on the contracts | ALAN, from ADIT and CARLO |
+| 2026-12-15 | M3 cross-owner rules (lead decision; calls go one way, CARLO's code calls ADIT's, never the reverse). Order items are never deleted: voided with who, when and reason. Orders carry a per-location order number that restarts each local business day. Bills link to orders, never to tables, so a table move or merge never touches a bill; `bill_items` have their own quantity so a line with qty > 1 can be split. Creating a bill locks its orders through ADIT's `lock_orders_for_billing`, and cancelling an unpaid bill unlocks them; ADIT's voids refuse a locked order (`ORDER_LOCKED`), so a void after billing means cancelling the unpaid bill first. When a bill is fully paid, CARLO's payment calls ADIT's `complete_orders_after_payment`, which completes the orders and sets the table to needs cleaning (in BE-07's contract). The table's running total is the order subtotal (snapshots summed by `lib/money`, before tax and service, labelled "Subtotal"). One realtime channel per location (BE-08) carries orders, tickets, tables, bills and payments; CARLO broadcasts through BE-08's helper | ALAN |
+| 2026-12-15 | Optimistic concurrency (Open since M2): M3 order and bill writes that two devices can make at once (add round, discount, payment, table move) send the version they read and are refused with `STALE` if it changed; the POS re-reads and shows the change. Admin editors stay last-write-wins until a later phase | ALAN |
 
 ### Open
 
@@ -878,9 +885,6 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 |---|---|
 | Plan prices in IDR (amounts), yearly discount and final trial length. Staging runs on the IDR 0 placeholders (§14, 2026-12-07) | M6-LD-01 |
 | Legal facts for Terms and Privacy: legal entity name, registered address, contact email, governing law and court (project owner). The draft mark stays on until they are in. Before launch also: retention periods, data location, minimum age, refunds, liability limits, acceptable use, analytics consent | M6, before public launch |
-| POS printers and cash drawers | M3-LD-02 |
-| Tipping at launch | M3-LD-02 |
-| Confirm the rounding default for tax and service charge, and how refunds and discounts show a minus sign | M3 Plan, before M3-BE-09 |
 | DOKU merchant onboarding | M5-LD-01 |
 | Email only or WhatsApp at launch | M6-LD-01 |
 | E-Faktur for subscription invoices | M6-LD-01 |
@@ -890,7 +894,6 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
 | Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
-| Optimistic concurrency: refuse a save when the record changed since it was opened (contract change, all admin editors) | M3 Plan |
 | Deploy order: migrations applied before the app build goes live (gate the Vercel promotion on Deploy DB) | M3 Plan (ADIT), before any production environment |
 
 ### `instant = false` opt-outs
