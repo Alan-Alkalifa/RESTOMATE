@@ -16,8 +16,8 @@ Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts
 |---|---|---|---|---|
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
 | M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
-| M2 Venue and menu | Active | 4. QA (DAVIN); frontend handed off 2026-12-14; resumed after BUG-021 and BUG-022 | — | — |
-| M3 Service core (MVP) | Not started | — | — | — |
+| M2 Venue and menu | Closed | — | PASS (local) 2026-12-14 (`docs/qa/M2-signoff.md`); staging checked 2026-12-15 | 2026-12-15 |
+| M3 Service core (MVP) | Active | 1. Plan (ALAN) | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
 | M6 Launch | Not started | — | — | — |
@@ -330,58 +330,64 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 
 ### 6.2 Backend — ADIT and CARLO
 
-- [ ] **M2-BE-01 Locations.** _(ADIT)_ Add, edit, deactivate, with limits and permission. *Done when:* a small chain can manage every branch.
-- [ ] **M2-BE-02 Areas.** _(ADIT)_ `areas` per location: name, order, active. *Done when:* create, rename, reorder and disable work.
-- [ ] **M2-BE-03 Tables.** _(ADIT)_ `tables`: one area, capacity, position, status, `qr_token`, `max_tables` limit. *Done when:* a table can't point at another tenant's area.
-- [ ] **M2-BE-04 QR tokens.** _(ADIT)_ Random token, rotate, printable payload. *Done when:* an old token stops working at once.
-- [ ] **M2-BE-05 Stations.** _(ADIT)_ `kitchen_stations` per location and category routing. *Done when:* each category resolves to a station.
-- [ ] **M2-BE-06 Menu schema.** _(CARLO)_ `menu_categories`, `menu_items`, `item_variants`, `modifier_groups`, `modifiers`, dietary tags, tax rate, published flag. *Done when:* minimum and maximum selections are enforced.
-- [ ] **M2-BE-07 Overrides.** _(CARLO)_ `location_menu_overrides` for price, availability and sold out today. *Done when:* sold out resets on the location's local day.
-- [ ] **M2-BE-08 Menu actions.** _(CARLO)_ Create, edit, archive, reorder, publish. *Done when:* each is permission-checked and refreshes its cache tag.
-- [ ] **M2-BE-09 Images.** _(CARLO)_ Tenant-scoped storage, type and size checks, cleanup. *Done when:* one tenant can't write another's files.
-- [ ] **M2-BE-10 Realtime.** _(CARLO)_ Menu changes per location. *Done when:* a subscriber sees a change within 2 seconds.
-- [ ] **M2-BE-11 Sample data.** _(CARLO)_ Optional sample menu and tables in onboarding. *Done when:* it runs once and respects limits.
-- [ ] **M2-BE-12 Contracts.** _(ADIT)_ Locations, venue, QR. *Done when:* published in `docs/contracts/`.
-- [ ] **M2-BE-13 Contracts.** _(CARLO)_ Menu. *Done when:* published in `docs/contracts/`.
-- [ ] **M2-BE-14 All-locations members.** _(ADIT)_ `all_locations` on members and invitations (M0 tables), honoured by location access. *Done when:* a member with the flag reaches a location created after they joined.
-- [ ] **M2-BE-15 Staff all-locations option.** _(CARLO)_ Invite and member edit accept "all locations" or a list. *Done when:* the contract is updated and an all-locations invitee reaches a later location.
+- [x] **M2-BE-01 Locations.** _(ADIT)_ Add, edit, deactivate, with limits and permission. *Done when:* a small chain can manage every branch.
+- [x] **M2-BE-02 Areas.** _(ADIT)_ `areas` per location: name, order, active. *Done when:* create, rename, reorder and disable work.
+- [x] **M2-BE-03 Tables.** _(ADIT)_ `tables`: one area, capacity, position, status, `qr_token`, `max_tables` limit. *Done when:* a table can't point at another tenant's area.
+- [x] **M2-BE-04 QR tokens.** _(ADIT)_ Random token, rotate, printable payload. *Done when:* an old token stops working at once.
+- [x] **M2-BE-05 Stations.** _(ADIT)_ `kitchen_stations` per location and category routing. *Done when:* each category resolves to a station.
+- [x] **M2-BE-06 Menu schema.** _(CARLO)_ `menu_categories`, `menu_items`, `item_variants`, `modifier_groups`, `modifiers`, dietary tags, tax rate, published flag. *Done when:* minimum and maximum selections are enforced.
+- [x] **M2-BE-07 Overrides.** _(CARLO)_ `location_menu_overrides` for price, availability and sold out today. *Done when:* sold out resets on the location's local day.
+- [x] **M2-BE-08 Menu actions.** _(CARLO)_ Create, edit, archive, reorder, publish. *Done when:* each is permission-checked and refreshes its cache tag.
+- [x] **M2-BE-09 Images.** _(CARLO)_ Tenant-scoped storage, type and size checks, cleanup. *Done when:* one tenant can't write another's files.
+- [x] **M2-BE-10 Realtime.** _(CARLO)_ Menu changes per location. *Done when:* a subscriber sees a change within 2 seconds.
+- [x] **M2-BE-11 Sample data.** _(CARLO)_ Optional sample menu and tables in onboarding. *Done when:* it runs once and respects limits.
+- [x] **M2-BE-12 Contracts.** _(ADIT)_ Locations, venue, QR. *Done when:* published in `docs/contracts/`.
+- [x] **M2-BE-13 Contracts.** _(CARLO)_ Menu. *Done when:* published in `docs/contracts/`.
+- [x] **M2-BE-14 All-locations members.** _(ADIT)_ `all_locations` on members and invitations (M0 tables), honoured by location access. *Done when:* a member with the flag reaches a location created after they joined.
+- [x] **M2-BE-15 Staff all-locations option.** _(CARLO)_ Invite and member edit accept "all locations" or a list. *Done when:* the contract is updated and an all-locations invitee reaches a later location.
+- [x] **M2-BE-16 Active locations in lists.** _(CARLO)_ Switchers and staff pickers list active locations only. *Done when:* a deactivated location leaves them (MVA-T30, #146).
+- [x] **M2-BE-17 Usage counts active locations.** _(ADIT)_ Super-admin usage counts what the plan limit counts. *Done when:* both numbers match (MVA-T31, #144).
+- [x] **M2-BE-18 Plan change checks tables.** _(CARLO)_ Moving to a package below the active table count is refused with `PLAN_LIMIT:tables`. *Done when:* pgTAP covers it (MVA-T32, #153).
+- [x] **M2-BE-19 Hidden at location.** _(ADIT)_ The location menu says when an item or variant is hidden there. *Done when:* the read and contract show it (MVA-T34, #182).
+- [x] **M2-BE-20 Setup checklist.** _(ADIT)_ The checklist reads menu, tables and QR codes (§14, 2026-12-14). *Done when:* it hides once they are done (MVA-T35, #187).
 
 ### 6.3 Frontend — REYKI
 
-- [ ] **M2-FE-00 M1 leftovers.** #96 (BUG-004, BUG-005) rebased and retested, B1-T17, B1-T12, B1-T10, B1-T14, B1-T15, and the M2 contract message keys. *Done when:* each has a green PR and BUG-004 and BUG-005 are gone.
-- [ ] **M2-FE-01 Locations.** List and editor with tax and timezone. *Done when:* the switcher updates after a change.
-- [ ] **M2-FE-02 Areas.** List, rename, reorder, disable. *Done when:* it works by touch and keyboard.
-- [ ] **M2-FE-03 Floor plan.** Drag and drop per area, capacity, undo, saving state. *Done when:* usable on a 10" tablet.
-- [ ] **M2-FE-04 QR printing.** Download, A4 sheet, table tents, regenerate confirmation. *Done when:* printed codes scan.
-- [ ] **M2-FE-05 Menu list.** Categories and items with search, reorder and publish. *Done when:* a long menu stays easy to use.
-- [ ] **M2-FE-06 Item editor.** Variants, modifiers, tags, image, tax, price. *Done when:* a failed save keeps all input.
-- [ ] **M2-FE-07 Overrides.** Per-location price and availability, sold-out toggle. *Done when:* inherited and overridden values look different.
-- [ ] **M2-FE-08 Stations.** Station list and category assignment. *Done when:* unassigned categories are flagged.
-- [ ] **M2-FE-09 Sample-data step.** Onboarding option and checklist links. *Done when:* a new owner can skip or accept it.
+- [x] **M2-FE-00 M1 leftovers.** #96 (BUG-004, BUG-005) rebased and retested, B1-T17, B1-T12, B1-T10, B1-T14, B1-T15, and the M2 contract message keys. *Done when:* each has a green PR and BUG-004 and BUG-005 are gone.
+- [x] **M2-FE-01 Locations.** List and editor with tax and timezone. *Done when:* the switcher updates after a change.
+- [x] **M2-FE-02 Areas.** List, rename, reorder, disable. *Done when:* it works by touch and keyboard.
+- [x] **M2-FE-03 Floor plan.** Drag and drop per area, capacity, undo, saving state. *Done when:* usable on a 10" tablet.
+- [x] **M2-FE-04 QR printing.** Download, A4 sheet, table tents, regenerate confirmation. *Done when:* printed codes scan.
+- [x] **M2-FE-05 Menu list.** Categories and items with search, reorder and publish. *Done when:* a long menu stays easy to use.
+- [x] **M2-FE-06 Item editor.** Variants, modifiers, tags, image, tax, price. *Done when:* a failed save keeps all input.
+- [x] **M2-FE-07 Overrides.** Per-location price and availability, sold-out toggle. *Done when:* inherited and overridden values look different.
+- [x] **M2-FE-08 Stations.** Station list and category assignment. *Done when:* unassigned categories are flagged.
+- [x] **M2-FE-09 Sample-data step.** Onboarding option and checklist links. *Done when:* a new owner can skip or accept it.
+- [x] **M2-FE-10 Staff all-locations option.** Invite and member edit offer "all locations". *Done when:* an all-locations invitee reaches a later location (MVA-T33, #179).
 
 ### 6.4 QA — DAVIN
 
-- [ ] **M2-QA-01 Isolation and limits.** Every new table and the storage bucket. *Done when:* cross-tenant access and over-limit writes fail.
-- [ ] **M2-QA-02 Venue.** Locations, areas, floor plan, QR rotation and scan. *Done when:* a tablet walkthrough passes.
-- [ ] **M2-QA-03 Menu.** Modifiers, overrides, local-day reset, 2-second updates. *Done when:* every rule has a test.
-- [ ] **M2-QA-04 Sign-off.** *Done when:* `docs/qa/M2-signoff.md` covers each line below.
+- [x] **M2-QA-01 Isolation and limits.** Every new table and the storage bucket. *Done when:* cross-tenant access and over-limit writes fail.
+- [x] **M2-QA-02 Venue.** Locations, areas, floor plan, QR rotation and scan. *Done when:* a tablet walkthrough passes.
+- [x] **M2-QA-03 Menu.** Modifiers, overrides, local-day reset, 2-second updates. *Done when:* every rule has a test.
+- [x] **M2-QA-04 Sign-off.** *Done when:* `docs/qa/M2-signoff.md` covers each line below.
 
 **Acceptance**
-- [ ] **4.1.US1** As an owner, I can create categories, items, variants (e.g. size) and modifier groups (e.g. extra cheese, spice level).
-- [ ] **4.1.US2** As an owner, I can share one menu across locations and override price or availability per location.
-- [ ] **4.1.1** Items have name, description, image, price, tax rate, variants, modifier groups (min/max selections), dietary tags, and a published flag.
-- [ ] **4.1.2** Per-location overrides for price, availability and sold-out status.
-- [ ] **4.1.4** Reordering categories and items by drag and drop.
-- [ ] **4.7.US2** As a manager, I can download and print QR codes for every table.
-- [ ] **4.7.1** Each table has its own QR code; codes can be regenerated if misused.
-- [ ] **4.10.1** Visual floor plan per area with drag-and-drop table placement.
-- [ ] **4.11.1** Create, rename, reorder and disable areas per location.
-- [ ] **4.11.2** Tables belong to exactly one area.
+- [x] **4.1.US1** As an owner, I can create categories, items, variants (e.g. size) and modifier groups (e.g. extra cheese, spice level).
+- [x] **4.1.US2** As an owner, I can share one menu across locations and override price or availability per location.
+- [x] **4.1.1** Items have name, description, image, price, tax rate, variants, modifier groups (min/max selections), dietary tags, and a published flag.
+- [x] **4.1.2** Per-location overrides for price, availability and sold-out status.
+- [x] **4.1.4** Reordering categories and items by drag and drop.
+- [x] **4.7.US2** As a manager, I can download and print QR codes for every table.
+- [x] **4.7.1** Each table has its own QR code; codes can be regenerated if misused.
+- [x] **4.10.1** Visual floor plan per area with drag-and-drop table placement.
+- [x] **4.11.1** Create, rename, reorder and disable areas per location.
+- [x] **4.11.2** Tables belong to exactly one area.
 
 ### 6.5 Close — ALAN
 
-- [ ] **M2-CL-01 Review and merge.** *Done when:* all M2 PRs are merged and staging is checked.
-- [ ] **M2-CL-02 Close.** *Done when:* boxes and §1 are updated and M3 is named active.
+- [x] **M2-CL-01 Review and merge.** *Done when:* all M2 PRs are merged and staging is checked.
+- [x] **M2-CL-02 Close.** *Done when:* boxes and §1 are updated and M3 is named active.
 
 ---
 
@@ -860,6 +866,10 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-14 | Root cause found in M2 QA (BUG-020, S1, item editor, fixed in M2 as MVA-T38): with Cache Components, Next keeps a left page alive with `<Activity>`, so a form that seeds its state from server props once keeps stale data, and a stale save overwrites newer data. The same cause in closed phases: BUG-021 (S1, after sign-out /login keeps the previous user's email and password, and Log in signs into their account; B1-T31) and BUG-022 (S2, plan editor and platform settings restored by back/forward save stale values; B1-T32), both REYKI, from main. Per the rules the M2 QA step pauses until both are fixed and verified, then resumes. BUG-023 (S4, onboarding wizard) and BUG-019 (S3, error flash on a successful login) are planned into M3 (B1-T33, B1-T30). Rule from now on: every form that edits server data must show current server data whenever it is shown again, and no password may stay in client state after success or after the page is hidden. Open for M3 Plan: refusing a save when the record changed since it was opened (optimistic concurrency), which needs a contract change | ALAN, from DAVIN and REYKI |
 | 2026-12-14 | 2-second updates measured in M2-QA-03 (DAVIN; local production build, 4-core sandbox, desktop and 1280x800 tablet): click to realtime message 0.24–0.43 s median (max 1.4 s), so M2-BE-10 is met. The admin menu screens then repaint with `router.refresh`, which re-renders the whole page on the server: 1.8–3.0 s median, often over 2 s, worse under load. Accepted for M2 as a known limit of the admin screens. 4.1.3 (POS and customer site) is an M4 acceptance line and is not met by this approach: the POS (M3) and customer site (M4) must apply a menu change by updating only the changed data on screen, never with `router.refresh`, and 4.1.3 is measured there on hosted staging | ALAN, from DAVIN |
 | 2026-12-14 | Closed-phase hotfixes verified and merged: BUG-021 (S1, #201, B1-T31), which also fixed BUG-019 (B1-T30 closed), and BUG-022 (S2, #203, B1-T32), each QA PASS on a production build, desktop and tablet. M2 QA resumes at M2-QA-03. BUG-024 (S4, platform settings "Saved." vanishes) is planned into M3 (B1-T34) | ALAN, from DAVIN |
+| 2026-12-15 | M2 closed. QA sign-off PASS (local, DAVIN, #208, `docs/qa/M2-signoff.md`): every §6.4 line and the exit pass, no open S1 or S2. Fixed inside M2 after the sign-off draft: BUG-025 (S2, duplicate sibling keys on Areas, MVA-T39), the missing `await connection()` on the item editor pages (log-only `Date.now()` prerender error), and the dev-only extra re-read on first mount of the M2 `FreshOnReturn` (replaced by B1-T32's copy in `components/shell`), which had hung an e2e click for 10 min in CI. Staging checked by the project owner on 2026-12-15 (`main` c5f160b, 18 migrations applied, newest 20261214092814) | ALAN |
+| 2026-12-15 | M2 Close merge method (lead decision, replaces "squash-merge one PR at a time" for this Close): a dry run of squash-merging the 36 stacked PRs in migration order conflicted at 27 steps, because of the cross-stack `--no-ff` merges and fixes carried up each stack, and every intermediate `main` would have been an untested tree. Instead #212 merged `main` plus the five tip heads (#206, #208, #198, #194, #179) with one merge commit; every M2 PR head is an ancestor, so each PR (retargeted to `main`) shows as merged with its own commits. The tree is the one CI ran green (run 49419810553) plus QA tests and docs only; the 18 migrations landed in timestamp order in one `db push`. Rule from M3 on: dry-run the squash order with `git merge-tree` at Close; if it conflicts, use this method and log it. M3 Plan keeps cross-stack merges to a minimum | ALAN |
+| 2026-12-15 | CI: E2E runs in four jobs, desktop and tablet × (`m2-return` | the rest), 30 min each, with one check still named "E2E" (B1-T35, #209, ADIT); the single job hit its 25-min limit on the M2 tree. The M2 tree runs in 11–14 min per job. A spec that takes over about 12 min per project gets split by its owner | ALAN, from ADIT |
+| 2026-12-15 | Carried to M3 (B1 board): BUG-018 (B1-T29), BUG-023 (B1-T33), BUG-024 and BUG-026 together (B1-T34, same cause: forms keyed by saved values drop "Saved."), BUG-027 (B1-T36, S3: a table added right after another lands on top of it). Also: Supabase auth-js logs a `Date.now()` prerender warning from its background session load even on pages with `connection()` (log noise, check with BUG-018); the staging deploy builds the app before `db push` applies migrations (about 17 min apart at #212), to be ordered before any production environment exists (ADIT, M3 Plan) | ALAN |
 
 ### Open
 
@@ -880,6 +890,8 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | Access token lifetime: after a password reset, other devices' access JWTs stay valid until they expire (`jwt_expiry` 3600 s). Shorten it, or check the session server-side for sensitive actions | M6 production readiness |
 | Signup closed: while signup is off, a new address gets `signup_closed` but an address with a confirmed account gets the normal `confirmation_sent`, which tells the two apart (Auth runs its hook only when it would create a user; #104). Likely fix: the app reads the switch and refuses everyone without a valid invitation before calling Auth | M6 production readiness |
 | Storefront analytics: a tenant's subdomain reaches PostHog in the `Origin` header (reverse proxy, or none on storefronts) | M4 Plan |
+| Optimistic concurrency: refuse a save when the record changed since it was opened (contract change, all admin editors) | M3 Plan |
+| Deploy order: migrations applied before the app build goes live (gate the Vercel promotion on Deploy DB) | M3 Plan (ADIT), before any production environment |
 
 ### `instant = false` opt-outs
 
