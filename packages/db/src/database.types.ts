@@ -373,6 +373,164 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_events": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"from_status": string | null,"id": string,"kind": string,"location_id": string,"order_id": string,"order_item_id": string | null,"org_id": string,"reason": string | null,"to_status": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at"?: string,"from_status"?: string | null,"id"?: string,"kind": string,"location_id": string,"order_id": string,"order_item_id"?: string | null,"org_id": string,"reason"?: string | null,"to_status"?: string | null
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"from_status"?: string | null,"id"?: string,"kind"?: string,"location_id"?: string,"order_id"?: string,"order_item_id"?: string | null,"org_id"?: string,"reason"?: string | null,"to_status"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_events_actor_fkey"
+      columns: ["org_id","actor_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "order_events_item_fkey"
+      columns: ["org_id","location_id","order_item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "order_events_order_fkey"
+      columns: ["org_id","location_id","order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "order_events_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_item_modifiers": {
+                  Row: {
+                    "created_at": string,"id": string,"location_id": string,"modifier_id": string,"name": string,"order_item_id": string,"org_id": string,"price_delta": number,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"location_id": string,"modifier_id": string,"name": string,"order_item_id": string,"org_id": string,"price_delta": number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"location_id"?: string,"modifier_id"?: string,"name"?: string,"order_item_id"?: string,"org_id"?: string,"price_delta"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_item_modifiers_item_fkey"
+      columns: ["org_id","location_id","order_item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "order_item_modifiers_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_items": {
+                  Row: {
+                    "created_at": string,"id": string,"item_name": string,"location_id": string,"menu_item_id": string,"note": string | null,"order_id": string,"org_id": string,"qty": number,"sent_at": string | null,"sort_order": number,"station_id": string | null,"tax_bps": number,"unit_price": number,"updated_at": string,"variant_id": string | null,"variant_name": string | null,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"item_name": string,"location_id": string,"menu_item_id": string,"note"?: string | null,"order_id": string,"org_id": string,"qty": number,"sent_at"?: string | null,"sort_order"?: number,"station_id"?: string | null,"tax_bps": number,"unit_price": number,"updated_at"?: string,"variant_id"?: string | null,"variant_name"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"item_name"?: string,"location_id"?: string,"menu_item_id"?: string,"note"?: string | null,"order_id"?: string,"org_id"?: string,"qty"?: number,"sent_at"?: string | null,"sort_order"?: number,"station_id"?: string | null,"tax_bps"?: number,"unit_price"?: number,"updated_at"?: string,"variant_id"?: string | null,"variant_name"?: string | null,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_order_fkey"
+      columns: ["org_id","location_id","order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "order_items_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_station_fkey"
+      columns: ["org_id","location_id","station_id"]
+isOneToOne: false
+      referencedRelation: "kitchen_stations"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "order_items_voided_by_fkey"
+      columns: ["org_id","voided_by"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "business_date": string,"channel": string,"created_at": string,"id": string,"location_id": string,"locked_for_billing": boolean,"order_number": number,"org_id": string,"paid_at": string | null,"status": string,"table_id": string | null,"updated_at": string,"version": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null,"waiter_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date": string,"channel": string,"created_at"?: string,"id"?: string,"location_id": string,"locked_for_billing"?: boolean,"order_number": number,"org_id": string,"paid_at"?: string | null,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
+                  }
+                  Update: {
+                    "business_date"?: string,"channel"?: string,"created_at"?: string,"id"?: string,"location_id"?: string,"locked_for_billing"?: boolean,"order_number"?: number,"org_id"?: string,"paid_at"?: string | null,"status"?: string,"table_id"?: string | null,"updated_at"?: string,"version"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null,"waiter_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "orders_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "orders_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "orders_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_table_fkey"
+      columns: ["org_id","location_id","table_id"]
+isOneToOne: false
+      referencedRelation: "tables"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "orders_voided_by_fkey"
+      columns: ["org_id","voided_by"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "orders_waiter_fkey"
+      columns: ["org_id","waiter_id"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    }
+                  ]
                 },"org_branding": {
                   Row: {
                     "created_at": string,"logo_url": string | null,"org_id": string,"updated_at": string
@@ -719,14 +877,14 @@ isOneToOne: false
                   ]
                 },"tables": {
                   Row: {
-                    "area_id": string,"capacity": number,"created_at": string,"id": string,"is_active": boolean,"label": string,"location_id": string,"org_id": string,"pos_x": number,"pos_y": number,"qr_token": string,"rotation": number,"shape": string,"updated_at": string
+                    "area_id": string,"capacity": number,"created_at": string,"id": string,"is_active": boolean,"label": string,"location_id": string,"org_id": string,"pos_x": number,"pos_y": number,"qr_token": string,"rotation": number,"service_status": string,"shape": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_id": string,"capacity": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label": string,"location_id": string,"org_id": string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"shape"?: string,"updated_at"?: string
+                    "area_id": string,"capacity": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label": string,"location_id": string,"org_id": string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"service_status"?: string,"shape"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "area_id"?: string,"capacity"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label"?: string,"location_id"?: string,"org_id"?: string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"shape"?: string,"updated_at"?: string
+                    "area_id"?: string,"capacity"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"label"?: string,"location_id"?: string,"org_id"?: string,"pos_x"?: number,"pos_y"?: number,"qr_token"?: string,"rotation"?: number,"service_status"?: string,"shape"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
