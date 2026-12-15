@@ -2,10 +2,25 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Button } from "./button";
+import { Button, IconButton } from "./button";
 import { Checkbox, Field, Input, Radio, Switch } from "./field";
 import { BACK_ONLINE_MS, OfflineBar } from "./offline-bar";
 import { ToastProvider, useToast, TOAST_DURATION_MS } from "./toast";
+
+describe("IconButton", () => {
+  it("is at least the 44 px touch target wide", () => {
+    render(
+      <>
+        <IconButton label="Small" size="sm" icon={null} />
+        <IconButton label="Medium" icon={null} />
+      </>,
+    );
+    for (const name of ["Small", "Medium"]) {
+      const classes = screen.getByRole("button", { name }).className.split(" ");
+      expect(classes).toContain("w-touch");
+    }
+  });
+});
 
 describe("Button", () => {
   it("ignores presses and keeps focus while loading", async () => {

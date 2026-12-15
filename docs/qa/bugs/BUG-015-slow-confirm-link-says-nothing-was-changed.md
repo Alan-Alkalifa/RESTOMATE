@@ -31,3 +31,4 @@ Also happened twice without the proxy on a slow run (`GET /auth/confirm` took 2.
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
+| 2026-12-14 | #191 `2245578f` + #197 `4f1aea09` | **PASS**: verify held 3 s, dropped or 504 goes to `/login` or `/forgot-password` with `outcome_unknown` and its title and text, en and id; refused connections say `unavailable`; a bad token says `invalid_link` | signup and recovery links, normal confirm, log in after an unknown outcome, new link request, new password on the reset screen |

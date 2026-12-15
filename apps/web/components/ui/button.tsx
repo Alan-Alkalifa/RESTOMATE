@@ -88,7 +88,7 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "icon" | "size"> & 
   size?: ButtonSize;
 };
 
-/** A square icon-only button. Always labelled (§5). */
+/** An icon-only button, at least the 44 px touch target wide (§4.4). Always labelled (§5). */
 export function IconButton({
   label,
   icon,
@@ -98,7 +98,8 @@ export function IconButton({
   className,
   ...rest
 }: IconButtonProps) {
-  const square = { sm: "w-control-sm", md: "w-control-md", lg: "w-control-lg" }[size];
+  // `sm` and `md` get their 44 px height from the ::before hit area; the width has to be real.
+  const width = { sm: "w-touch", md: "w-touch", lg: "w-control-lg" }[size];
   return (
     <Button
       variant={variant}
@@ -106,7 +107,7 @@ export function IconButton({
       loading={loading}
       aria-label={label}
       title={label}
-      className={cn("px-0", square, className)}
+      className={cn("px-0!", width, className)}
       {...rest}
     >
       {loading ? null : icon}

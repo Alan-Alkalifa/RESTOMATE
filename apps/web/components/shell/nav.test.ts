@@ -12,8 +12,29 @@ describe("visibleNav", () => {
   it("adds the team pages for staff.manage", () => {
     expect(hrefs(["staff.manage"])).toEqual(["/app/demo", "/app/demo/staff", "/app/demo/roles"]);
   });
+  it("adds Locations for locations.manage only", () => {
+    expect(hrefs(["locations.manage"])).toEqual(["/app/demo", "/app/demo/locations"]);
+    expect(hrefs(["staff.manage"])).not.toContain("/app/demo/locations");
+  });
+  it("adds Areas for tables.view", () => {
+    expect(hrefs(["tables.view"])).toEqual([
+      "/app/demo",
+      "/app/demo/venue",
+      "/app/demo/venue/floor",
+    ]);
+  });
+  it("adds Stations and Menu for menu.manage", () => {
+    expect(hrefs(["menu.manage"])).toEqual([
+      "/app/demo",
+      "/app/demo/venue/stations",
+      "/app/demo/menu",
+    ]);
+  });
+  it("gives a cashier the sold-out page without the menu editor", () => {
+    expect(hrefs(["pos.use"])).toEqual(["/app/demo", "/app/demo/menu/availability"]);
+  });
   it("ignores permissions the nav does not use", () => {
-    expect(hrefs(["pos.use", "orders.view"])).toEqual(["/app/demo"]);
+    expect(hrefs(["orders.view"])).toEqual(["/app/demo"]);
   });
   it("drops sections that end up empty", () => {
     expect(visibleNav("demo", () => false).map((s) => s.id)).toEqual(["main"]);

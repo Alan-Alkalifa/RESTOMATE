@@ -125,14 +125,14 @@ Plus `forbidden`, the access errors and `unknown`.
 
 **Output:** `ok({ packageKey, trialEndsAt, completedAt })`
 
-| Code                  | `fieldErrors`                                                     | When                                                                                     |
-| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `validation`          | `packageKey: ["onboarding.package.unavailable"]`                  | Not an active, public package (reload the list).                                         |
-| `validation`          | `packageKey: ["onboarding.package.no_trial"]`                     | The package has no trial.                                                                |
-| `feature_unavailable` | `form: ["org.plan_limit.staff"]` / `["org.plan_limit.locations"]` | The package is too small for what the org already has (open invitations count as staff). |
-| `conflict`            | `form: ["onboarding.step.not_ready"]`                             | An earlier step isn't done.                                                              |
-| `conflict`            | `form: ["onboarding.completed"]`                                  | Already complete, with another plan.                                                     |
-| `conflict`            | `form: ["onboarding.plan.not_trial"]`                             | The subscription is no longer a trial.                                                   |
+| Code                  | `fieldErrors`                                                                                   | When                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `validation`          | `packageKey: ["onboarding.package.unavailable"]`                                                | Not an active, public package (reload the list).                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `validation`          | `packageKey: ["onboarding.package.no_trial"]`                                                   | The package has no trial.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `feature_unavailable` | `form: ["org.plan_limit.staff"]` / `["org.plan_limit.locations"]` / `["org.plan_limit.tables"]` | The package is too small for what the org already has (open invitations count as staff; only **active** locations and **active** tables count; a null limit is unlimited). `org.plan_limit.tables` is new (M2-BE-18): add it to the en and id message files (suggested: "This plan allows fewer tables than you have. Deactivate some tables or choose a larger plan."). The choice is refused as a whole: the step and the package stay as they were. |
+| `conflict`            | `form: ["onboarding.step.not_ready"]`                                                           | An earlier step isn't done.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `conflict`            | `form: ["onboarding.completed"]`                                                                | Already complete, with another plan.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `conflict`            | `form: ["onboarding.plan.not_trial"]`                                                           | The subscription is no longer a trial.                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Plus `forbidden`, the access errors, `unavailable` and `unknown`.
 
@@ -148,12 +148,22 @@ component). Render it inside `<Suspense>`.
   `tables`, `qr_codes`, `invite_staff`, `test_order`. Each is `{ key, done, available }`. It is
   derived from real data on every read, never from a stored tick. `available: false` means the
   feature behind the item does not exist yet (`done` is then false): show it as "coming soon", not
-  as a task. In M1 only `invite_staff` is available: done when the org has a second member or an
-  open (not accepted, revoked or expired) invitation. `complete` is true when every item is done;
-  hide the checklist then.
+  as a task. `complete` is true when every **available** item is done; hide the checklist then.
+  When an item becomes available later, a complete restaurant can show the checklist again.
+- **Done when:**
+  - `menu`: a published, non-archived item in an active category.
+  - `tables`: an active table.
+  - `qr_codes`: the same as `tables`. Every active table gets its token automatically, and printing
+    happens in the browser, so it can't be detected.
+  - `invite_staff`: a second member, or an open (not accepted, revoked or expired) invitation.
+  - `test_order`: not available until M3.
+
+  These are facts about the restaurant: they don't depend on what the caller can see (such as
+  `tables.view` or their locations).
+
 - **Errors:** `validation`, the access errors, `forbidden`, `unavailable`, `unknown`.
 - **Cache:** per user and org, 30 seconds. Refreshed when an invitation is made, resent, revoked or
-  accepted.
+  accepted; menu and table changes show on a read within the cache window.
 
 ## Analytics
 

@@ -206,6 +206,55 @@ describe("setMemberLocations", () => {
     expect(updated).toEqual([`user:${THEM}:memberships`, `org:${ORG}:member:${THEM}`]);
   });
 
+  it("allLocations calls set_member_all_locations, never the list function", async () => {
+    expect(await setMemberLocations({ orgId: ORG, memberId: MEMBER, allLocations: true })).toEqual({
+      ok: true,
+      data: undefined,
+    });
+    expect(world.calls).toEqual([
+      { fn: "set_member_all_locations", args: { p_member_id: MEMBER } },
+    ]);
+    expect(updated).toEqual([`user:${THEM}:memberships`, `org:${ORG}:member:${THEM}`]);
+  });
+
+  it("a flag together with a list is refused, and so is a flag on a FormData checkbox with a list", async () => {
+    expect(await setMemberLocations({ ...input, allLocations: true })).toMatchObject({
+      ok: false,
+      error: { code: "validation", fieldErrors: { locationIds: ["staff.locations.invalid"] } },
+    });
+    const fd = new FormData();
+    fd.set("orgId", ORG);
+    fd.set("memberId", MEMBER);
+    fd.set("allLocations", "on");
+    fd.append("locationIds", LOC);
+    expect(await setMemberLocations(fd)).toMatchObject({ error: { code: "validation" } });
+    expect(world.calls).toEqual([]);
+  });
+
+  it("a FormData checkbox alone gives all locations", async () => {
+    const fd = new FormData();
+    fd.set("orgId", ORG);
+    fd.set("memberId", MEMBER);
+    fd.set("allLocations", "on");
+    expect(await setMemberLocations(fd)).toMatchObject({ ok: true });
+    expect(world.calls[0].fn).toBe("set_member_all_locations");
+  });
+
+  it("a list (even empty) goes back to set_member_locations", async () => {
+    expect(
+      await setMemberLocations({
+        orgId: ORG,
+        memberId: MEMBER,
+        allLocations: false,
+        locationIds: [],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(world.calls[0]).toEqual({
+      fn: "set_member_locations",
+      args: { p_member_id: MEMBER, p_location_ids: [] },
+    });
+  });
+
   it("a Cashier (no staff.manage) gets forbidden and the database is not asked", async () => {
     world.permissions = ["orders.view", "pos.use"];
     expect(await setMemberLocations(input)).toEqual({ ok: false, error: { code: "forbidden" } });
