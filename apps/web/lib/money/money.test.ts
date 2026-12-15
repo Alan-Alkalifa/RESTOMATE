@@ -216,6 +216,9 @@ describe("formatMoney", () => {
   it.each([
     [0, "Rp 0"],
     [-0, "Rp 0"],
+    [-5000, "\u2212Rp 5.000"],
+    [-1, "\u2212Rp 1"],
+    [-MAX, "\u2212Rp 9.007.199.254.740.991"],
     [5, "Rp 5"],
     [999, "Rp 999"],
     [1000, "Rp 1.000"],
@@ -228,9 +231,9 @@ describe("formatMoney", () => {
     expect(formatMoney(amount)).toBe(expected);
   });
 
-  it.each(invalidNumbers)("rejects %s", (_, value) => {
+  it.each(invalidNumbers.filter(([name]) => name !== "negative"))("rejects %s", (_, value) => {
     expect(() => formatMoney(value as number)).toThrow(
-      new RangeError("amount must be a non-negative safe integer"),
+      new RangeError("amount must be a safe integer"),
     );
   });
 });

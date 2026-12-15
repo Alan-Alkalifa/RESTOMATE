@@ -57,6 +57,126 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bill_items": {
+                  Row: {
+                    "bill_discount": number,"bill_id": string,"discount": number,"gross": number,"id": string,"item_name": string,"location_id": string,"modifiers": NonNullable<Json>,"net": number,"order_id": string,"order_item_id": string,"org_id": string,"quantity": number,"sort_order": number,"tax_bps": number,"unit_price": number,"variant_name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_discount": number,"bill_id": string,"discount": number,"gross": number,"id"?: string,"item_name": string,"location_id": string,"modifiers": NonNullable<Json>,"net": number,"order_id": string,"order_item_id": string,"org_id": string,"quantity": number,"sort_order": number,"tax_bps": number,"unit_price": number,"variant_name"?: string | null
+                  }
+                  Update: {
+                    "bill_discount"?: number,"bill_id"?: string,"discount"?: number,"gross"?: number,"id"?: string,"item_name"?: string,"location_id"?: string,"modifiers"?: NonNullable<Json>,"net"?: number,"order_id"?: string,"order_item_id"?: string,"org_id"?: string,"quantity"?: number,"sort_order"?: number,"tax_bps"?: number,"unit_price"?: number,"variant_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bill_items_bill_fkey"
+      columns: ["org_id","location_id","bill_id"]
+isOneToOne: false
+      referencedRelation: "bills"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "bill_items_bill_order_fkey"
+      columns: ["bill_id","order_id"]
+isOneToOne: false
+      referencedRelation: "bill_orders"
+      referencedColumns: ["bill_id","order_id"]
+    },{
+      foreignKeyName: "bill_items_order_item_fkey"
+      columns: ["org_id","location_id","order_item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "bill_items_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bill_orders": {
+                  Row: {
+                    "bill_id": string,"location_id": string,"order_id": string,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_id": string,"location_id": string,"order_id": string,"org_id": string
+                  }
+                  Update: {
+                    "bill_id"?: string,"location_id"?: string,"order_id"?: string,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bill_orders_bill_fkey"
+      columns: ["org_id","location_id","bill_id"]
+isOneToOne: false
+      referencedRelation: "bills"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "bill_orders_order_fkey"
+      columns: ["org_id","location_id","order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["org_id","location_id","id"]
+    },{
+      foreignKeyName: "bill_orders_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bills": {
+                  Row: {
+                    "bill_discount": number,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"created_at": string,"created_by": string | null,"id": string,"item_discount": number,"location_id": string,"org_id": string,"service_charge": number,"service_charge_bps": number,"status": string,"subtotal": number,"tax": number,"tax_inclusive": boolean,"tax_on_service": boolean,"taxes": NonNullable<Json>,"total": number,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_discount": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_discount": number,"location_id": string,"org_id": string,"service_charge": number,"service_charge_bps": number,"status"?: string,"subtotal": number,"tax": number,"tax_inclusive": boolean,"tax_on_service": boolean,"taxes": NonNullable<Json>,"total": number,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "bill_discount"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_discount"?: number,"location_id"?: string,"org_id"?: string,"service_charge"?: number,"service_charge_bps"?: number,"status"?: string,"subtotal"?: number,"tax"?: number,"tax_inclusive"?: boolean,"tax_on_service"?: boolean,"taxes"?: NonNullable<Json>,"total"?: number,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bills_cancelled_by_fkey"
+      columns: ["org_id","cancelled_by"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "bills_created_by_fkey"
+      columns: ["org_id","created_by"]
+isOneToOne: false
+      referencedRelation: "organization_members"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "bills_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_items"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "bills_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "location_menu_variants"
+      referencedColumns: ["org_id","location_id"]
+    },{
+      foreignKeyName: "bills_location_fkey"
+      columns: ["org_id","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["org_id","id"]
+    },{
+      foreignKeyName: "bills_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"default_role_permissions": {
                   Row: {
                     "permission_key": string,"role_key": string
@@ -949,6 +1069,9 @@ isOneToOne: false
 "admin_set_platform_setting":
 { Args: { "p_actor_id": string,"p_key": string,"p_value": Json }; Returns: undefined
                            },
+"cancel_bill":
+{ Args: { "p_bill_id": string,"p_org_id": string,"p_reason"?: string,"p_version": number }; Returns: undefined
+                           },
 "category_stations":
 { Args: { "p_location_id": string }; Returns: {
               "category_id": string,"routed_station_id": string,"station_id": string
@@ -962,6 +1085,9 @@ isOneToOne: false
                            },
 "create_area":
 { Args: { "p_location_id": string,"p_name": string }; Returns: string
+                           },
+"create_bill":
+{ Args: { "p_actor_id": string,"p_bill": Json,"p_location_id": string,"p_orders": Json,"p_org_id": string }; Returns: string
                            },
 "create_location":
 { Args: { "p_address"?: string,"p_currency"?: string,"p_name": string,"p_org_id": string,"p_service_charge_bps"?: number,"p_tax_bps"?: number,"p_tax_inclusive"?: boolean,"p_tax_on_service"?: boolean,"p_timezone"?: string }; Returns: string
