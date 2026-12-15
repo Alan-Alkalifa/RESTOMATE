@@ -13,8 +13,9 @@ const actions = vi.hoisted(() => ({
   completeOnboarding: vi.fn(),
 }));
 const push = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/actions/onboarding/actions", () => actions);
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 import { Wizard } from "./wizard";
 
@@ -203,4 +204,64 @@ describe("a native submit never puts field values in the URL (B1-T17)", () => {
       expect(fireEvent.submit(form!)).toBe(false);
     },
   );
+});
+
+describe("values changed in another session during setup (BUG-023)", () => {
+  const field = (name: RegExp) => screen.getByLabelText(name) as HTMLInputElement;
+  const tax = () => field(/^tax \(|^tax$/i);
+  const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+  const next = () => click(messages.en["onboarding.continue"]);
+  const back = () => click(messages.en["onboarding.back"]);
+  const wrap = (s: OnboardingState) => (
+    <I18nProvider locale="en" messages={messages.en}>
+      <Wizard state={s} plans={[]} />
+    </I18nProvider>
+  );
+  const at = (taxBps: number, over: Partial<NonNullable<OnboardingState["location"]>> = {}) =>
+    state({ step: "branding", location: { ...state().location!, taxBps, ...over } });
+  const saved = { ok: true, data: { locationId: "l", step: "branding" } };
+
+  beforeEach(() => actions.saveOnboardingLocation.mockResolvedValue(saved));
+
+  it("reads again when a step is shown again, and saves the newer rates", async () => {
+    const { rerender } = render(wrap(at(1000)));
+    await back();
+    expect(refresh).toHaveBeenCalled();
+    rerender(wrap(at(2500, { serviceChargeBps: 700 })));
+    expect(tax().value).toBe("25");
+    expect(field(/^service charge/i).value).toBe("7");
+    await next();
+    await waitFor(() =>
+      expect(actions.saveOnboardingLocation).toHaveBeenCalledWith(
+        expect.objectContaining({ taxBps: "2500", serviceChargeBps: "700" }),
+      ),
+    );
+  });
+
+  it("takes a later change even when it puts back the value the wizard first read", async () => {
+    const { rerender } = render(wrap(state()));
+    await userEvent.clear(tax());
+    await userEvent.type(tax(), "10");
+    await next();
+    await screen.findByRole("heading", { name: messages.en["onboarding.branding.title"] });
+    rerender(wrap(at(1000))); // the re-read after our own save
+    rerender(wrap(at(1100))); // another session sets 11 again
+    await back();
+    expect(tax().value).toBe("11");
+  });
+
+  it("keeps what was typed and not yet saved", async () => {
+    const { rerender } = render(wrap(at(1100)));
+    const primary = () => field(new RegExp(messages.en["onboarding.branding.primary"], "i"));
+    await userEvent.type(primary(), "#1A7F5A");
+    await back();
+    await userEvent.clear(field(/location name/i));
+    await userEvent.type(field(/location name/i), "Warung Dua");
+    rerender(wrap(at(2500))); // only the tax changed elsewhere
+    expect(field(/location name/i).value).toBe("Warung Dua");
+    expect(tax().value).toBe("25");
+    await next();
+    await screen.findByRole("heading", { name: messages.en["onboarding.branding.title"] });
+    expect(primary().value).toBe("#1A7F5A");
+  });
 });

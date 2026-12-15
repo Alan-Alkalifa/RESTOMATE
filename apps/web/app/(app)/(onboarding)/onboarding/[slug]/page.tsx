@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { FreshOnReturn } from "@/components/shell/fresh-on-return";
 import { getOnboardingState } from "@/lib/actions/onboarding/actions";
 import { getPublicPackages } from "@/lib/actions/public/packages";
 import { loginUrl } from "@/lib/auth";
@@ -36,7 +37,12 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     }
   }
   if (result.data.step === "done") redirect(`/app/${encodeURIComponent(slug)}`);
-  return <Wizard state={result.data} plans={plans} />;
+  // Browser back and forward show the kept wizard: read the saved values again then, too.
+  return (
+    <FreshOnReturn>
+      <Wizard state={result.data} plans={plans} />
+    </FreshOnReturn>
+  );
 }
 
 export default function OnboardingPage({ params }: { params: Promise<{ slug: string }> }) {
