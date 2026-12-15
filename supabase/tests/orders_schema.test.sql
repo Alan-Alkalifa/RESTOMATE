@@ -1,6 +1,6 @@
 -- M3-BE-01: order tables, order numbers, the billing lock and completion after payment.
 begin;
-select plan(61);
+select plan(67);
 
 create function pg_temp.uuid_of(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -172,6 +172,16 @@ select ok(
     where has_function_privilege(r, f, 'execute')
   ), 'no API role can execute the billing functions');
 
+-- BUG-028: the line a modifier moves from counts too.
+select throws_ok(
+  $$update public.order_item_modifiers set order_item_id = pg_temp.uuid_of(201) where order_item_id = pg_temp.uuid_of(202)$$,
+  'P0001', 'ORDER_FROZEN', 'no modifier is moved to a sent line');
+update public.order_items set sent_at = now() where id = pg_temp.uuid_of(202);
+select pg_temp.new_item(6, 1);
+select throws_ok(
+  $$update public.order_item_modifiers set order_item_id = pg_temp.uuid_of(206) where order_item_id = pg_temp.uuid_of(202)$$,
+  'P0001', 'ORDER_FROZEN', 'nor off a sent line');
+
 -- Billing lock. Order 6 shares table T1 with orders 1 and 2.
 select pg_temp.new_order(6, 'Hall', 'T2');
 select pg_temp.uid(1);
@@ -179,7 +189,17 @@ select throws_ok($$select private.lock_orders_for_billing(array[]::uuid[])$$, 'P
 select throws_ok($$select private.lock_orders_for_billing(array[pg_temp.ord(1), pg_temp.ord(99)])$$, 'P0001', 'ORDER_NOT_FOUND', 'an unknown id');
 select throws_ok($$select private.lock_orders_for_billing(array[pg_temp.ord(1), pg_temp.ord(4)])$$, 'P0001', 'ORDER_INVALID', 'two locations');
 select is((select count(*)::int from public.orders where locked_for_billing), 0, 'a refused lock changes nothing');
+select throws_ok(
+  $$select private.lock_orders_for_billing(array[pg_temp.ord(1), pg_temp.ord(1)])$$,
+  'P0001', 'ORDER_NOT_FOUND', 'a repeated id');
+select throws_ok(
+  $$select private.unlock_orders_for_billing(array[pg_temp.ord(1), pg_temp.ord(1)])$$,
+  'P0001', 'ORDER_NOT_FOUND', 'nor on unlock');
+select throws_ok($$select private.unlock_orders_for_billing(array[]::uuid[])$$, 'P0001', 'ORDER_NOT_FOUND', 'unlock needs ids');
 select lives_ok($$select private.lock_orders_for_billing(array[pg_temp.ord(1)])$$, 'lock');
+select throws_ok(
+  $$select private.complete_orders_after_payment(array[pg_temp.ord(1), pg_temp.ord(1)])$$,
+  'P0001', 'ORDER_NOT_FOUND', 'nor on completion');
 select is((select locked_for_billing::text || '/' || version from public.orders where id = pg_temp.ord(1)), 'true/2', 'locked, and the version moved');
 select throws_ok($$select private.lock_orders_for_billing(array[pg_temp.ord(1)])$$, 'P0001', 'ORDER_LOCKED', 'one bill at a time');
 select throws_ok($$select pg_temp.new_item(3, 1)$$, 'P0001', 'ORDER_LOCKED', 'a locked order refuses new lines');

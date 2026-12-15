@@ -309,7 +309,6 @@ begin
 
   if tg_op = 'UPDATE' then
     if (new.org_id, new.location_id, new.order_id) is distinct from (old.org_id, old.location_id, old.order_id)
-       -- Merging tables may move a line to another order: see M3-BE-07.
        or (old.sent_at is not null
            and (new.menu_item_id, new.variant_id, new.item_name, new.variant_name, new.qty,
                 new.unit_price, new.tax_bps, new.station_id, new.note, new.sent_at)
@@ -330,15 +329,21 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_line uuid;
   v_order uuid;
   v_sent timestamptz;
 begin
-  select i.order_id, i.sent_at into v_order, v_sent
-  from public.order_items i where i.id = new.order_item_id;
-  perform private.assert_order_unlocked(v_order);
-  if v_sent is not null then
-    raise exception 'ORDER_FROZEN' using errcode = 'P0001';
-  end if;
+  -- On update both lines count: the one the modifier is on and the one it would move to.
+  foreach v_line in array
+    case when tg_op = 'UPDATE' then array[old.order_item_id, new.order_item_id] else array[new.order_item_id] end
+  loop
+    select i.order_id, i.sent_at into v_order, v_sent
+    from public.order_items i where i.id = v_line;
+    perform private.assert_order_unlocked(v_order);
+    if v_sent is not null then
+      raise exception 'ORDER_FROZEN' using errcode = 'P0001';
+    end if;
+  end loop;
   return new;
 end;
 $$;
@@ -467,9 +472,8 @@ begin
     end if;
   end loop;
 
-  if v_found = 0
-     or v_found <> (select count(distinct t.id) from unnest(p_order_ids) as t(id))
-     or array_position(p_order_ids, null) is not null then
+  -- Compared with the number of ids sent, so a null or a repeated id is refused too.
+  if v_found = 0 or v_found <> cardinality(p_order_ids) then
     raise exception 'ORDER_NOT_FOUND' using errcode = 'P0001';
   end if;
 
@@ -492,10 +496,8 @@ as $$
 begin
   perform 1 from public.orders o where o.id = any (p_order_ids) order by o.id for no key update;
 
-  if p_order_ids is null
-     or array_position(p_order_ids, null) is not null
-     or (select count(*) from public.orders o where o.id = any (p_order_ids))
-        <> (select count(distinct t.id) from unnest(p_order_ids) as t(id)) then
+  if coalesce(cardinality(p_order_ids), 0) = 0
+     or (select count(*) from public.orders o where o.id = any (p_order_ids)) <> cardinality(p_order_ids) then
     raise exception 'ORDER_NOT_FOUND' using errcode = 'P0001';
   end if;
   if exists (select 1 from public.orders o where o.id = any (p_order_ids) and o.paid_at is not null) then
@@ -544,9 +546,8 @@ begin
     end if;
   end loop;
 
-  if v_found = 0
-     or v_found <> (select count(distinct t.id) from unnest(p_order_ids) as t(id))
-     or array_position(p_order_ids, null) is not null then
+  -- Compared with the number of ids sent, so a null or a repeated id is refused too.
+  if v_found = 0 or v_found <> cardinality(p_order_ids) then
     raise exception 'ORDER_NOT_FOUND' using errcode = 'P0001';
   end if;
 
