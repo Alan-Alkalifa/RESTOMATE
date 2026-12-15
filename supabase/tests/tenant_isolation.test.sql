@@ -1,7 +1,7 @@
 -- M0-QA-02: tenant isolation on every table in `public`.
 --
 -- Two tenants (A and B), each with a row in every tenant-scoped table. Then, for each table:
---   * anon: select, insert, update and delete are all denied, on all 18 tables
+--   * anon: select, insert, update and delete are all denied, on every table
 --   * a member of A: B's rows are invisible or denied, and insert, update and delete against B fail; and the reverse
 --   * a user in no organization: sees none of either tenant's rows
 --   * positive controls: A does see A's own rows where a select policy exists (so "sees nothing" can't pass by
@@ -12,12 +12,6 @@
 -- an error such as a NOT NULL violation: that means a write path now exists, and it needs its own isolation
 -- test with real values before this file is changed to accept it.
 begin;
--- The plan follows the tables: 114 checks that do not depend on how many tables exist (the fixture check, 88
--- tenant-isolation checks over the 11 tenant tables, the outsider checks, the positive controls and profiles), plus
--- the 4 anon checks (select, insert, update, delete) for every table in `public`. A new table adds its 4 checks and
--- the plan moves with it. If a loop skips a table, the count no longer matches and the test fails (no no_plan()).
-select plan(114 + 4 * (select count(*)::int from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')));
-
 -- ---------------------------------------------------------------------------------------------
 -- Helpers (run as the invoking role, so they test what that role can do)
 -- ---------------------------------------------------------------------------------------------
@@ -40,18 +34,29 @@ begin
 exception when insufficient_privilege then return -1;
 end $$;
 
--- The 11 tenant-scoped tables and the column that names the tenant.
+-- The tenant-scoped tables and the column that names the tenant.
 create function pg_temp.tenant_tables() returns table (t text, c text) language sql as $$
   values ('audit_logs', 'org_id'), ('location_staff', 'org_id'), ('locations', 'org_id'),
          ('org_branding', 'org_id'), ('organization_members', 'org_id'), ('organizations', 'id'),
          ('role_permissions', 'org_id'), ('roles', 'org_id'), ('staff_invitation_locations', 'org_id'),
-         ('staff_invitations', 'org_id'), ('subscriptions', 'org_id')
+         ('staff_invitations', 'org_id'), ('subscriptions', 'org_id'),
+         -- M2
+         ('areas', 'org_id'), ('item_modifier_groups', 'org_id'), ('item_variants', 'org_id'),
+         ('kitchen_stations', 'org_id'), ('location_menu_overrides', 'org_id'), ('menu_categories', 'org_id'),
+         ('menu_items', 'org_id'), ('modifier_groups', 'org_id'), ('modifiers', 'org_id'),
+         ('sample_data_runs', 'org_id'), ('station_category_routes', 'org_id'), ('tables', 'org_id')
 $$;
 
 create function pg_temp.as_user(p_user int) returns void language sql as $$
   select set_config('request.jwt.claims',
     json_build_object('sub', ('00000000-0000-0000-0000-0000000000' || lpad(p_user::text, 2, '0')), 'role', 'authenticated')::text, true);
 $$;
+
+-- The plan follows both lists, so a skipped loop can't pass (no no_plan()): the fixture check and 3 profile checks,
+-- 4 anon checks per table in `public`, and 10 checks per tenant table (8 across tenants, 1 control, 1 outsider).
+select plan(4
+  + 4 * (select count(*)::int from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p'))
+  + 10 * (select count(*)::int from pg_temp.tenant_tables()));
 
 grant execute on function pg_temp.attempt(text), pg_temp.seen(text, text, text), pg_temp.tenant_tables() to anon, authenticated;
 
@@ -96,12 +101,30 @@ where i.org_id in (select id from public.organizations where slug in ('iso-a', '
 insert into public.audit_logs (org_id, action)
 select id, 'iso.test' from public.organizations where slug in ('iso-a', 'iso-b');
 
+-- M2 rows, one per table per tenant.
+insert into public.menu_categories (org_id, name) select id, 'Mains' from public.organizations where slug in ('iso-a', 'iso-b');
+insert into public.menu_items (org_id, category_id, name, price) select c.org_id, c.id, 'Rice', 1000 from public.menu_categories c;
+insert into public.item_variants (org_id, item_id, name, price) select i.org_id, i.id, 'Big', 1500 from public.menu_items i;
+insert into public.modifier_groups (org_id, name) select id, 'Extras' from public.organizations where slug in ('iso-a', 'iso-b');
+insert into public.modifiers (org_id, group_id, name) select g.org_id, g.id, 'Egg' from public.modifier_groups g;
+insert into public.item_modifier_groups (org_id, item_id, group_id)
+select i.org_id, i.id, g.id from public.menu_items i join public.modifier_groups g using (org_id);
+insert into public.location_menu_overrides (org_id, location_id, item_id, price_override)
+select i.org_id, l.id, i.id, 1200 from public.menu_items i join public.locations l using (org_id);
+insert into public.areas (org_id, location_id, name, sort_order) select org_id, id, 'Hall', 0 from public.locations where name = 'Main';
+insert into public.tables (org_id, location_id, area_id, label, capacity) select a.org_id, a.location_id, a.id, 'T1', 4 from public.areas a;
+insert into public.kitchen_stations (org_id, location_id, name, sort_order, is_default)
+select org_id, id, 'Kitchen', 0, true from public.locations where name = 'Main';
+insert into public.station_category_routes (org_id, location_id, category_id, station_id)
+select s.org_id, s.location_id, c.id, s.id from public.kitchen_stations s join public.menu_categories c using (org_id);
+insert into public.sample_data_runs (org_id, location_id, language) select org_id, id, 'en' from public.locations where name = 'Main';
+
 -- Fixture sanity: both tenants have a row in each tenant table (a missing row would hide a leak).
 select is(
   (select count(*)::int from pg_temp.tenant_tables() tt
    where pg_temp.seen(tt.t, tt.c, current_setting('qa.a')) > 0 and pg_temp.seen(tt.t, tt.c, current_setting('qa.b')) > 0),
-  11,
-  'fixture: tenants A and B each have rows in all 11 tenant tables'
+  (select count(*)::int from pg_temp.tenant_tables()),
+  'fixture: tenants A and B each have rows in every tenant table'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -125,7 +148,7 @@ from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in (
 reset role;
 
 -- ---------------------------------------------------------------------------------------------
--- 2. A member of A against B, and a member of B against A (88 = 11 tables x 4 operations x 2 directions)
+-- 2. A member of A against B, and a member of B against A (every tenant table x 4 operations x 2 directions)
 -- ---------------------------------------------------------------------------------------------
 select pg_temp.as_user(1);
 set local role authenticated;
@@ -157,7 +180,7 @@ select is(pg_temp.attempt($q$update public.profiles set full_name = 'hijacked' w
 reset role;
 
 -- ---------------------------------------------------------------------------------------------
--- 4. A signed-in user who belongs to no organization sees neither tenant (11)
+-- 4. A signed-in user who belongs to no organization sees neither tenant
 -- ---------------------------------------------------------------------------------------------
 select pg_temp.as_user(3);
 set local role authenticated;
