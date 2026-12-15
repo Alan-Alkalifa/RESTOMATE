@@ -437,7 +437,7 @@ Pill shape (`radius-full`), `caption` text, a leading icon or dot, the soft `*-5
 
 **Payment status**: Unpaid (neutral), Partially paid (warning), Paid (success), Refunded / partially refunded (neutral with `undo-2` icon).
 
-**KDS timers** (fixed at 10 and 20 minutes): under 10 min neutral, 10–20 min warning (amber border + amber timer), over 20 min danger (red border + red timer + `alarm-clock` icon).
+**KDS timers** (amber and red thresholds are configurable per location, default 10 and 20 minutes; PLAN M3-BE-06): under the amber threshold neutral, from amber to red warning (amber border + amber timer), past red danger (red border + red timer + `alarm-clock` icon).
 
 ### 6.5 Navigation
 
