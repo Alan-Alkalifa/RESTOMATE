@@ -13,6 +13,7 @@ screen can be built from these files without reading the server code).
 | Locations: first and further locations                                       | [locations.md](./locations.md)       | M1-BE-13             |
 | Menu: categories, items, modifiers, overrides, images, realtime, sample data | [menu.md](./menu.md)                 | M2-BE-06 to M2-BE-11 |
 | Venue: stations, areas, tables (ADIT)                                        | [venue.md](./venue.md)               | M2-BE-01 to M2-BE-03 |
+| Bills: money rules (totals, tax, discounts, splits, cash)                    | [bills.md](./bills.md)               | M3-BE-09a            |
 | Public data: pricing packages, demo link                                     | [public.md](./public.md)             | M1-BE-01             |
 | Platform admin: tenants, packages, platform settings (ADIT)                  | [platform.md](./platform.md)         | M1-BE-04 to 07       |
 | Platform admin: tenant list and detail (ADIT)                                | [tenants.md](./tenants.md)           | M1-BE-04, M1-BE-04b  |
