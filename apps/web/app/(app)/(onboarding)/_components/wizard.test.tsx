@@ -100,6 +100,30 @@ describe("onboarding wizard", () => {
     ).toBeTruthy();
   });
 
+  const serviceTax = () =>
+    screen.getByLabelText(messages.en["onboarding.field.tax_on_service"]) as HTMLInputElement;
+
+  it("starts with tax on the service charge checked, and sends it (SMS-T38)", async () => {
+    actions.saveOnboardingLocation.mockResolvedValue({
+      ok: true,
+      data: { locationId: "l", step: "branding" },
+    });
+    show(state()); // the restaurant's first location is stored with the flag off
+    expect(serviceTax().checked).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: messages.en["onboarding.continue"] }));
+    await waitFor(() =>
+      expect(actions.saveOnboardingLocation).toHaveBeenCalledWith(
+        expect.objectContaining({ taxOnService: true }),
+      ),
+    );
+  });
+
+  it("shows the stored choice once the location step has been saved (SMS-T38)", async () => {
+    show(state({ step: "branding" }));
+    await userEvent.click(screen.getByRole("button", { name: messages.en["onboarding.back"] }));
+    expect(serviceTax().checked).toBe(false);
+  });
+
   it("keeps the answers when going back", async () => {
     show(state({ step: "branding" }));
     await userEvent.type(

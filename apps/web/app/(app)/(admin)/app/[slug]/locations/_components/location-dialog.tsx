@@ -42,7 +42,7 @@ export function LocationDialog({
   const [timezone, setTimezone] = useState(location?.timezone ?? "Asia/Jakarta");
   const [tax, setTax] = useState(bpsToPercent(location?.taxBps ?? 1100));
   const [service, setService] = useState(bpsToPercent(location?.serviceChargeBps ?? 0));
-  const [taxOnService, setTaxOnService] = useState(location?.taxOnService ?? false);
+  const [taxOnService, setTaxOnService] = useState(location?.taxOnService ?? true); // on by default (PB1)
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
