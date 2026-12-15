@@ -10,11 +10,13 @@
 
 ## Verdict
 
-**PASS (local).** Every PLAN §6.4 line and the phase exit pass, and no S1 or S2 bug is open. Open bugs are S4 only (BUG-018, BUG-023, BUG-024, BUG-026).
+**PASS (local).** Every PLAN §6.4 line and the phase exit pass, and no S1 or S2 bug is open. Open bugs: S4 (BUG-018, BUG-023, BUG-024, BUG-026) and S3 (BUG-027).
 
 **Before Close: CI's E2E job does not finish on the M2 tree.** The job stops at 25 minutes (`ci.yml`). On #198 (`c6647de`, based on `qa-m2-integration-4`) it was cancelled after about 234 of 296 tests, and #206's E2E was cancelled the same way. `main` already takes about 22 minutes, and the menu specs of #206 add much more, so E2E will not complete on `main` after Close as the job stands. ALAN has assigned sharding it (B1-T35, ADIT); Close waits on that. This is a CI limit, not a product bug; nothing below rests on a CI run.
 
 In the cancelled #198 run, all 8 venue tests passed, BUG-017 included (its `test.fail` mark is removed). The B1-T27 long plan name test failed twice on tablet; the error text was lost with the cancel, and it passed in the full local run above. It waited for "Plan saved.", which only flashes after a save that changes a value (BUG-026, S4, on `main`); that is the likely cause, inferred, and the test is fixed in #211.
+
+**Final retest, 2026-12-15** (heads #168 `a0870c4` to #179 `0bdf8ef` on `main` `b400062`): production build, new item, edit item, item editor, Locations add and return, tables and Availability 14 of 14 PASS; `next dev`, Locations return and Availability PASS with no stall, item editor PASS with no prerender error, tables FAIL on both profiles because a second table added before the list was re-read landed on the first (BUG-027, S3). The CI trial on #210 with these heads is green.
 
 ## Acceptance lines
 
@@ -80,6 +82,7 @@ PASS. From a click on one screen to the realtime message on another: medians 0.2
 | BUG-024 platform settings "Saved." vanishes | S4 | B1-T34 |
 | BUG-026 plan editor "Plan saved." vanishes after a change (same cause as BUG-024; write-up in #211) | S4 | B1-T34 |
 | `next dev` only: one extra re-read on first mount (#175 note); on a slow machine this was seen to stall Locations return and Availability for minutes (REYKI, T39 dev run), cause not confirmed; production unaffected; B1-T32's `FreshOnReturn` copy may fix it at Close. Not reproduced by QA | dev only | Carried to M3; adopt B1-T32's copy at Close; ALAN checks again after Close |
+| BUG-027 a table added right after another lands on top of it (write-up in #206) | S3 | suggested: M3, REYKI |
 | Optimistic concurrency: refuse a save when the record changed since it was opened (needs a contract change) | open decision | M3 Plan |
 
 ## Seen, not filed
