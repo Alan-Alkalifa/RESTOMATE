@@ -1,13 +1,16 @@
 # Bills
 
-First version (M3-BE-09a): the money rules only. Tables and actions follow with M3-BE-09.
+The money rules (M3-BE-09a), and the stored bills and their actions (M3-BE-09). Discounts, splits
+and payments arrive with M3-BE-10 to 12.
+
+## Money
 
 Every screen and server action computes bill money with these functions from `@/lib/money`. They are
 pure and safe to import in a client component. Amounts are whole rupiah and rates are basis points
 (1000 is 10%), all as safe integers. The server computes what is stored and charged; a client uses
 the same functions only to show it.
 
-## Rules
+### Rules
 
 1. A line is `quantity × (unit price + modifier deltas)`.
 2. A **line discount** applies to the whole line, not to each unit. A percentage (at most 10000 bps)
@@ -31,7 +34,7 @@ the same functions only to show it.
 10. Negative amounts (discounts, refunds) are shown as `−Rp 5.000` (minus sign U+2212), in both
     languages. `formatMoney` does this; pass it a negative number.
 
-## Functions
+### Functions
 
 | Function                       | Gives                                                                      |
 | ------------------------------ | -------------------------------------------------------------------------- |
@@ -82,13 +85,13 @@ and bill together), and its tax can differ by a rupiah or so from its rate times
 units missing from or repeated in a split, a figure past `Number.MAX_SAFE_INTEGER`) throws a
 `RangeError`; an unknown discount type throws a `TypeError`. Validate user input with Zod first.
 
-## Worked examples
+### Worked examples
 
 Service charge 5% and tax 10% unless the row says otherwise. The E and S examples have
 `taxOnService` on and `taxInclusive` off, except S6. `lib/money/bill.test.ts` checks every one of
 them under the same number.
 
-### The four tax settings
+#### The four tax settings
 
 | #   | Bill                        | `taxOnService` | `taxInclusive` | Service |   Tax |  Total |
 | --- | --------------------------- | -------------- | -------------- | ------: | ----: | -----: |
@@ -102,7 +105,7 @@ them under the same number.
 | F8  | E9                          | off            | on             |   3.000 | 5.618 | 63.000 |
 | F9  | E8 (both kinds of discount) | on             | on             |   2.700 | 5.155 | 56.700 |
 
-### Bills
+#### Bills
 
 | #   | Lines and discounts                                             | Subtotal | Line disc. | Bill disc. | Service |   Tax |  Total |
 | --- | --------------------------------------------------------------- | -------: | ---------: | ---------: | ------: | ----: | -----: |
@@ -121,7 +124,7 @@ them under the same number.
 E10: the bill discount is 3.334 + 3.333 + 3.333, service is 333 + 334 + 333, so the bases are
 6.999 (0%), 7.001 (10%, tax 700) and 7.000 (11%, tax 770).
 
-### Splits
+#### Splits
 
 | #   | Split                                                                     | Shares                                                                 |
 | --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -132,10 +135,72 @@ E10: the bill discount is 3.334 + 3.333 + 3.333, service is 333 + 334 + 333, so 
 | S5  | E9 by item, one line each                                                 | 46.200 (10%), 23.310 (11%)                                             |
 | S6  | 3 × 25.000, tax included and not on service, 1 and 2 units (total 78.750) | 26.250 (tax 2.273), 52.500 (tax 4.545)                                 |
 
-### Cash
+#### Cash
 
 | #   |    Due | Handed over | Applied | Change |
 | --- | -----: | ----------: | ------: | -----: |
 | C1  | 69.300 |     100.000 |  69.300 | 30.700 |
 | C2  | 69.300 |      50.000 |  50.000 |      0 |
 | C3  | 69.300 |      69.300 |  69.300 |      0 |
+
+## Bills
+
+A bill links to one or more orders of one location, never to a table. It copies the order lines, the
+amounts and the location's tax settings, so it never changes when the menu or the settings do.
+
+### Actions (`@/lib/actions/bills/actions`)
+
+| Action       | Input                                               | Output     | Permission                   |
+| ------------ | --------------------------------------------------- | ---------- | ---------------------------- |
+| `createBill` | `orgId`, `locationId`, `orders: [{ id, version }]`  | `{ id }`   | `pos.use`                    |
+| `cancelBill` | `orgId`, `billId`, `version`, `reason?` (500 chars) | nothing    | `pos.use`                    |
+| `getBill`    | `orgId`, and `billId` or `orderId`                  | `BillView` | `pos.use` or `payments.view` |
+
+All need access to the location. `orders` is 1 to 50 orders, each with the `version` the screen is
+showing. No action takes an amount.
+
+- **`createBill`** bills every live line of the orders (voided lines never appear), computes the
+  amounts with `lib/money` and **locks the orders**: their lines can't be changed, voided or
+  cancelled until the bill is cancelled. It is all or nothing, so a repeat answers
+  `bill.order.billed` instead of making a second bill. Every live line must have been sent to the
+  kitchen, because a locked order can't be sent. Service charge applies to every channel.
+- **`cancelBill`** unlocks the orders, which can then be changed and billed again. Cancelling raises
+  the orders' versions. From M3-BE-12 a bill with a payment can't be cancelled.
+- **`getBill`** with `orderId` gives the **open** bill that order is on, or `bill.not_found`.
+
+`BillView`: `id`, `locationId`, `status` (`open`, `cancelled`), `version`, `createdAt`, `orderIds`,
+`serviceChargeBps`, `taxOnService`, `taxInclusive`, `subtotal`, `itemDiscount`, `billDiscount`,
+`serviceCharge`, `tax`, `total`, `taxes` (as above), and `lines`: `id`, `orderItemId`, `quantity`,
+`itemName`, `variantName`, `unitPrice`, `modifiers` (`{ name, priceDelta }`), `taxBps`, `gross`,
+`discount`, `billDiscount`, `net`.
+
+A change to a bill is broadcast on the location's service channel as `{ kind: "bill", id }`
+([orders.md](./orders.md)).
+
+### Errors
+
+Codes are those of the shared table ([README.md](./README.md)). The keys are in `fieldErrors.form`
+and need English and Indonesian texts.
+
+| Code          | Key                       | When                                                      |
+| ------------- | ------------------------- | --------------------------------------------------------- |
+| `conflict`    | `bill.stale`              | An order, the settings or the bill changed. Read again.   |
+| `conflict`    | `bill.order.billed`       | An order is already on a bill.                            |
+| `conflict`    | `bill.order.cancelled`    | An order is cancelled.                                    |
+| `conflict`    | `bill.order.empty`        | An order has no line left to bill.                        |
+| `conflict`    | `bill.order.not_sent`     | A line has not been sent to the kitchen.                  |
+| `conflict`    | `bill.cancelled`          | The bill is already cancelled.                            |
+| `not_found`   | `bill.order.not_found`    | No such order at this location.                           |
+| `not_found`   | `bill.location.not_found` | No such location.                                         |
+| `not_found`   | `bill.not_found`          | No such bill, or the order is on no open bill.            |
+| `forbidden`   | none                      | No permission, or no access to the location.              |
+| `unavailable` | none                      | No answer. A change may have happened: read before retry. |
+
+`validation` uses the field names with `bill.org.invalid`, `bill.location.invalid`,
+`bill.orders.invalid`, `bill.version.invalid`, `bill.reason.invalid` or `bill.invalid`.
+
+### Tables
+
+`bills`, `bill_orders` and `bill_items` are read only for clients (`pos.use` or `payments.view`, and
+the location). `public.create_bill` is for `service_role` only, because it stores amounts computed by
+the server. `public.cancel_bill` is called by the member.
