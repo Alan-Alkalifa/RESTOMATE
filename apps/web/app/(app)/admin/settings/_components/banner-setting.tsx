@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
+import { useResetOnChange } from "@/components/shell/use-reset-on-change";
 import { createTranslate } from "@/components/i18n/translate";
 import { BannerView } from "@/components/shell/banner-view";
 import { Field, Select, Switch, Textarea } from "@/components/ui/field";
@@ -28,6 +29,12 @@ export function BannerSetting({ banner }: { banner: MaintenanceBanner }) {
   const [en, setEn] = useState(banner.message.en);
   const [id, setId] = useState(banner.message.id);
   const s = useSettingSave(maintenanceBannerSchema, setMaintenanceBanner);
+  useResetOnChange(JSON.stringify(banner), () => {
+    setEnabled(banner.enabled);
+    setLevel(banner.level);
+    setEn(banner.message.en);
+    setId(banner.message.id);
+  });
   const edit =
     <T,>(set: (v: T) => void) =>
     (v: T) => {

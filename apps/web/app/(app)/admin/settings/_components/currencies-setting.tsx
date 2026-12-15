@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
+import { useResetOnChange } from "@/components/shell/use-reset-on-change";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { setDefaultCurrencies } from "@/lib/actions/platform/settings/actions";
@@ -15,6 +16,10 @@ export function CurrenciesSetting({ currencies }: { currencies: string[] }) {
   const [list, setList] = useState(currencies);
   const [draft, setDraft] = useState("");
   const s = useSettingSave(defaultCurrenciesSchema, setDefaultCurrencies);
+  useResetOnChange(currencies.join(","), () => {
+    setList(currencies);
+    setDraft("");
+  });
   const change = (next: string[]) => {
     setList(next);
     s.touched();

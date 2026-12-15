@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { useI18n } from "@/components/i18n/provider";
+import { useResetOnChange } from "@/components/shell/use-reset-on-change";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox, Field, Input, Switch, Textarea } from "@/components/ui/field";
@@ -84,6 +85,11 @@ export function PackageForm({
   const [confirm, setConfirm] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
+  useResetOnChange(JSON.stringify(pkg ?? null), () => {
+    setS(initialState(pkg));
+    setErrors({});
+    setConfirm(false);
+  });
   const set = <K extends keyof State>(k: K, v: State[K]) => {
     setS((prev) => ({ ...prev, [k]: v }));
     setSaved(false);
@@ -194,11 +200,14 @@ export function PackageForm({
           {t(errors.form)}
         </p>
       ) : null}
-      {saved ? (
-        <p role="status" className="rounded-md bg-success-50 p-3 text-body-sm text-success-700">
-          {t("platform.package.saved")}
-        </p>
-      ) : null}
+      {/* Always there, so a screen reader hears the line appear; out of the layout while empty. */}
+      <div role="status" className={saved ? undefined : "sr-only"}>
+        {saved ? (
+          <p className="rounded-md bg-success-50 p-3 text-body-sm text-success-700">
+            {t("platform.package.saved")}
+          </p>
+        ) : null}
+      </div>
       {editing ? (
         <p role="note" className="rounded-md bg-warning-50 p-3 text-body-sm text-warning-700">
           {affectedText}

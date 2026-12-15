@@ -46,11 +46,9 @@ export function SettingCard({
         {children}
         {note ? <p className="text-body-sm text-text-secondary">{note}</p> : null}
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {saved ? (
-            <p role="status" className="text-body-sm text-success-700">
-              {t("platform.settings.saved")}
-            </p>
-          ) : null}
+          <p role="status" className="text-body-sm text-success-700">
+            {saved ? t("platform.settings.saved") : null}
+          </p>
           <Button type="submit" loading={pending}>
             {t("platform.settings.save")}
           </Button>
