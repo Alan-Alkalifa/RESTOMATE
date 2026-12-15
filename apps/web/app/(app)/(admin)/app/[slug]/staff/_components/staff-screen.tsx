@@ -85,8 +85,15 @@ function StaffContent({
   ) {
     setBusyId(id);
     startTransition(async () => {
-      const result = await action();
-      setBusyId(null);
+      let result: Awaited<ReturnType<typeof action>>;
+      try {
+        result = await action();
+      } catch {
+        toast.show({ tone: "error", title: t("error.unavailable") });
+        return;
+      } finally {
+        setBusyId(null);
+      }
       if (!result.ok) {
         toast.show({ tone: "error", title: t(errorMessageKey(result.error)) });
         // The data may have moved on (already closed, already active): show what is true now.
@@ -105,7 +112,8 @@ function StaffContent({
   }
 
   function locationsText(m: MemberRow): string {
-    if (reachesAllLocations(m.roleKey)) return t("staff.screen.locations.all");
+    // The flag (Owners always), or a role that reaches every location.
+    if (m.allLocations || reachesAllLocations(m.roleKey)) return t("staff.screen.locations.all");
     const names = m.locationIds.map(locationName).filter(Boolean);
     return names.length ? names.join(", ") : t("staff.screen.locations.none");
   }

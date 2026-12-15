@@ -9,6 +9,10 @@ import { createTranslate } from "./translate";
 const en = Object.keys(messages.en).sort();
 const id = Object.keys(messages.id).sort();
 
+/** `menu.manage` is a permission; `location.created` and the like are audit action ids. */
+const NOT_MESSAGES =
+  /^(menu\.manage|[a-z_]+\.(created|updated|deactivated|reactivated|reordered))$/;
+
 describe("messages", () => {
   it("English and Bahasa Indonesia have the same keys", () => expect(id).toEqual(en));
   it("no text is empty and placeholders match", () => {
@@ -27,7 +31,13 @@ describe("messages", () => {
     const keys = new Set<string>();
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
       const text = readFileSync(join(dir, file), "utf8");
-      for (const m of text.matchAll(/`((?:auth|org|staff|roles)\.[a-z_.0-9]+)`/g)) keys.add(m[1]!);
+      for (const m of text.matchAll(
+        /`((?:auth|org|staff|roles|menu|venue|location|onboarding)\.[a-z_.0-9]+)`/g,
+      )) {
+        // Permission names and audit action ids share these prefixes but are not messages.
+        if (NOT_MESSAGES.test(m[1]!)) continue;
+        keys.add(m[1]!);
+      }
     }
     expect(keys.size).toBeGreaterThan(30);
     expect([...keys].filter((k) => !(k in messages.en))).toEqual([]);

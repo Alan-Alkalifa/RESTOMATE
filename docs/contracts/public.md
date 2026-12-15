@@ -76,6 +76,15 @@ set: hide the link. It is another host than the app's in general, so use a plain
 `/s/[slug]` is the placeholder route until M4. The page answers "not found" where the database has
 no organization with the slug `demo`.
 
+## `get_storefront(p_slug)` (customer site read)
+
+Public read of a restaurant by slug (security definer, empty `search_path`). A suspended organization
+returns `{ slug, suspended: true }`; an unknown slug returns no row (404). Otherwise `slug`, `name`,
+`logo_url` and `locations`: **active locations only** (`is_active`), oldest first, each with `id`,
+`name`, `address`, `timezone`, `currency`, `tax_bps`, `service_charge_bps`, `tax_on_service`. A
+deactivated location is not shown or orderable on the customer site; if all are inactive the list is
+empty (the database does not allow deactivating the last active one).
+
 ## Database
 
 `public.get_public_packages()`: security definer, empty `search_path`, execute granted to `anon` and

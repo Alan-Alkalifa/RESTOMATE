@@ -186,7 +186,8 @@ export type MyLocation = { id: string; name: string; timezone: string };
 /**
  * The locations the caller can reach in an org, for the pickers in invite and set-locations. Any
  * active member may call it; the database decides which rows they see (Owner and Manager every
- * location, others only where they work), so nothing is filtered here.
+ * location, others only where they work). Deactivated locations are left out: the pickers and the
+ * location switcher must not offer them (the management screen lists them through `listManagedLocations`).
  */
 export async function listLocations(
   input: unknown,
@@ -202,6 +203,7 @@ export async function listLocations(
     .from("locations")
     .select("id, name, timezone")
     .eq("org_id", context.ctx.org.id) // the verified org, never the caller's value
+    .eq("is_active", true)
     .order("name", { ascending: true })
     .limit(LOCATIONS_LIMIT);
   if (error) return fail("unavailable");
