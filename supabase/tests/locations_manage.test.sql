@@ -1,6 +1,6 @@
 -- M2-BE-01: edit, deactivate and reactivate locations.
 begin;
-select plan(24);
+select plan(31);
 
 create function pg_temp.uuid_of(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -70,6 +70,30 @@ select ok(not has_function_privilege('anon', 'public.set_location_active(uuid,uu
 select ok(not has_column_privilege('authenticated', 'public.locations', 'is_active', 'update'), 'clients cannot write is_active');
 select set_config('request.jwt.claims', '', true);
 select throws_ok($$select public.update_location(pg_temp.org(), gen_random_uuid(), 'x')$$, '28000', 'UNAUTHENTICATED', 'needs a user');
+
+-- SMS-T37: tax on the service charge is the default for new locations.
+update public.packages set max_locations = 10 where key = 'lm_test';
+select pg_temp.uid(3);
+select public.create_location(pg_temp.org('other-chain'), 'Defaulted');
+select public.create_location(pg_temp.org('other-chain'), 'Nulled', p_tax_on_service => null);
+select public.create_location(pg_temp.org('other-chain'), 'Refused', p_tax_on_service => false);
+select is((select tax_on_service from public.locations where name = 'Defaulted'), true, 'create_location without the flag');
+select is((select tax_on_service from public.locations where name = 'Nulled'), true, 'a null flag is no flag');
+select is((select tax_on_service from public.locations where name = 'Refused'), false, 'false is still honoured');
+select is((select tax_on_service from public.locations where name = 'Elsewhere'), true, 'so is the column default');
+select public.create_organization('Fresh', 'fresh-co');
+select is(
+  (select l.tax_on_service from public.locations l where l.org_id = pg_temp.org('fresh-co')), true,
+  'a new organization''s first location');
+update public.locations set tax_on_service = false where org_id = pg_temp.org('fresh-co');
+select public.onboarding_save_location(pg_temp.org('fresh-co'), 'Fresh', p_tax_on_service => false);
+select is(
+  (select l.tax_on_service from public.locations l where l.org_id = pg_temp.org('fresh-co')), false,
+  'onboarding keeps an unchecked box');
+select public.onboarding_save_location(pg_temp.org('fresh-co'), 'Fresh');
+select is(
+  (select l.tax_on_service from public.locations l where l.org_id = pg_temp.org('fresh-co')), true,
+  'the onboarding step without the flag');
 
 select * from finish();
 rollback;
