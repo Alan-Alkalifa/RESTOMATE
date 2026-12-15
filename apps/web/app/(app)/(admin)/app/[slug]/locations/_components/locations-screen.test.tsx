@@ -114,6 +114,28 @@ describe("locations screen", () => {
     await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
   });
 
+  it("starts a new location with tax on the service charge checked (SMS-T38)", async () => {
+    actions.createLocation.mockResolvedValue({ ok: true, data: { locationId: "x" } });
+    show([loc({ taxOnService: false })]);
+    await userEvent.click(screen.getByRole("button", { name: "Add location" }));
+    const dialog = screen.getByRole("dialog");
+    const box = within(dialog).getByLabelText(messages.en["onboarding.field.tax_on_service"]);
+    expect((box as HTMLInputElement).checked).toBe(true);
+    await userEvent.type(within(dialog).getByLabelText(/^Location name/), "Kemang");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add location" }));
+    await waitFor(() => expect(actions.createLocation).toHaveBeenCalled());
+    expect(actions.createLocation.mock.calls[0]![0]).toMatchObject({ taxOnService: true });
+  });
+
+  it("shows the stored choice when editing (SMS-T38)", async () => {
+    show([loc({ taxOnService: false }), second]);
+    await userEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    const box = within(screen.getByRole("dialog")).getByLabelText(
+      messages.en["onboarding.field.tax_on_service"],
+    );
+    expect((box as HTMLInputElement).checked).toBe(false);
+  });
+
   it("edits with the whole form, keeping currency and the stored tax-inclusive flag", async () => {
     actions.updateLocation.mockResolvedValue({ ok: true, data: { locationId: "x" } });
     show([loc({ taxInclusive: true }), second]);

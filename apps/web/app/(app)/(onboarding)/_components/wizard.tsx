@@ -49,7 +49,9 @@ function initialAnswers(state: OnboardingState): Answers {
       timezone: loc?.timezone ?? DEFAULT_TIMEZONE,
       taxPercent: bpsToPercent(loc?.taxBps ?? 1100),
       servicePercent: bpsToPercent(loc?.serviceChargeBps ?? 0),
-      taxOnService: loc?.taxOnService ?? false,
+      // On by default (PB1). The first location is stored with it off before this step is ever
+      // saved, so only a saved step shows the stored choice.
+      taxOnService: state.step === "location" || (loc?.taxOnService ?? true),
     },
     branding: {
       primary: state.branding.brandPrimary ?? "",
