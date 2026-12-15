@@ -251,14 +251,6 @@ begin
   ) then
     raise exception 'ORDER_EMPTY' using errcode = 'P0001';
   end if;
-  -- A billed order is frozen: an unsent line could never reach the kitchen.
-  if exists (
-    select 1 from public.order_items i
-    where i.order_id = any (v_ids) and i.voided_at is null and i.sent_at is null
-  ) then
-    raise exception 'ORDER_NOT_SENT' using errcode = 'P0001';
-  end if;
-
   -- Every live line once, with its own quantity and price.
   if exists (
     with live as (

@@ -161,9 +161,9 @@ showing. No action takes an amount.
 
 - **`createBill`** bills every live line of the orders (voided lines never appear), computes the
   amounts with `lib/money` and **locks the orders**: their lines can't be changed, voided or
-  cancelled until the bill is cancelled. It is all or nothing, so a repeat answers
-  `bill.order.billed` instead of making a second bill. Every live line must have been sent to the
-  kitchen, because a locked order can't be sent. Service charge applies to every channel.
+  cancelled until the bill is cancelled. They can still be sent to the kitchen, so an order can be
+  billed before it is cooked. It is all or nothing, so a repeat answers `bill.order.billed` instead
+  of making a second bill. Service charge applies to every channel.
 - **`cancelBill`** unlocks the orders, which can then be changed and billed again. Cancelling raises
   the orders' versions. From M3-BE-12 a bill with a payment can't be cancelled.
 - **`getBill`** with `orderId` gives the **open** bill that order is on, or `bill.not_found`.
@@ -188,7 +188,7 @@ and need English and Indonesian texts.
 | `conflict`    | `bill.order.billed`       | An order is already on a bill.                            |
 | `conflict`    | `bill.order.cancelled`    | An order is cancelled.                                    |
 | `conflict`    | `bill.order.empty`        | An order has no line left to bill.                        |
-| `conflict`    | `bill.order.not_sent`     | A line has not been sent to the kitchen.                  |
+| `conflict`    | `bill.paid`               | The bill's orders are paid, so it can't be cancelled.     |
 | `conflict`    | `bill.cancelled`          | The bill is already cancelled.                            |
 | `not_found`   | `bill.order.not_found`    | No such order at this location.                           |
 | `not_found`   | `bill.location.not_found` | No such location.                                         |

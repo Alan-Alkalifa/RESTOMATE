@@ -1,7 +1,7 @@
 -- M3-BE-09: bills. Creating one locks its orders, cancelling unlocks them, and nothing is written
 -- for another tenant's order, a caller without the right, or a bill that no longer matches.
 begin;
-select plan(40);
+select plan(41);
 
 create function pg_temp.uuid_of(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -140,8 +140,6 @@ select throws_ok($$select pg_temp.create_bill(1, pg_temp.refs(1),
 select throws_ok($$select pg_temp.create_bill(1, pg_temp.refs(1),
   jsonb_set(pg_temp.bill(1), '{total}', '1'))$$,
   '23514', null, 'a total that does not add up is refused');
-select throws_ok($$select pg_temp.create_bill(1, pg_temp.refs(5), pg_temp.bill(5))$$,
-  'P0001', 'ORDER_NOT_SENT', 'an order with an unsent line is refused');
 select throws_ok($$select pg_temp.create_bill(1, pg_temp.refs(6), pg_temp.bill(6))$$,
   'P0001', 'ORDER_EMPTY', 'an order with every line voided is refused');
 select is((select count(*) from public.bills), 0::bigint, 'no refusal wrote a bill');
@@ -226,6 +224,11 @@ select results_eq(
 select set_config('request.jwt.claims', '', true);
 select lives_ok($$select pg_temp.create_bill(1, pg_temp.refs(1), pg_temp.bill(1))$$,
   'the order can be billed again');
+
+select lives_ok($$select pg_temp.create_bill(1, pg_temp.refs(5), pg_temp.bill(5))$$,
+  'an order can be billed before it goes to the kitchen');
+select lives_ok($$update public.order_items set sent_at = now() where order_id = pg_temp.ord(5)$$,
+  'and its lines can still be sent');
 
 -- Deleting the organization takes its bills with it.
 select lives_ok($$delete from public.organizations where slug = 'bills-a'$$,

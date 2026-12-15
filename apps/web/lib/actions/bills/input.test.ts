@@ -45,7 +45,7 @@ describe("billErrorResult", () => {
   it.each([
     ["STALE", "conflict", "bill.stale"],
     ["ORDER_LOCKED", "conflict", "bill.order.billed"],
-    ["ORDER_NOT_SENT", "conflict", "bill.order.not_sent"],
+    ["ORDER_PAID", "conflict", "bill.paid"],
     ["ORDER_NOT_FOUND", "not_found", "bill.order.not_found"],
     ["BILL_CANCELLED", "conflict", "bill.cancelled"],
   ])("%s", (message, code, key) => {

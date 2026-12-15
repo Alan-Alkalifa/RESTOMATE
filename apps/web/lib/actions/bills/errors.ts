@@ -26,8 +26,8 @@ export function billErrorResult(error: DbError): ReturnType<typeof fail> {
       return fail("conflict", { form: ["bill.order.cancelled"] });
     case "ORDER_EMPTY":
       return fail("conflict", { form: ["bill.order.empty"] });
-    case "ORDER_NOT_SENT":
-      return fail("conflict", { form: ["bill.order.not_sent"] });
+    case "ORDER_PAID":
+      return fail("conflict", { form: ["bill.paid"] });
     case "BILL_CANCELLED":
       return fail("conflict", { form: ["bill.cancelled"] });
     case "ORDER_NOT_FOUND":
