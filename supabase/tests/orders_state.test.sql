@@ -52,8 +52,12 @@ $$;
 
 -- Every pair of statuses, tried on an unpaid order: "ok" or the error.
 create function pg_temp.try(f text, t text) returns text language plpgsql as $$
+declare
+  v_id uuid;
 begin
-  update public.orders set status = t where id = pg_temp.order_in(f);
+  -- Outside the WHERE clause: there it would run once per row and match nothing.
+  v_id := pg_temp.order_in(f);
+  update public.orders set status = t where id = v_id;
   return 'ok';
 exception when others then
   return sqlerrm;
@@ -70,7 +74,10 @@ select results_eq(
   $$values ('accepted>cancelled'), ('accepted>preparing'), ('placed>accepted'), ('placed>cancelled'),
            ('preparing>cancelled'), ('preparing>ready'), ('ready>served')$$,
   'exactly the legal moves of an unpaid order');
-select is((select count(*)::int from tried where result = 'ORDER_TRANSITION'), 35, 'every other one is refused');
+-- completed > cancelled is refused by the billing lock, which comes first: a completed order is billed.
+select results_eq(
+  $$select result, count(*)::int from tried where result <> 'ok' group by 1 order by 1$$,
+  $$values ('ORDER_LOCKED', 1), ('ORDER_TRANSITION', 34)$$, 'every other one is refused');
 
 select throws_ok(
   $$insert into public.orders (org_id, location_id, channel, status)
