@@ -29,6 +29,12 @@ A `FormData` or a plain object.
 
 A blank `timezone` or `currency` keeps the stored value; a new location takes the organization's.
 
+**Tax on the service charge** (PB1) is the default in the database: a location's `tax_on_service` is
+`true` unless `false` is sent, also in `create_organization`, `create_location`, `save_first_location`
+and `onboarding_save_location`. The actions always send the checkbox, so there an unchecked or omitted
+`taxOnService` still means `false`: a form for a **new** location should start with it checked.
+Locations made before this kept their value.
+
 **`taxInclusive` is stored only.** `lib/money` totals do not apply it yet, so nothing should offer
 it to a restaurant as a working setting until they do.
 
@@ -142,7 +148,7 @@ arguments, return value or errors must keep that caller working.
 | `p_currency`           | text    | null     | Three capital letters. Null keeps the stored value. |
 | `p_tax_bps`            | integer | 0        | Basis points, 0 to 10000. Null is 0.                |
 | `p_service_charge_bps` | integer | 0        | As `p_tax_bps`.                                     |
-| `p_tax_on_service`     | boolean | false    | Null is false.                                      |
+| `p_tax_on_service`     | boolean | true     | Null is true.                                       |
 | `p_tax_inclusive`      | boolean | false    | Null is false. Stored only (see above).             |
 
 **Returns** the location's id (uuid).
