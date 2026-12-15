@@ -17,7 +17,7 @@ Last updated: 2026-12-07 (M1 closed). Started 2026-11-22. **The project restarts
 | M0 Foundation | Closed | — | PASS 2026-11-24 (`docs/qa/M0-signoff.md`) | 2026-11-24 |
 | M1 Signup and super admin | Closed | — | PASS (local) 2026-12-07 (`docs/qa/M1-signoff.md`) | 2026-12-07 |
 | M2 Venue and menu | Closed | — | PASS (local) 2026-12-14 (`docs/qa/M2-signoff.md`); staging checked 2026-12-15 | 2026-12-15 |
-| M3 Service core (MVP) | Active | 1. Plan (ALAN) | — | — |
+| M3 Service core (MVP) | Active | 2. Backend (ADIT, CARLO); REYKI on M3-FE-00 | — | — |
 | M4 Customer site | Not started | — | — | — |
 | M5 Payments (DOKU) | Not started | — | — | — |
 | M6 Launch | Not started | — | — | — |
@@ -400,7 +400,7 @@ Acceptance lines carry their `PROJECT.md` number: `4.1.3` is the third criterion
 - [x] **M3-LD-01 Field research.** Watch a busy cashier, waiter and kitchen. *Done when:* pain points are written into the tasks.
 - [x] **M3-LD-02 Hardware and tipping.** Get decisions on launch printers, cash drawers and tipping. *Done when:* recorded in §14.
 - [x] **M3-LD-03 KDS thresholds.** `PROJECT.md` says configurable and `DESIGN.md` §6.4 says fixed 10 and 20 minutes. *Done when:* both docs agree. This plan follows `PROJECT.md`, with 10 and 20 as defaults.
-- [ ] **M3-LD-04 Board.** *Done when:* every M3 task is on the board with one owner.
+- [x] **M3-LD-04 Board.** *Done when:* every M3 task is on the board with one owner.
 
 ### 7.2 Backend — ADIT and CARLO
 
@@ -878,6 +878,7 @@ Draft PRs never deploy to staging. DAVIN tests them locally or on preview, and s
 | 2026-12-15 | M3 stacks (lead decision, to avoid M2's cross-stack merges): M3-BE-01 (order schema, ADIT) is a small first PR; after DAVIN's early check (M3-QA-00) and the lead's review it merges to `main` on its own, and CARLO's bills (BE-09 on) branch from `main`. ADIT: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 16, and 18 from `main`. CARLO: 09 → 10 → 11 → 12 → 13 → 14 → 17, then 15 (KOT payload) last on top of ADIT's 05 once it is merged or by one `--no-ff` merge. REYKI: FE-00 from `main` first, then screens on the contracts | ALAN, from ADIT and CARLO |
 | 2026-12-15 | M3 cross-owner rules (lead decision; calls go one way, CARLO's code calls ADIT's, never the reverse). Order items are never deleted: voided with who, when and reason. Orders carry a per-location order number that restarts each local business day. Bills link to orders, never to tables, so a table move or merge never touches a bill; `bill_items` have their own quantity so a line with qty > 1 can be split. Creating a bill locks its orders through ADIT's `lock_orders_for_billing`, and cancelling an unpaid bill unlocks them; ADIT's voids refuse a locked order (`ORDER_LOCKED`), so a void after billing means cancelling the unpaid bill first. When a bill is fully paid, CARLO's payment calls ADIT's `complete_orders_after_payment`, which completes the orders and sets the table to needs cleaning (in BE-07's contract). The table's running total is the order subtotal (snapshots summed by `lib/money`, before tax and service, labelled "Subtotal"). One realtime channel per location (BE-08) carries orders, tickets, tables, bills and payments; CARLO broadcasts through BE-08's helper | ALAN |
 | 2026-12-15 | Optimistic concurrency (Open since M2): M3 order and bill writes that two devices can make at once (add round, discount, payment, table move) send the version they read and are refused with `STALE` if it changed; the POS re-reads and shows the change. Admin editors stay last-write-wins until a later phase | ALAN |
+| 2026-12-15 | M3 Plan done; board `SMS` (SMS-T01 to T36), one owner each. Order: ADIT T01 (BE-01, merges early after M3-QA-00) then T05–T12 (BE-02 to 08, 16), T04 (BE-18) from `main` while waiting; CARLO T03 (BE-09a, `lib/money` bill rules, from `main`) then T13–T19 (BE-09 to 14, 17) and T20 (BE-15) last; REYKI M3-FE-00 (B1-T36, T34, T33, T29) then T21–T31; DAVIN T02 (QA-00) then T32–T36. BE-01 also carries what CARLO's code calls (billing lock, table service status column, `complete_orders_after_payment`, realtime topic and kinds), so CARLO never stacks on ADIT's branches. Plan step handed off to Backend | ALAN |
 
 ### Open
 
