@@ -29,4 +29,6 @@ The new table's place is `freeSpot()` of the tables on screen (`placeAt`). Until
 ## Retest (filled after the fix)
 | Date | Commit | Result | Regression run on |
 |---|---|---|---|
-| | | | |
+| 2026-12-15 | #219 `d40f4b7` | PASS | `m2-return.e2e.ts:314` under `next dev`, desktop and tablet (2 of 2) |
+
+Retest detail: local production build with every page read held 30 s (temporary spec, not committed), desktop and tablet. Four tables added back to back, then one whose dialog was closed with Escape while the request was unanswered, then one more; none was on screen when the next was added. All six were saved at different places and each could be clicked after a reload. The same spec on `main`'s floor plan saves all six at (500, 500).
