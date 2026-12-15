@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
+import { useResetOnChange } from "@/components/shell/use-reset-on-change";
 import { Switch } from "@/components/ui/field";
 import { setSignupEnabled } from "@/lib/actions/platform/settings/actions";
 import { signupEnabledSchema } from "@/lib/actions/platform/settings/schemas";
@@ -13,6 +14,7 @@ export function SignupSetting({ enabled }: { enabled: boolean }) {
   const { t } = useI18n();
   const [value, setValue] = useState(enabled);
   const s = useSettingSave(signupEnabledSchema, setSignupEnabled);
+  useResetOnChange(String(enabled), () => setValue(enabled));
   return (
     <SettingCard
       id="setting-signup"

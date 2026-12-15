@@ -72,8 +72,8 @@ async function Editor({ params }: { params: Promise<{ packageId: string }> }) {
             </div>
           ) : null}
         </header>
-        {/* Keyed by the saved values, so the form starts from what the server now holds. */}
-        <PackageForm key={JSON.stringify(pkg)} pkg={pkg} affected={affected} />
+        {/* Keyed by the plan only: the form itself starts again when the stored values change. */}
+        <PackageForm key={pkg.id} pkg={pkg} affected={affected} />
       </div>
     </FreshOnReturn>
   );

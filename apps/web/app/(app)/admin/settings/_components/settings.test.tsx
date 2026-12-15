@@ -100,9 +100,12 @@ describe("BannerSetting", () => {
     wrap(<BannerSetting banner={off} />);
     await userEvent.type(screen.getByLabelText("Message in English"), "<b>Hi</b>");
     // The preview is the real banner (role "status" for an info level); the text is not parsed.
-    const preview = screen.getByRole("status");
-    expect(preview.textContent).toContain("<b>Hi</b>");
-    expect(preview.querySelector("b")).toBeNull();
+    // The card's own (empty) "Saved." line is a status too.
+    const preview = screen
+      .getAllByRole("status")
+      .find((el) => el.textContent?.includes("<b>Hi</b>"));
+    expect(preview).toBeTruthy();
+    expect(preview!.querySelector("b")).toBeNull();
     expect(screen.getByText(/The banner is off/)).toBeTruthy();
   });
 

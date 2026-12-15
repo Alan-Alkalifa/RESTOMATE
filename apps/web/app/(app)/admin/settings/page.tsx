@@ -20,24 +20,12 @@ async function Settings() {
           <p className="text-body-sm text-text-secondary">{t("platform.settings.description")}</p>
         </div>
         {result.ok ? (
-          // Keyed by the stored values, so each form starts again from what the server now holds.
+          // Each form starts again when its stored value changes. Not by `key`: that drops "Saved.".
           <>
-            <SignupSetting
-              key={`s-${result.data.signupEnabled}`}
-              enabled={result.data.signupEnabled}
-            />
-            <BannerSetting
-              key={`b-${JSON.stringify(result.data.maintenanceBanner)}`}
-              banner={result.data.maintenanceBanner}
-            />
-            <CurrenciesSetting
-              key={`c-${result.data.defaultCurrencies.join(",")}`}
-              currencies={result.data.defaultCurrencies}
-            />
-            <TaxSetting
-              key={`t-${JSON.stringify(result.data.taxPresets)}`}
-              presets={result.data.taxPresets}
-            />
+            <SignupSetting enabled={result.data.signupEnabled} />
+            <BannerSetting banner={result.data.maintenanceBanner} />
+            <CurrenciesSetting currencies={result.data.defaultCurrencies} />
+            <TaxSetting presets={result.data.taxPresets} />
           </>
         ) : (
           <LoadError titleKey="platform.settings.error.title" />

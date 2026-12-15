@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
+import { useResetOnChange } from "@/components/shell/use-reset-on-change";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { setTaxPresets } from "@/lib/actions/platform/settings/actions";
@@ -41,6 +42,7 @@ export function TaxSetting({ presets }: { presets: TaxPreset[] }) {
   const { t } = useI18n();
   const [rows, setRows] = useState<Row[]>(() => presets.map(toRow));
   const s = useSettingSave(taxPresetsSchema, setTaxPresets);
+  useResetOnChange(JSON.stringify(presets), () => setRows(presets.map(toRow)));
   const change = (next: Row[]) => {
     setRows(next);
     s.touched();
